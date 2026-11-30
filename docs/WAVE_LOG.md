@@ -2,7 +2,7 @@
 
 **Purpose:** maintain factual, date-scoped records without changing Feyo's independent product roadmap. Source of truth for actual eligibility is the Drips maintainer dashboard, not this log. Refer to [MAINTAINER_PLAYBOOK.md](MAINTAINER_PLAYBOOK.md) and official rules before acting.
 
-## Current status (2026-11-30)
+## Current status (2026-11-30) — appeal 1 pending
 
 - Stellar Wave maintainer application for `Feyo-Protocol/feyo` was **rejected**; user reported receiving the rejection notice about 2026-11-13 (approximate, not independently confirmed).
 - Rejection email said an appeal may be submitted after **two weeks** and is unlikely without substantial improvements. The estimated first appeal date is **2026-11-27** if the reported Nov 13 rejection timestamp is correct, but the official Drips dashboard timestamp must establish the actual date.
@@ -16,6 +16,15 @@
 - [PR #40](https://github.com/Feyo-Protocol/feyo/pull/40) from returning outside contributor @Oluwa-Laughter merged on 2026-11-30 (closes #24) after maintainer review; [PR #41](https://github.com/Feyo-Protocol/feyo/pull/41) replaced the illustrative landing dashboard with an accurate depiction of live Testnet features.
 - The production `/app` verification workflow was manually checked on 2026-11-22 with an unrelated public Testnet transaction. Exact expected details returned `VERIFIED`, an amount changed from `1.87` to `1.88` returned `PAYMENT MISMATCH`, and a short hash returned `INVALID REQUEST` before any Horizon call. This is deployed read-only verification evidence, not a Feyo-created, funded, signed or broadcast payment.
 - These improvements are potential appeal evidence only. They do not establish Drips acceptance, Wave eligibility, funding or permission to use Program labels.
+
+## Appeal 1 — submitted 2026-11-30
+
+- **Initial rejection reason received:** generic notice (relevance to the Program; past repo and hackathon activity; code and documentation substance; maintainer activity in the ecosystem). Reported received ~2026-11-13.
+- **Submitted:** 2026-11-30 ~10:26 local time through the official in-app form; Drips showed "Appeal submitted — pending review". 3 appeals were available before submission; a dismissal starts a 1-month cooldown.
+- **Improvements cited (merged since rejection):** PRs #30/#31 (verification, closes #22/#23/#28), #33 (recipient readiness, #25), #35 (unsigned XLM preview, #26), #40 (session drafts, #24, outside contributor), #41 (landing page shows only live features), plus docs PRs #32, #34, #39, #42.
+- **Verification cited:** merged-main CI; production checks on 2026-11-30 recorded in `docs/PROJECT_HANDOFF.md` §3a.
+- **Ecosystem/community evidence cited:** returning outside contributor merge (#40); new contributor assigned to #38; open scoped issues #27, #29, #36, #37. Other maintainers' projects were deliberately not cited.
+- **Decision:** pending. Record the outcome and date here when Drips responds. Do not apply Program labels or describe issues as Wave-eligible before approval.
 
 ## Cycle record template (copy for every Wave or review)
 
