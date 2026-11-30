@@ -22,7 +22,7 @@ Wallet session state and drafts stay in memory and clear on page reload. Disconn
 | Area | Status | Scope |
 | --- | --- | --- |
 | Testnet workspace and wallet connection | Implemented | Public address access; unsupported networks rejected |
-| Account balances and payment drafts | Implemented | Read-only balances and local validation; no funds sent |
+| Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); no funds sent |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review. No signing or submission |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; no construction, signing, or submission |
