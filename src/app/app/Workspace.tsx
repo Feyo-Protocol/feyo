@@ -147,7 +147,7 @@ export default function Workspace() {
 
       <section className="workspace-heading" id="overview">
         <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> Read only</p><h1>Payments, prepared with care.</h1>
-          <p>Review public balances, prepare a payment intent, and independently verify a known transaction. Nothing here signs or submits a transaction.</p></div>
+          <p>Read public balances, check a recipient, build and review an unsigned XLM payment, and independently verify a known transaction. Nothing here signs or submits a transaction.</p></div>
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
