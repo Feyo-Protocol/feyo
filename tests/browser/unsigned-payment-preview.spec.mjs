@@ -130,7 +130,9 @@ test('changing the wallet account discards a built preview', async ({ page }) =>
 
   await page.evaluate((address) => Object.assign(window.__feyoMockWallet, { address }), alternateWallet);
   await expect(page.getByTestId('wallet-public-address')).toHaveText(alternateWallet, { timeout: 10_000 });
-  await expect(page.locator('.unsigned-preview')).not.toContainText('Unsigned payment of 1.8700001 XLM');
+  // The account switch also clears the previous account's session drafts (#24),
+  // so the built preview is gone from the page entirely.
+  await expect(page.getByText('Unsigned payment of 1.8700001 XLM')).toHaveCount(0);
 });
 
 test('without a connected wallet the preview explains what is required', async ({ page }) => {

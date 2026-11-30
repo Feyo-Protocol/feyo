@@ -35,7 +35,7 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Independently query Horizon transaction + operations and check exact payment match | Merged in PR #30 and deployed | Submitted-payment source |
 | User-facing exact-hash lookup with bounded requests and accessible outcomes | Merged in PR #31, deployed and manually production-verified | Payment construction or execution |
 | Node runtime and reproducible Playwright version alignment | Merged in PR #30; merged-main CI passed | — |
-| Session-only multiple draft history | Not implemented | Issue #24 |
+| Session-only multiple draft history | Implemented on `feat/issue-24-multiple-drafts`; PR pending. In-memory list scoped to the connected account and network, with select, clear-one and confirmed clear-all; cleared on disconnect, account/network change and reload | CI, review, merge and deployment pending; no persistence by design |
 | Recipient/trustline readiness | Merged in PR #33 and deployed | Issue #25 closed |
 | Unsigned classic payment preview | Merged in PR #35, deployed and manually production-checked | Native XLM only; issued assets, memos, signing and submission |
 | Explicit user-reviewed wallet signing | Not implemented | Issue #27 |
@@ -127,7 +127,7 @@ Target flow (not all implemented):
 1. [#22](https://github.com/Feyo-Protocol/feyo/issues/22): Node runtime. **Completed in PR #30.**
 2. [#23](https://github.com/Feyo-Protocol/feyo/issues/23): Deterministic browser CI. **Completed in PR #30.**
 3. [#28](https://github.com/Feyo-Protocol/feyo/issues/28): Read-only payment verification. **Completed across PRs #30 and #31; deployed and production-verified.**
-4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history.
+4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history. **Implemented on branch; PR pending.** Logic in `src/lib/payments/drafts.ts`, UI in `src/components/payment/SessionDraftList.tsx`; tests in `tests/session-drafts.test.tsx` and `tests/browser/session-drafts.spec.mjs`.
 5. [#25](https://github.com/Feyo-Protocol/feyo/issues/25): read-only recipient/trustline readiness. **Completed in PR #33; merged and deployed.**
 6. [#26](https://github.com/Feyo-Protocol/feyo/issues/26): Bounded unsigned classic XLM Testnet payment preview with safe sequence/fee/timeout handling and human-visible XDR decoding. **Completed in PR #35; deployed and production-checked.**
 7. [#27](https://github.com/Feyo-Protocol/feyo/issues/27): Explicit wallet signing authorization for a reviewed Testnet envelope, **without submission**; depends on #26.
