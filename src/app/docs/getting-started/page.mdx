@@ -19,6 +19,59 @@ npm run dev
 
 Open `http://localhost:3000`. The documentation is available at `/docs`.
 
+## Try the workspace on Stellar Testnet
+
+This walkthrough takes you through the `/app` workspace end to end on Stellar Testnet. Testnet XLM has no monetary value. Never paste or share a secret key or recovery phrase with anyone. Feyo never asks for one.
+
+Start the app with `npm run dev`, then open `http://localhost:3000/app`.
+
+### 1. Install Freighter and switch to Testnet
+
+1. Install the Freighter browser extension and create a wallet.
+2. Open Freighter and switch the network to **Testnet**.
+3. Copy your public address. It begins with `G`.
+
+### 2. Fund your account with Friendbot
+
+1. Open Stellar's Friendbot and paste your public address.
+2. Friendbot sends Testnet XLM to your account. Test XLM has no value.
+
+### 3. Connect your wallet and read balances
+
+1. In the workspace, select **Connect Freighter** and approve the connection if Freighter asks.
+2. Under **Portfolio**, your **Testnet balances** appear. A newly funded account shows an XLM balance.
+3. Select **Refresh** to read the balance again.
+
+Balances come from public Stellar Testnet Horizon data. Feyo reads public data only.
+
+### 4. Create a local draft and read the recipient readiness result
+
+1. Under **Prepare a payment draft**, enter a recipient public address (a Stellar public key beginning with `G`).
+2. The asset is XLM (native). Enter an exact amount of up to 7 decimal places.
+3. Read the **Recipient readiness** result. For a valid address, Feyo checks the Testnet account with a read-only request, for example "Funded destination observed". For an invalid address, no request is made.
+4. Select **Create local draft**. A message such as "1 XLM draft created" appears with the recipient.
+
+The draft stays local. It validates details and cannot authorize or send funds. The readiness check does not create accounts or trustlines and does not guarantee that a future payment will be accepted. The network is fixed to Stellar Testnet in this workspace.
+
+### 5. Build and review the unsigned XLM preview
+
+1. Select **Build unsigned preview**. Feyo reads your account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction.
+2. Review the decoded fields: network, amount, source, destination, network fee, sequence, valid from, expires, memo and signatures (0). These fields come from the unsigned transaction data, not from the form.
+3. Check the box confirming you reviewed the destination, exact amount, fee and expiry, then confirm the review. Feyo records the review time.
+4. If the preview expires, select **Rebuild with fresh data**.
+
+**Feyo does not sign or submit this transaction.** It never requests a signature or private key, and no funds move. If the source and destination are the same account, Feyo shows a message and makes no Horizon request.
+
+The **Intent status** section shows the lifecycle stages. A draft stays local, and the stages describe the lifecycle rather than completed steps.
+
+### 6. Verify a Testnet transaction hash
+
+1. Under **Verify a Testnet payment**, enter the public Testnet transaction hash (64 hexadecimal characters).
+2. Enter the expected source account, expected destination account, asset type (XLM native or an issued asset) and exact amount.
+3. Select **Verify expected payment**. Feyo compares the public transaction with the payment you expected.
+
+If an input is invalid, the outcome shows "Invalid request" with the problems listed, and no Horizon request is made. Verification is read only. It never creates, signs or broadcasts a transaction.
+
 ## Useful checks
 
 ```bash
