@@ -213,7 +213,7 @@
     "href": "/docs/roadmap#then-explicitly-authorized-testnet-transactions",
     "title": "Roadmap",
     "section": "Then: explicitly authorized Testnet transactions",
-    "summary": "In review — Issue #26: preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step"
+    "summary": "Delivered — Issue #26 (PR #35): preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit re"
   },
   {
     "href": "/docs/roadmap#longer-term-stablecoins-developers-and-agents",
