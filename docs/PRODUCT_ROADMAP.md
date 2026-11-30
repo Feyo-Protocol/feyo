@@ -39,7 +39,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 **User outcome:** safely inspect wallet/balances, create and manage drafts, check recipient readiness and independently look up a known Testnet transaction without sending money.
 
 - [#24](https://github.com/Feyo-Protocol/feyo/issues/24): multiple **session-only** drafts with clear deletion and no fabricated persistence.
-- [#25](https://github.com/Feyo-Protocol/feyo/issues/25): recipient existence and exact issued-asset trustline readiness. The current implementation branch adds a read-only Testnet account preflight with issuer matching, visible authorization flags and reported limits; it remains unmerged until CI and review pass. Memo/muxed-account requirements remain a later transaction-preparation concern.
+- **Delivered — [#25](https://github.com/Feyo-Protocol/feyo/issues/25):** recipient existence and exact issued-asset trustline readiness. PR #33 merged a read-only Testnet account preflight with issuer matching, visible authorization flags and reported limits; merged-main CI passed and the issue is closed. Memo/muxed-account requirements remain a later transaction-preparation concern.
 - **Delivered — [#28](https://github.com/Feyo-Protocol/feyo/issues/28):** exact-hash read-only verification UI, bounded timeout/cancellation, pending vs failure cases, accessible browser coverage, and genuine public Testnet observation. The issue is closed after PR #31; this does not create a submitted-payment source.
 - Mobile, accessible account/error states and clear explanation of Testnet limitations.
 
@@ -49,7 +49,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 
 **User outcome:** review a payment, explicitly authorize it through the user's wallet, submit a safely tracked attempt and independently verify its result. No silent payments.
 
-1. Recipient readiness and asset identity ([#25](https://github.com/Feyo-Protocol/feyo/issues/25)).
+1. Recipient readiness and asset identity ([#25](https://github.com/Feyo-Protocol/feyo/issues/25)) — delivered as a read-only preflight in PR #33.
 2. Bounded unsigned classic XLM transaction preview: account sequence, fee, timeout, full human-readable review and XDR decoding ([#26](https://github.com/Feyo-Protocol/feyo/issues/26)).
 3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)).
 4. **New separately reviewed issue:** controlled Testnet submission with persisted attempt identity, idempotency, signed-envelope and transaction hash recorded before broadcast, recovery from ambiguous timeouts, safe identical-envelope retry. No new sequence while earlier payment may land.
