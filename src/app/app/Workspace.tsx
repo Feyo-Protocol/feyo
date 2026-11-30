@@ -6,8 +6,9 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
+import { UnsignedPaymentPreview } from "@/components/payment/UnsignedPaymentPreview";
 import type { PaymentStatusData } from "@/components/payment/status-model";
-import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
+import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentIntent, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
 import type { WalletState } from "@/wallet/types";
 
@@ -28,6 +29,7 @@ export default function Workspace() {
   const [issues, setIssues] = useState<PaymentValidationIssue[]>([]);
   const [draft, setDraft] = useState<PaymentStatusData | null>(null);
   const [draftSummary, setDraftSummary] = useState<{ amount: string; asset: string; issuer?: string; recipient: string } | null>(null);
+  const [draftIntent, setDraftIntent] = useState<PaymentIntent | null>(null);
 
   const activeAddress = wallet.status === "connected" ? wallet.account?.address : undefined;
   const verificationContextKey = [
@@ -94,10 +96,12 @@ export default function Workspace() {
       setIssues(result.issues);
       setDraft(null);
       setDraftSummary(null);
+      setDraftIntent(null);
       return;
     }
     setIssues([]);
     setDraft({ state: "draft", source: "local", network: "testnet" });
+    setDraftIntent(result.intent);
     setDraftSummary({ amount: result.intent.amount.value, asset: result.intent.asset.code, issuer: result.intent.asset.type === "issued" ? result.intent.asset.issuer : undefined, recipient: result.intent.destination });
   }
 
@@ -152,6 +156,13 @@ export default function Workspace() {
             <button className="create-draft-button" type="submit">Create local draft <span>→</span></button>
           </form>
           {draftSummary && <div className="draft-summary" aria-live="polite"><strong>{draftSummary.amount} {draftSummary.asset} draft created</strong><code>To {shortAddress(draftSummary.recipient)}</code>{draftSummary.issuer && <code>Issuer {draftSummary.issuer}</code>}</div>}
+          {draftIntent && (
+            <UnsignedPaymentPreview
+              key={`${verificationContextKey}|${draftIntent.intentId}`}
+              source={activeAddress}
+              intent={draftIntent}
+            />
+          )}
         </section>
 
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>A draft stays local until an execution flow exists.</p></div><PaymentStatus payment={draft} /></section>

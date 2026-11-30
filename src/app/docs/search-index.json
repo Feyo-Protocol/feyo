@@ -183,7 +183,7 @@
     "href": "/docs/payments#boundaries",
     "title": "Payment intents",
     "section": "Boundaries",
-    "summary": "The intent module does not submit RPC calls, move funds, store private keys, automate a faucet, or claim production availability. Transaction construction, signing, and submiss"
+    "summary": "The intent module does not submit RPC calls, move funds, store private keys, automate a faucet, or claim production availability. An unsigned native-XLM Testnet preview can be "
   },
   {
     "href": "/docs/roadmap",
@@ -213,7 +213,7 @@
     "href": "/docs/roadmap#then-explicitly-authorized-testnet-transactions",
     "title": "Roadmap",
     "section": "Then: explicitly authorized Testnet transactions",
-    "summary": "Preview a bounded unsigned classic Stellar payment with amount, asset, issuer, destination, fee, timeout and network shown."
+    "summary": "In review — Issue #26: preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step"
   },
   {
     "href": "/docs/roadmap#longer-term-stablecoins-developers-and-agents",
@@ -256,6 +256,12 @@
     "title": "Stellar",
     "section": "Read-only Testnet recipient and trustline readiness",
     "summary": "The /app draft form performs a non-blocking account lookup after a valid destination address is entered. inspectTestnetRecipientReadiness() uses the canonical Testnet Horizon /"
+  },
+  {
+    "href": "/docs/stellar#unsigned-native-xlm-payment-preview",
+    "title": "Stellar",
+    "section": "Unsigned native-XLM payment preview",
+    "summary": "After a valid local draft exists and a Testnet wallet is connected, /app can build an unsigned classic payment for review. buildUnsignedTestnetPaymentPreview() in src/lib/stell"
   },
   {
     "href": "/docs/stellar#read-only-testnet-payment-verification",

@@ -50,7 +50,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 **User outcome:** review a payment, explicitly authorize it through the user's wallet, submit a safely tracked attempt and independently verify its result. No silent payments.
 
 1. Recipient readiness and asset identity ([#25](https://github.com/Feyo-Protocol/feyo/issues/25)) — delivered as a read-only preflight in PR #33.
-2. Bounded unsigned classic XLM transaction preview: account sequence, fee, timeout, full human-readable review and XDR decoding ([#26](https://github.com/Feyo-Protocol/feyo/issues/26)).
+2. Bounded unsigned classic XLM transaction preview: account sequence, fee, timeout, full human-readable review and XDR decoding ([#26](https://github.com/Feyo-Protocol/feyo/issues/26)) — implemented on `feat/issue-26-unsigned-payment-preview`, PR pending.
 3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)).
 4. **New separately reviewed issue:** controlled Testnet submission with persisted attempt identity, idempotency, signed-envelope and transaction hash recorded before broadcast, recovery from ambiguous timeouts, safe identical-envelope retry. No new sequence while earlier payment may land.
 5. Integrate the delivered exact-match verifier ([#28](https://github.com/Feyo-Protocol/feyo/issues/28)) with any future submitted-payment flow without weakening its independently retrieved Horizon evidence.

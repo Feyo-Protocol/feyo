@@ -37,7 +37,7 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Node runtime and reproducible Playwright version alignment | Merged in PR #30; merged-main CI passed | — |
 | Session-only multiple draft history | Not implemented | Issue #24 |
 | Recipient/trustline readiness | Merged in PR #33 and deployed | Issue #25 closed |
-| Unsigned classic payment preview | Not implemented | Issue #26 |
+| Unsigned classic payment preview | Implemented on `feat/issue-26-unsigned-payment-preview`; PR pending | Native XLM only; CI, review, merge and deployment pending |
 | Explicit user-reviewed wallet signing | Not implemented | Issue #27 |
 | Bounded, idempotent Testnet submission | Not implemented | Separate reviewed milestone, not part of #27 |
 | Receipts backed by verified network evidence | Not implemented | Issue #29 |
@@ -119,7 +119,7 @@ Target flow (not all implemented):
 3. [#28](https://github.com/Feyo-Protocol/feyo/issues/28): Read-only payment verification. **Completed across PRs #30 and #31; deployed and production-verified.**
 4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history.
 5. [#25](https://github.com/Feyo-Protocol/feyo/issues/25): read-only recipient/trustline readiness. **Completed in PR #33; merged and deployed.**
-6. [#26](https://github.com/Feyo-Protocol/feyo/issues/26): Bounded unsigned classic XLM Testnet payment preview with safe sequence/fee/timeout handling and human-visible XDR decoding.
+6. [#26](https://github.com/Feyo-Protocol/feyo/issues/26): Bounded unsigned classic XLM Testnet payment preview with safe sequence/fee/timeout handling and human-visible XDR decoding. **Implemented on branch; PR pending.**
 7. [#27](https://github.com/Feyo-Protocol/feyo/issues/27): Explicit wallet signing authorization for a reviewed Testnet envelope, **without submission**; depends on #26.
 8. **Separate issue needed before execution:** controlled Testnet submission with durable attempt storage, idempotency and ambiguous-outcome recovery. Do not quietly add broadcasting in #27 or #28.
 9. [#29](https://github.com/Feyo-Protocol/feyo/issues/29): Privacy-aware receipts, only after trusted verification and tests; no offline proof of a real on-chain payment.
@@ -146,7 +146,8 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 
 1. Manually confirm the deployed `/app` readiness states using public Testnet data only: funded native-XLM destination, unfunded destination, and issued-asset exact code/issuer match versus missing trustline. Record the observations here and in `docs/WAVE_LOG.md`.
 2. Record the actual Drips rejection reason in `docs/WAVE_LOG.md` and address it explicitly in the appeal. Submit only through the official in-app form; do not claim approval or Wave eligibility before Drips decides.
-3. Next product issue: [#26](https://github.com/Feyo-Protocol/feyo/issues/26) unsigned classic XLM Testnet payment preview (no signing, no broadcast), or [#24](https://github.com/Feyo-Protocol/feyo/issues/24) session-only draft history as a smaller contributor-friendly task.
+3. Open/finish the Issue #26 PR from `feat/issue-26-unsigned-payment-preview`; require GitHub CI on the supported runner and review before merge. After deployment, manually build a preview with a connected Testnet wallet and confirm no signing prompt appears.
+4. Issue #27 (signing adapter) must require `isReviewedUnsignedTestnetPayment()` evidence, re-decode the XDR, and pass the Testnet passphrase explicitly to the wallet, because unsigned XDR does not encode the network. Keep #24 as a contributor-friendly task.
 
 ### Template for updating this handoff after any PR
 
@@ -161,3 +162,4 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 - 2026-11-30 — Issue #25 implementation pushed on `feat/issue-25-recipient-readiness` at commit `8aaeed58`; local lint, docs, TypeScript, unit tests, production build and all 42 browser tests passed. GitHub CI and PR review remain pending; not merged or deployed.
 - `2026-11-30 — PR #33 merged at 9248637 — protected main — read-only recipient account and exact issued-asset trustline preflight; Issue #25 closed; merged-main CI passed; Vercel production deployment completed — no construction, signing or broadcast — next: manual production readiness check, then #26.`
 - `2026-11-30 — docs/sync-issue-25-merged-state — documentation-only sync of README, public roadmap/architecture MDX, product roadmap, handoff and Wave log to the merged PR #33 state.`
+- `2026-11-30 — feat/issue-26-unsigned-payment-preview based on main — unsigned native-XLM Testnet payment preview (src/lib/stellar/payment-preview.ts, UnsignedPaymentPreview component) with Horizon source/destination/fee reads, 10s deadline, fee ceiling, 5-minute time bounds, XDR re-decode check and explicit non-forgeable review step — tests: 14 new fixture unit tests (130 pass, 1 live skipped) and 4 new browser tests (46/46 with system Chrome on Ubuntu 26.04) — no signing, submission, private keys or Mainnet — next: PR CI, review, merge, deploy, manual preview check.`
