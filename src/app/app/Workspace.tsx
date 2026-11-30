@@ -6,9 +6,11 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
+import { SessionDraftList } from "@/components/payment/SessionDraftList";
 import { UnsignedPaymentPreview } from "@/components/payment/UnsignedPaymentPreview";
 import type { PaymentStatusData } from "@/components/payment/status-model";
-import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentIntent, type PaymentValidationIssue } from "@/lib/payments/intent";
+import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, MAX_SESSION_DRAFTS, removeDraft, selectDraft, selectedDraft } from "@/lib/payments/drafts";
+import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
 import type { WalletState } from "@/wallet/types";
 
@@ -27,9 +29,9 @@ export default function Workspace() {
   const [amount, setAmount] = useState("");
   const [assetKey, setAssetKey] = useState("native:XLM");
   const [issues, setIssues] = useState<PaymentValidationIssue[]>([]);
-  const [draft, setDraft] = useState<PaymentStatusData | null>(null);
-  const [draftSummary, setDraftSummary] = useState<{ amount: string; asset: string; issuer?: string; recipient: string } | null>(null);
-  const [draftIntent, setDraftIntent] = useState<PaymentIntent | null>(null);
+  // Session-only drafts (#24): memory only, bound to the wallet scope below.
+  const [draftList, setDraftList] = useState(() => emptyDraftList(draftScopeKey({ status: "idle" })));
+  const [draftFeedback, setDraftFeedback] = useState("");
 
   const activeAddress = wallet.status === "connected" ? wallet.account?.address : undefined;
   const verificationContextKey = [
@@ -37,6 +39,10 @@ export default function Workspace() {
     wallet.account?.address ?? "no-account",
     wallet.account?.network.networkPassphrase ?? "no-network",
   ].join("|");
+  const draftScope = draftScopeKey({ status: wallet.status, address: wallet.account?.address, networkPassphrase: wallet.account?.network.networkPassphrase });
+  const sessionDrafts = draftsForScope(draftList, draftScope);
+  const draftIntent = selectedDraft(sessionDrafts);
+  const draft: PaymentStatusData | null = draftIntent ? { state: "draft", source: "local", network: "testnet" } : null;
 
   useEffect(() => {
     const requestGuard = balanceRequest.current;
@@ -74,8 +80,12 @@ export default function Workspace() {
       balanceRequest.current.invalidate();
       setAssetKey("native:XLM");
     }
+    // Disconnect, account or network change drops the previous scope's drafts from memory.
+    const nextScope = draftScopeKey({ status: state.status, address: state.account?.address, networkPassphrase: state.account?.network.networkPassphrase });
+    setDraftList((list) => (list.scopeKey === nextScope ? list : emptyDraftList(nextScope)));
+    if (nextScope !== draftScope) setDraftFeedback("");
     setWallet(state);
-  }, [wallet.account?.network.networkPassphrase]);
+  }, [wallet.account?.network.networkPassphrase, draftScope]);
 
   function selectedAsset(): PaymentAsset {
     return assets.find((asset) => asset.type === "native" ? assetKey === "native:XLM" : assetKey === `issued:${asset.code}:${asset.issuer}`) ?? { type: "native", code: "XLM" };
@@ -93,16 +103,31 @@ export default function Workspace() {
       network: "testnet",
     });
     if (!result.ok) {
+      // Invalid input never changes the drafts already in the list.
       setIssues(result.issues);
-      setDraft(null);
-      setDraftSummary(null);
-      setDraftIntent(null);
       return;
     }
     setIssues([]);
-    setDraft({ state: "draft", source: "local", network: "testnet" });
-    setDraftIntent(result.intent);
-    setDraftSummary({ amount: result.intent.amount.value, asset: result.intent.asset.code, issuer: result.intent.asset.type === "issued" ? result.intent.asset.issuer : undefined, recipient: result.intent.destination });
+    const added = addDraft(sessionDrafts, draftScope, result.intent);
+    setDraftList(added.list);
+    if (!added.ok) {
+      setDraftFeedback(added.reason === "limit_reached" ? `Draft not added: this session holds at most ${MAX_SESSION_DRAFTS} drafts. Clear one to add another.` : "Draft not added.");
+      return;
+    }
+    const count = added.list.drafts.length;
+    setDraftFeedback(`${result.intent.amount.value} ${result.intent.asset.code} draft created and selected. ${count} local draft${count === 1 ? "" : "s"} in this session.`);
+  }
+
+  function clearOneDraft(intentId: string) {
+    const target = sessionDrafts.drafts.find((d) => d.intentId === intentId);
+    const next = removeDraft(sessionDrafts, draftScope, intentId);
+    setDraftList(next);
+    if (target) setDraftFeedback(`${target.amount.value} ${target.asset.code} draft cleared. ${next.drafts.length} local draft${next.drafts.length === 1 ? "" : "s"} remaining.`);
+  }
+
+  function clearAllDrafts() {
+    setDraftList(clearDrafts(draftScope));
+    setDraftFeedback("All local drafts cleared.");
   }
 
   const fieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
@@ -155,7 +180,14 @@ export default function Workspace() {
             <div className="testnet-lock"><span>◎</span><div><strong>Stellar Testnet</strong><small>Network is fixed for this workspace.</small></div><span className="lock-label">LOCKED</span></div>
             <button className="create-draft-button" type="submit">Create local draft <span>→</span></button>
           </form>
-          {draftSummary && <div className="draft-summary" aria-live="polite"><strong>{draftSummary.amount} {draftSummary.asset} draft created</strong><code>To {shortAddress(draftSummary.recipient)}</code>{draftSummary.issuer && <code>Issuer {draftSummary.issuer}</code>}</div>}
+          <SessionDraftList
+            drafts={sessionDrafts.drafts}
+            selectedId={sessionDrafts.selectedId}
+            onSelect={(intentId) => setDraftList(selectDraft(sessionDrafts, draftScope, intentId))}
+            onClear={clearOneDraft}
+            onClearAll={clearAllDrafts}
+            feedback={draftFeedback}
+          />
           {draftIntent && (
             <UnsignedPaymentPreview
               key={`${verificationContextKey}|${draftIntent.intentId}`}
