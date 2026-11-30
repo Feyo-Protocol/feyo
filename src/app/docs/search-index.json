@@ -207,7 +207,7 @@
     "href": "/docs/roadmap#next-trustworthy-testnet-payment-preparation",
     "title": "Roadmap",
     "section": "Next: trustworthy Testnet payment preparation",
-    "summary": "Better session-only draft management."
+    "summary": "Delivered — Issue #24 (PR #40): multiple session-only drafts scoped to the connected account and network, with select, clear and confirmed clear-all."
   },
   {
     "href": "/docs/roadmap#then-explicitly-authorized-testnet-transactions",

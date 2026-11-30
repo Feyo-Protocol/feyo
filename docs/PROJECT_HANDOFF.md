@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-11-30. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
-> **IMPORTANT: State is date-scoped.** Protected `main` is `c5aaf2be11c63d41a21f58186b3c25f7767da490`. PRs #30–#35 are merged; Issues #22, #23, #25, #26 and #28 are closed. Merged-main CI passed and Vercel reported production deployment completed for PR #35. Recipient readiness and the unsigned XLM preview were manually checked in production on 2026-11-30 (see §3a). Confirm GitHub and the worktree before treating this snapshot as current.
+> **IMPORTANT: State is date-scoped.** Protected `main` is `8c342fb5d3948b3497522d3515436301af5e7fe4`. PRs #30–#41 are merged; Issues #22–#26 and #28 are closed. Merged-main CI passed and Vercel reported production deployment completed for PR #35. Recipient readiness and the unsigned XLM preview were manually checked in production on 2026-11-30 (see §3a). Confirm GitHub and the worktree before treating this snapshot as current.
 
 ## Permanent project document map
 
@@ -35,7 +35,7 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Independently query Horizon transaction + operations and check exact payment match | Merged in PR #30 and deployed | Submitted-payment source |
 | User-facing exact-hash lookup with bounded requests and accessible outcomes | Merged in PR #31, deployed and manually production-verified | Payment construction or execution |
 | Node runtime and reproducible Playwright version alignment | Merged in PR #30; merged-main CI passed | — |
-| Session-only multiple draft history | Implemented on `feat/issue-24-multiple-drafts`; PR pending. In-memory list scoped to the connected account and network, with select, clear-one and confirmed clear-all; cleared on disconnect, account/network change and reload | CI, review, merge and deployment pending; no persistence by design |
+| Session-only multiple draft history | Merged in PR #40 (outside contributor @Oluwa-Laughter) and deployed | No persistence by design |
 | Recipient/trustline readiness | Merged in PR #33 and deployed | Issue #25 closed |
 | Unsigned classic payment preview | Merged in PR #35, deployed and manually production-checked | Native XLM only; issued assets, memos, signing and submission |
 | Explicit user-reviewed wallet signing | Not implemented | Issue #27 |
@@ -127,7 +127,7 @@ Target flow (not all implemented):
 1. [#22](https://github.com/Feyo-Protocol/feyo/issues/22): Node runtime. **Completed in PR #30.**
 2. [#23](https://github.com/Feyo-Protocol/feyo/issues/23): Deterministic browser CI. **Completed in PR #30.**
 3. [#28](https://github.com/Feyo-Protocol/feyo/issues/28): Read-only payment verification. **Completed across PRs #30 and #31; deployed and production-verified.**
-4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history. **Implemented on branch; PR pending.** Logic in `src/lib/payments/drafts.ts`, UI in `src/components/payment/SessionDraftList.tsx`; tests in `tests/session-drafts.test.tsx` and `tests/browser/session-drafts.spec.mjs`.
+4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history. **Completed in PR #40 by an outside contributor; merged and deployed.** Logic in `src/lib/payments/drafts.ts`, UI in `src/components/payment/SessionDraftList.tsx`; tests in `tests/session-drafts.test.tsx` and `tests/browser/session-drafts.spec.mjs`.
 5. [#25](https://github.com/Feyo-Protocol/feyo/issues/25): read-only recipient/trustline readiness. **Completed in PR #33; merged and deployed.**
 6. [#26](https://github.com/Feyo-Protocol/feyo/issues/26): Bounded unsigned classic XLM Testnet payment preview with safe sequence/fee/timeout handling and human-visible XDR decoding. **Completed in PR #35; deployed and production-checked.**
 7. [#27](https://github.com/Feyo-Protocol/feyo/issues/27): Explicit wallet signing authorization for a reviewed Testnet envelope, **without submission**; depends on #26.
@@ -155,7 +155,7 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 ## 8. Exact next actions for the next agent
 
 1. Optionally observe issued-asset readiness in production (exact code/issuer trustline present vs missing) with public Testnet data.
-2. Triage contributor responses on #24, #29, #36, #37 and #38; assign one contributor per issue and review PRs normally.
+2. Triage contributor work: #38 is assigned to @Satwik-Agnihotri; #29, #36 and #37 are open; assign one contributor per issue and review PRs normally.
 3. Submit the Drips appeal through the official in-app form, addressing the criteria in `docs/WAVE_LOG.md`. Do not claim approval or Wave eligibility before Drips decides.
 4. Issue #27 (signing adapter) must require `isReviewedUnsignedTestnetPayment()` evidence, re-decode the XDR, and pass the Testnet passphrase explicitly to the wallet, because unsigned XDR does not encode the network. Keep #24 as a contributor-friendly task.
 
@@ -175,3 +175,4 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 - `2026-11-30 — feat/issue-26-unsigned-payment-preview based on main — unsigned native-XLM Testnet payment preview (src/lib/stellar/payment-preview.ts, UnsignedPaymentPreview component) with Horizon source/destination/fee reads, 10s deadline, fee ceiling, 5-minute time bounds, XDR re-decode check and explicit non-forgeable review step — tests: 14 new fixture unit tests (130 pass, 1 live skipped) and 4 new browser tests (46/46 with system Chrome on Ubuntu 26.04) — no signing, submission, private keys or Mainnet — next: PR CI, review, merge, deploy, manual preview check.`
 - `2026-11-30 — PR #35 merged at c5aaf2b — protected main — unsigned native-XLM preview; Issue #26 closed; merged-main CI passed; deployed; production readiness and preview checks recorded in §3a with independent Horizon confirmation that nothing was submitted — next: contributor triage and Drips appeal.`
 - `2026-11-30 — feat/ux-honest-first-impression — landing hero now depicts the real /app unsigned-review screen with sample Testnet values (replacing an illustrative dashboard with invented volume/settlement figures); added a "Working today" section linking to live features; corrected the stale "integration is planned" copy; replaced the conceptual API sample with real src/lib/stellar calls; fixed the unstyled LOCAL ONLY tag and updated the /app intro — tests: 130 unit, 46/46 browser (system Chrome) — no behaviour or trust-boundary change.`
+- `2026-11-30 — PR #40 merged at b5a4055 (outside contributor) — session-only multiple drafts, closes #24; PR #41 merged at 8c342fb — honest landing page and /app fixes; merged-main CI passed and Vercel deployed both — next: Drips appeal.`
