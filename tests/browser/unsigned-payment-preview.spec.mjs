@@ -1,0 +1,144 @@
+import { test, expect } from '@playwright/test';
+
+const walletAddress = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+const alternateWallet = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
+const recipientAddress = 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ';
+const testnetPassphrase = 'Test SDF Network ; September 2015';
+
+async function installMockFreighter(page) {
+  await page.addInitScript(({ address, passphrase }) => {
+    window.freighter = true;
+    window.__feyoMockWallet = { address, network: 'TESTNET', passphrase, connected: true };
+    window.__feyoWalletRequests = [];
+    window.addEventListener('message', (event) => {
+      const request = event.data;
+      if (event.source !== window || request?.source !== 'FREIGHTER_EXTERNAL_MSG_REQUEST') return;
+      window.__feyoWalletRequests.push(request.type);
+      const wallet = window.__feyoMockWallet;
+      let response = {};
+      if (request.type === 'REQUEST_ACCESS' || request.type === 'REQUEST_PUBLIC_KEY') {
+        response = { publicKey: wallet.connected ? wallet.address : '' };
+      } else if (request.type === 'REQUEST_CONNECTION_STATUS') {
+        response = { isConnected: wallet.connected };
+      } else if (request.type === 'REQUEST_ALLOWED_STATUS') {
+        response = { isAllowed: wallet.connected };
+      } else if (request.type === 'REQUEST_NETWORK_DETAILS') {
+        response = {
+          networkDetails: {
+            network: wallet.network,
+            networkUrl: 'https://horizon-testnet.stellar.org',
+            networkPassphrase: wallet.passphrase,
+          },
+        };
+      }
+      window.postMessage({
+        source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE',
+        messagedId: request.messageId,
+        ...response,
+      }, window.location.origin);
+    });
+  }, { address: walletAddress, passphrase: testnetPassphrase });
+}
+
+async function mockHorizon(page, { recipientStatus = 200 } = {}) {
+  const submissions = [];
+  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET' || path.startsWith('/transactions')) {
+      submissions.push(`${request.method()} ${path}`);
+      await route.abort();
+      return;
+    }
+    if (path === '/fee_stats') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ last_ledger_base_fee: '100', fee_charged: { p70: '100' } }) });
+      return;
+    }
+    const account = path.split('/').pop();
+    if (account === recipientAddress && recipientStatus === 404) {
+      await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Latest-Ledger': '123456' },
+      body: JSON.stringify({ account_id: account, sequence: '1000', balances: [{ asset_type: 'native', balance: '50.0000000' }] }),
+    });
+  });
+  return submissions;
+}
+
+async function createDraft(page) {
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(walletAddress);
+  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.locator('#amount').fill('1.8700001');
+  await page.getByRole('button', { name: /Create local draft/ }).click();
+}
+
+test('builds an unsigned XLM preview, requires explicit review and never signs or submits', async ({ page }) => {
+  await installMockFreighter(page);
+  const submissions = await mockHorizon(page);
+  await createDraft(page);
+
+  const preview = page.locator('.unsigned-preview');
+  await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Not signed · Not submitted');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+
+  await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM');
+  await expect(preview).toContainText('18700001 stroops');
+  await expect(preview).toContainText(recipientAddress);
+  await expect(preview).toContainText(walletAddress);
+  await expect(preview).toContainText('1001');
+  await expect(preview).toContainText('0.00001 XLM');
+
+  const confirm = preview.getByRole('button', { name: 'Confirm review' });
+  await expect(confirm).toBeDisabled();
+  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await confirm.click();
+  await expect(preview).toContainText('Reviewed · Not signed · Not submitted');
+  await expect(preview).toContainText('cannot be signed or submitted from Feyo');
+  await expect(preview).not.toContainText('Verified');
+
+  const walletRequests = await page.evaluate(() => window.__feyoWalletRequests);
+  expect(walletRequests.filter((type) => /SIGN/i.test(type))).toEqual([]);
+  expect(submissions).toEqual([]);
+});
+
+test('unfunded destination fails closed with an understandable message', async ({ page }) => {
+  await installMockFreighter(page);
+  await mockHorizon(page, { recipientStatus: 404 });
+  await createDraft(page);
+
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(preview).toContainText('Preview not built');
+  await expect(preview).toContainText('destination account does not exist on Stellar Testnet');
+  await expect(preview.getByTestId('unsigned-preview-xdr')).toHaveCount(0);
+});
+
+test('changing the wallet account discards a built preview', async ({ page }) => {
+  await installMockFreighter(page);
+  await mockHorizon(page);
+  await createDraft(page);
+
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM');
+
+  await page.evaluate((address) => Object.assign(window.__feyoMockWallet, { address }), alternateWallet);
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(alternateWallet, { timeout: 10_000 });
+  await expect(page.locator('.unsigned-preview')).not.toContainText('Unsigned payment of 1.8700001 XLM');
+});
+
+test('without a connected wallet the preview explains what is required', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.locator('#amount').fill('2');
+  await page.getByRole('button', { name: /Create local draft/ }).click();
+  const preview = page.locator('.unsigned-preview');
+  await expect(preview).toContainText('Connect a Stellar Testnet wallet');
+  await expect(preview.getByRole('button', { name: /Build unsigned preview/ })).toHaveCount(0);
+});

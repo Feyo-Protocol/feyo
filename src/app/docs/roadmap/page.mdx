@@ -29,7 +29,7 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 
 ## Then: explicitly authorized Testnet transactions
 
-1. Preview a bounded unsigned classic Stellar payment with amount, asset, issuer, destination, fee, timeout and network shown.
+1. **In review — Issue #26:** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issued assets follow later.
 2. Ask the connected wallet for explicit user authorization and a signature; signing alone is not submission.
 3. Build a separate controlled submission flow with durable attempts and safe recovery from ambiguous outcomes.
 4. Independently verify the exact transaction and payment operation from network evidence.
