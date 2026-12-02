@@ -5,6 +5,7 @@ import type { FreighterProviderApi, WalletState } from "../../wallet/types";
 import { FreighterAdapter, defaultFreighterProvider } from "../../wallet/freighter-adapter";
 
 export interface WalletConnectionProps {
+  adapter?: FreighterAdapter;
   customProvider?: FreighterProviderApi;
   onStateChange?: (state: WalletState) => void;
 }
@@ -41,12 +42,14 @@ export function createWalletConnectHandler(
 }
 
 export function WalletConnection({
+  adapter: providedAdapter,
   customProvider,
   onStateChange,
 }: WalletConnectionProps): React.JSX.Element {
-  const [adapter] = useState(
+  const [internalAdapter] = useState(
     () => new FreighterAdapter(customProvider ?? defaultFreighterProvider)
   );
+  const adapter = providedAdapter ?? internalAdapter;
   const [walletState, setWalletState] = useState<WalletState>(adapter.getState());
   const [copied, setCopied] = useState<boolean>(false);
   const [disconnectedNotice, setDisconnectedNotice] = useState<string | null>(null);

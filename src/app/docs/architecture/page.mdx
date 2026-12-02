@@ -15,7 +15,7 @@ Feyo is designed as a set of explicit boundaries around a payment intent. A requ
 7. Independently query Horizon for the transaction and its operations.
 8. Present `Verified` only when successful ledger evidence contains the exact expected payment operation.
 
-Steps 1 and 7-8 exist today, including a read-only `/app` interface for checking a known Testnet hash against expected payment details. Steps 2-3 are implemented for native XLM: source sequence, destination account and fee context are read, and an unsigned, time-bounded preview is built, decoded and explicitly reviewed. Signing and submission remain separate future milestones.
+Steps 1 and 7-8 exist today, including a read-only `/app` interface for checking a known Testnet hash against expected payment details. Steps 2-3 are implemented for native XLM: source sequence, destination account and fee context are read, and an unsigned, time-bounded preview is built, decoded and explicitly reviewed. Step 4 is implemented as explicit Freighter Testnet signing with fresh account/network/sequence checks. Submission remains a separate future milestone.
 
 ## System boundaries
 
@@ -25,7 +25,7 @@ Steps 1 and 7-8 exist today, including a read-only `/app` interface for checking
 | Payment intent validation | Typed, non-custodial input contract before authorization | Implemented (validation only) |
 | Developer API | Programmatic payment intents and status queries | Planned |
 | MCP server | Agent-facing tools with explicit permissions | Planned |
-| Stellar integration | Read-only Testnet balances, recipient readiness and independent hash verification implemented; transaction construction and submission absent | Work in progress |
+| Stellar integration | Read-only Testnet balances, recipient readiness and independent hash verification; unsigned XLM construction and explicit wallet signing; submission absent | Work in progress |
 | Regulated payout providers | USDC-to-Nigerian-bank settlement | Planned |
 
 ## Trust model

@@ -18,7 +18,7 @@ Feyo will model a payment from intent to verification:
 
 The repository integrates Freighter wallet connection on Stellar Testnet for the `/app` workspace without initiating payments or transactions. No private keys are stored or managed by the application; only the public account address (`G...`) is queried.
 
-A read-only Testnet balance service is also implemented under `src/lib/stellar/`. It queries Horizon for public account data and never signs or submits a transaction. The `/app` workspace can also inspect a known transaction hash against user-supplied expected payment details, and can build an unsigned native-XLM payment preview for review. Feyo still cannot sign or submit a transaction.
+A read-only Testnet balance service is also implemented under `src/lib/stellar/`. It queries Horizon for public account data and never signs or submits a transaction. The `/app` workspace can inspect a known transaction hash, build an unsigned native-XLM payment preview, and request an explicit Freighter signature after review. Feyo cannot submit a transaction.
 
 ## Read-only Testnet balances
 
@@ -87,7 +87,7 @@ After a valid local draft exists and a Testnet wallet is connected, `/app` can b
 - sets time bounds (5 minutes by default) so a stale preview cannot be used later;
 - decodes the built XDR again and returns a preview only if source, destination, exact stroop amount, fee, sequence and time bounds all match.
 
-The UI shows only fields decoded from the XDR and labels the result `Not signed · Not submitted`. `confirmUnsignedPaymentReview()` records an explicit review; it rejects expired or altered previews, and its result is an in-process object that later signing work must require. Copied or serialized review objects are not trusted.
+The UI shows only fields decoded from the XDR and labels the preview `Not signed · Not submitted`. `confirmUnsignedPaymentReview()` records an explicit review; it rejects expired or altered previews, and its result is an in-process object required for signing. Copied or serialized review objects are not trusted.
 
 ```ts
 import { buildUnsignedTestnetPaymentPreview } from "@/lib/stellar/payment-preview";
@@ -100,7 +100,7 @@ if (result.ok) {
 }
 ```
 
-Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is therefore enforced when building and must be enforced again by any future signing step. Feyo never requests a signature or private key in this flow and never submits the transaction.
+Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace discards signed XDR after showing `Signed · Not submitted`. It never requests a private key or submits the transaction.
 
 ## Read-only Testnet payment verification
 

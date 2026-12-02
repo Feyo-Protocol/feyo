@@ -1,16 +1,18 @@
 import { test, expect } from '@playwright/test';
+import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
 
 const walletAddress = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const alternateWallet = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
 const recipientAddress = 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ';
 const testnetPassphrase = 'Test SDF Network ; September 2015';
 
-async function installMockFreighter(page) {
+async function installMockFreighter(page, address = walletAddress) {
   await page.addInitScript(({ address, passphrase }) => {
     window.freighter = true;
-    window.__feyoMockWallet = { address, network: 'TESTNET', passphrase, connected: true };
+    window.__feyoMockWallet = { address, network: 'TESTNET', passphrase, connected: true, signing: 'reject' };
     window.__feyoWalletRequests = [];
-    window.addEventListener('message', (event) => {
+    window.__feyoSignRequests = [];
+    window.addEventListener('message', async (event) => {
       const request = event.data;
       if (event.source !== window || request?.source !== 'FREIGHTER_EXTERNAL_MSG_REQUEST') return;
       window.__feyoWalletRequests.push(request.type);
@@ -30,6 +32,11 @@ async function installMockFreighter(page) {
             networkPassphrase: wallet.passphrase,
           },
         };
+      } else if (request.type === 'SUBMIT_TRANSACTION') {
+        window.__feyoSignRequests.push({ accountToSign: request.accountToSign, networkPassphrase: request.networkPassphrase });
+        response = wallet.signing === 'approve'
+          ? { signedTransaction: await window.__feyoSignXdr(request.transactionXdr), signerAddress: wallet.address }
+          : { apiError: { code: -4, message: 'The user rejected this request.' } };
       }
       window.postMessage({
         source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE',
@@ -37,7 +44,7 @@ async function installMockFreighter(page) {
         ...response,
       }, window.location.origin);
     });
-  }, { address: walletAddress, passphrase: testnetPassphrase });
+  }, { address, passphrase: testnetPassphrase });
 }
 
 async function mockHorizon(page, { recipientStatus = 200 } = {}) {
@@ -69,10 +76,10 @@ async function mockHorizon(page, { recipientStatus = 200 } = {}) {
   return submissions;
 }
 
-async function createDraft(page) {
+async function createDraft(page, address = walletAddress) {
   await page.goto('/app');
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
-  await expect(page.getByTestId('wallet-public-address')).toHaveText(walletAddress);
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(address);
   await page.getByLabel('Recipient public address').fill(recipientAddress);
   await page.locator('#amount').fill('1.8700001');
   await page.getByRole('button', { name: /Create local draft/ }).click();
@@ -99,11 +106,49 @@ test('builds an unsigned XLM preview, requires explicit review and never signs o
   await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
   await confirm.click();
   await expect(preview).toContainText('Reviewed · Not signed · Not submitted');
-  await expect(preview).toContainText('cannot be signed or submitted from Feyo');
+  await expect(preview.getByRole('button', { name: 'Sign in Freighter' })).toBeVisible();
   await expect(preview).not.toContainText('Verified');
 
   const walletRequests = await page.evaluate(() => window.__feyoWalletRequests);
   expect(walletRequests.filter((type) => /SIGN/i.test(type))).toEqual([]);
+  expect(submissions).toEqual([]);
+});
+
+test('signs only after a separate click, validates the returned envelope and never submits', async ({ page }) => {
+  const signer = Keypair.random();
+  const address = signer.publicKey();
+  await page.exposeFunction('__feyoSignXdr', (xdr) => {
+    const tx = TransactionBuilder.fromXDR(xdr, testnetPassphrase);
+    tx.sign(signer);
+    return tx.toXDR();
+  });
+  await installMockFreighter(page, address);
+  const submissions = await mockHorizon(page);
+  await createDraft(page, address);
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await preview.getByRole('button', { name: 'Confirm review' }).click();
+  expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
+  await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
+  await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
+  await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Signed · Not submitted');
+  await expect(preview).toContainText('Feyo did not submit it; no payment has been verified');
+  expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([{ accountToSign: address, networkPassphrase: testnetPassphrase }]);
+  expect(submissions).toEqual([]);
+});
+
+test('a declined Freighter signing prompt stays reviewed and never claims submission', async ({ page }) => {
+  await installMockFreighter(page);
+  const submissions = await mockHorizon(page);
+  await createDraft(page);
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await preview.getByRole('button', { name: 'Confirm review' }).click();
+  await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
+  await expect(preview.getByRole('alert')).toContainText('declined in Freighter');
+  await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Not signed · Not submitted');
   expect(submissions).toEqual([]);
 });
 

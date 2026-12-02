@@ -1,8 +1,16 @@
 # Feyo — project continuity and engineering handoff
 
-**Snapshot:** 2026-11-30. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
+**Snapshot:** 2026-12-02. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
-> **IMPORTANT: State is date-scoped.** Protected `main` is `8c342fb5d3948b3497522d3515436301af5e7fe4`. PRs #30–#41 are merged; Issues #22–#26 and #28 are closed. Merged-main CI passed and Vercel reported production deployment completed for PR #35. Recipient readiness and the unsigned XLM preview were manually checked in production on 2026-11-30 (see §3a). Confirm GitHub and the worktree before treating this snapshot as current.
+> **IMPORTANT: State is date-scoped.** Protected `main` was `32ee8318a0406048726621e0b93b5edbafd9ce2e` at branch creation. PRs #30–#44 are merged; Issues #22–#26 and #28 are closed. Issue #27 signing work is local on `feat/issue-27-wallet-signing` and is **not merged, deployed or real-wallet verified**. Merged-main CI and production observations for earlier milestones remain recorded below. The first Drips appeal was submitted on 2026-11-30 and is pending; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
+
+## 2026-12-02 — Issue #27 work in progress
+
+- **Branch/base:** `feat/issue-27-wallet-signing` from `32ee8318a0406048726621e0b93b5edbafd9ce2e`. Code is local; no PR, review, merge or deployment is claimed yet. [Issue #27](https://github.com/Feyo-Protocol/feyo/issues/27) has a maintainer approach comment. No other open PR was found when work began.
+- **Implementation:** `src/wallet/payment-signing.ts` and the typed Freighter adapter require an in-session reviewed native-XLM preview plus separate `approved: true` click path. The adapter re-decodes the unsigned XDR, checks exact Testnet wallet address/passphrase and fresh source sequence before signing, passes the passphrase/address explicitly to Freighter, then rechecks context, expiry and source sequence and validates the returned envelope hash and source signature. `src/lib/stellar/source-sequence.ts` performs bounded canonical Testnet Horizon reads. `UnsignedPaymentPreview` offers the explicit signing button and shows `Signed · Not submitted` only after validation, discarding signed XDR. `WalletConnection` and `Workspace` share the same adapter. The public API adds `FreighterAdapter.signReviewedPayment()` and the optional `FreighterProviderApi.signTransaction` test seam. `confirmUnsignedPaymentReview()` now fingerprints the reviewed preview as well as requiring same-process provenance.
+- **Validation actually run:** Node 22.23.3 `npm ci`, lint, docs links/search, `npm test` (146 pass, 1 opt-in live skipped), Next type generation, `tsc --noEmit` and 17-page production build passed. The seven new signing/source-sequence tests passed after the final test assertion was added. New tests are deterministic provider/Horizon fixtures. The six focused browser tests and all 52 browser/accessibility tests passed with local system Chrome and one worker, including explicit click, signed envelope and denial; this is provisional browser evidence. The first two-worker full run had three timeouts in unrelated tests under local load; those cases passed individually on a fresh build with one worker. Pinned Playwright Chromium was unavailable locally (`chromium_headless_shell-1194` missing). No real Freighter approval, live Horizon lookup or funded transaction has been performed.
+- **Limits and risk:** This is authorization only. No signed envelope is persisted by the workspace, no submission or receipt is created, and no Mainnet or issued-asset signing is exposed. The signing check requires an Ed25519 source signature, so multisig/hardware signer arrangements need separate review. `npm ci` reported nine dependency advisories; production-only audit reported one moderate Next.js set with no fix available. Review dependencies separately.
+- **Next action:** push the branch and open a focused PR. Require supported-runner pinned Playwright CI and maintainer security review before merge. After merge, manually check the real Freighter Testnet approval/rejection UX without broadcasting, then consider a separately designed submission issue under ADR-004.
 
 ## Permanent project document map
 
@@ -38,12 +46,12 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Session-only multiple draft history | Merged in PR #40 (outside contributor @Oluwa-Laughter) and deployed | No persistence by design |
 | Recipient/trustline readiness | Merged in PR #33 and deployed | Issue #25 closed |
 | Unsigned classic payment preview | Merged in PR #35, deployed and manually production-checked | Native XLM only; issued assets, memos, signing and submission |
-| Explicit user-reviewed wallet signing | Not implemented | Issue #27 |
+| Explicit user-reviewed wallet signing | Locally implemented on Issue #27 branch; unmerged and not real-wallet verified | Review, CI, merge and deployment remain |
 | Bounded, idempotent Testnet submission | Not implemented | Separate reviewed milestone, not part of #27 |
 | Receipts backed by verified network evidence | Not implemented | Issue #29 |
 | Mainnet settlement, custody, off-ramp, public API/MCP execution | Not implemented | Future security/regulatory design |
 
-The deployed app can inspect balances, observe recipient account/trustline readiness, create local drafts and independently check a known Testnet transaction. It cannot construct, sign, broadcast or settle a payment.
+The deployed app can inspect balances, observe recipient account/trustline readiness, create local drafts, build/review an unsigned native-XLM preview and independently check a known Testnet transaction. The Issue #27 branch adds signing locally, but deployed production has not been observed signing. Neither branch nor deployment can broadcast or settle a payment.
 
 ## 3. Delivered read-only verification milestone (verified 2026-11-22)
 
@@ -130,7 +138,7 @@ Target flow (not all implemented):
 4. [#24](https://github.com/Feyo-Protocol/feyo/issues/24): Session-only draft history; avoid confusing drafts with paid-transaction history. **Completed in PR #40 by an outside contributor; merged and deployed.** Logic in `src/lib/payments/drafts.ts`, UI in `src/components/payment/SessionDraftList.tsx`; tests in `tests/session-drafts.test.tsx` and `tests/browser/session-drafts.spec.mjs`.
 5. [#25](https://github.com/Feyo-Protocol/feyo/issues/25): read-only recipient/trustline readiness. **Completed in PR #33; merged and deployed.**
 6. [#26](https://github.com/Feyo-Protocol/feyo/issues/26): Bounded unsigned classic XLM Testnet payment preview with safe sequence/fee/timeout handling and human-visible XDR decoding. **Completed in PR #35; deployed and production-checked.**
-7. [#27](https://github.com/Feyo-Protocol/feyo/issues/27): Explicit wallet signing authorization for a reviewed Testnet envelope, **without submission**; depends on #26.
+7. [#27](https://github.com/Feyo-Protocol/feyo/issues/27): Explicit wallet signing authorization for a reviewed Testnet envelope, **without submission**; locally implemented on `feat/issue-27-wallet-signing`, pending PR/CI/review/merge/deployment.
 8. **Separate issue needed before execution:** controlled Testnet submission with durable attempt storage, idempotency and ambiguous-outcome recovery. Do not quietly add broadcasting in #27 or #28.
 9. [#29](https://github.com/Feyo-Protocol/feyo/issues/29): Privacy-aware receipts, only after trusted verification and tests; no offline proof of a real on-chain payment.
 
@@ -156,8 +164,8 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 
 1. Optionally observe issued-asset readiness in production (exact code/issuer trustline present vs missing) with public Testnet data.
 2. Triage contributor work: #38 is assigned to @Satwik-Agnihotri; #29, #36 and #37 are open; assign one contributor per issue and review PRs normally.
-3. Submit the Drips appeal through the official in-app form, addressing the criteria in `docs/WAVE_LOG.md`. Do not claim approval or Wave eligibility before Drips decides.
-4. Issue #27 (signing adapter) must require `isReviewedUnsignedTestnetPayment()` evidence, re-decode the XDR, and pass the Testnet passphrase explicitly to the wallet, because unsigned XDR does not encode the network. Keep #24 as a contributor-friendly task.
+3. Await the decision on the first Drips appeal, submitted 2026-11-30; record any official outcome in `docs/WAVE_LOG.md`. Do not claim approval or Wave eligibility before Drips decides.
+4. Review Issue #27 signing PR and supported-runner CI. Manually check the real Freighter Testnet prompt after merge without broadcasting; document any observed result. Controlled submission requires a separate issue and ADR-004 design.
 
 ### Template for updating this handoff after any PR
 

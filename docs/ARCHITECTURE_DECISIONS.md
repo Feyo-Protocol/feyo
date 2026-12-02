@@ -62,3 +62,13 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 **Consequences:** readiness is a point-in-time observation, not a reservation or promise of payment acceptance. This feature does not create accounts/trustlines, calculate guaranteed receiving capacity, sign or submit transactions, or add Mainnet support.
 
 **Validation expected before acceptance:** deterministic funded/unfunded, exact issuer, missing trustline, authorization, limit, malformed response, Horizon failure, timeout and cancellation tests; browser tests for invalid input, stale destination changes and accessible result states. Mark this ADR accepted only after the Issue #25 PR is reviewed and merged.
+
+## ADR-008 — Reviewed Testnet wallet signing is authorization only (2026-12-02; proposed in Issue #27 branch)
+
+**Context:** Unsigned envelope XDR carries no network passphrase, and a reviewed preview can expire or become stale before the user approves a wallet prompt.
+
+**Decision:** only an in-process reviewed preview and a separate user click may invoke Freighter signing. Re-decode the exact unsigned XDR, require the connected and active wallet address plus exact Testnet passphrase, and compare a fresh canonical Testnet Horizon source sequence before and after the wallet prompt. Pass the Testnet passphrase and source address explicitly to Freighter. Accept only a returned envelope with the original transaction hash and a valid source signature. Cancellation or changed context discards the result.
+
+**Consequences:** `Signed · Not submitted` is authorization, not settlement. The workspace discards the signed envelope after validation; there is no broadcast, durable signed-XDR storage, explorer link or verified receipt from signing. This milestone supports the connected Ed25519 account signing a classic native-XLM payment; other signer arrangements need separate review. A future submission flow must satisfy ADR-004 before any broadcast. Mark this ADR accepted only after review and merge.
+
+**Validation:** mocked adapter tests for approval, rejection, missing API, account/network/sequence changes, expiry, cancellation and invalid signature; browser fixtures for explicit click and absence of submission. Real extension signing and a funded Testnet transfer remain unobserved.

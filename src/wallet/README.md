@@ -5,8 +5,8 @@ Freighter browser extension exclusively on **Stellar Testnet**.
 
 ## Security and Scope Boundaries
 
-- **Read-only public address**: Only queries the active Stellar public address (`G...`).
-- **Zero custody or signing**: Never requests, touches, or stores secret keys (`S...`). No transaction signing, auto-payment, or live funds handling.
+- **Public address access**: Queries the active Stellar public address (`G...`).
+- **Explicit signing only**: After review and a separate user action, asks Freighter to sign one exact Testnet envelope. Never requests, touches or stores secret keys (`S...`). No auto-payment or submission.
 - **Strict network requirement**: Explicitly enforces Stellar Testnet (`Test SDF Network ; September 2015`). Any connection attempt on Mainnet (`Public Global Stellar Network ; September 2015`) or unverified networks fails safely with an `unsupported_network` error.
 - **Honest disconnect semantics**: Calling `disconnect()` resets in-memory application state to `idle`. It explicitly notes that local session state was reset without falsely claiming browser extension permissions were revoked.
 
@@ -15,7 +15,7 @@ Freighter browser extension exclusively on **Stellar Testnet**.
 `connect()` requests Freighter access and validates the public address and Testnet
 passphrase. While connected, `refresh()` re-reads only the authorized address and
 network; the workspace calls it every two seconds to notice account or network
-changes. It requests no signing permission. If the account changes, balances for
+changes. Polling requests no signing permission. If the account changes, balances for
 the previous address are discarded and fetched again. If the network changes,
 the session moves to an `unsupported_network` error state.
 
@@ -76,4 +76,10 @@ the session moves to an `unsupported_network` error state.
 6. **Verify Disconnection**:
    - Click **Disconnect**.
    - Confirm that the UI resets to the disconnected state and displays an honest notice that local session state was reset.
-   - Confirm that balances are cleared. No payment signing, broadcasting, or verification is available in this workspace.
+   - Confirm that balances are cleared. No payment can be signed without reconnecting, rebuilding a preview and approving it in Freighter. Broadcasting remains unavailable.
+
+## Reviewed payment signing
+
+`signReviewedPayment()` requires an in-process `ReviewedUnsignedTestnetPayment` and an explicit `approved: true` option from the **Sign in Freighter** click handler. It re-decodes the XDR, checks expiration, reads the active wallet address and exact Testnet passphrase, then compares the fresh Horizon source sequence with the sequence used for the preview. The passphrase and source address are passed explicitly to `signTransaction()`.
+
+After the wallet responds, the adapter checks the wallet context again and validates that the returned envelope has the same transaction body and a source signature. Rejection, missing extension, changed account/network/sequence, expiry, cancellation or malformed signed XDR fail closed. The workspace discards successful signed XDR immediately and shows `Signed · Not submitted`; there is no submission or explorer link.

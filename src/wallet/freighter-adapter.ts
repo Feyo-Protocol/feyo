@@ -4,6 +4,8 @@ import {
   STELLAR_TESTNET_NAME,
   STELLAR_TESTNET_PASSPHRASE,
 } from "../lib/stellar/network";
+import type { ReviewedUnsignedTestnetPayment } from "../lib/stellar/payment-preview";
+import { signReviewedTestnetPayment, type SigningOptions, type SigningResult } from "./payment-signing";
 import {
   type FreighterProviderApi,
   type WalletAccount,
@@ -46,11 +48,12 @@ export const defaultFreighterProvider: FreighterProviderApi = {
   getAddress: () => freighter.getAddress(),
   getNetwork: () => freighter.getNetwork(),
   getNetworkDetails: () => (freighter.getNetworkDetails ? freighter.getNetworkDetails() : freighter.getNetwork()),
+  signTransaction: (xdr, options) => freighter.signTransaction(xdr, options),
 };
 
 /**
  * Isolated typed adapter managing connection states with Freighter wallet.
- * Explicitly bound to Stellar Testnet; strictly excludes secret key handling or transaction signing.
+ * Explicitly bound to Stellar Testnet; signing requires a reviewed preview and user action.
  */
 export class FreighterAdapter {
   private provider: FreighterProviderApi;
@@ -255,6 +258,11 @@ export class FreighterAdapter {
       // Temporary extension errors do not erase the last known authorized session.
     }
     return this.state;
+  }
+
+  /** Authorize one reviewed Testnet envelope in Freighter; never submit it. */
+  public signReviewedPayment(review: ReviewedUnsignedTestnetPayment, options: SigningOptions): Promise<SigningResult> {
+    return signReviewedTestnetPayment(review, this.provider, () => this.state, options);
   }
 
   /**
