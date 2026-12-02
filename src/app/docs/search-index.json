@@ -108,6 +108,48 @@
     "summary": "Open http://localhost:3000. The documentation is available at /docs."
   },
   {
+    "href": "/docs/getting-started#try-the-workspace-on-stellar-testnet",
+    "title": "Getting started",
+    "section": "Try the workspace on Stellar Testnet",
+    "summary": "This walkthrough takes you through the /app workspace end to end on Stellar Testnet. Testnet XLM has no monetary value. Never paste or share a secret key or recovery phrase wit"
+  },
+  {
+    "href": "/docs/getting-started#1-install-freighter-and-switch-to-testnet",
+    "title": "Getting started",
+    "section": "1. Install Freighter and switch to Testnet",
+    "summary": "Install the Freighter browser extension and create a wallet."
+  },
+  {
+    "href": "/docs/getting-started#2-fund-your-account-with-friendbot",
+    "title": "Getting started",
+    "section": "2. Fund your account with Friendbot",
+    "summary": "Open Stellar's Friendbot and paste your public address."
+  },
+  {
+    "href": "/docs/getting-started#3-connect-your-wallet-and-read-balances",
+    "title": "Getting started",
+    "section": "3. Connect your wallet and read balances",
+    "summary": "In the workspace, select Connect Freighter and approve the connection if Freighter asks."
+  },
+  {
+    "href": "/docs/getting-started#4-create-a-local-draft-and-read-the-recipient-readiness-result",
+    "title": "Getting started",
+    "section": "4. Create a local draft and read the recipient readiness result",
+    "summary": "Under Prepare a payment draft, enter a recipient public address (a Stellar public key beginning with G)."
+  },
+  {
+    "href": "/docs/getting-started#5-build-and-review-the-unsigned-xlm-preview",
+    "title": "Getting started",
+    "section": "5. Build and review the unsigned XLM preview",
+    "summary": "Select Build unsigned preview. Feyo reads your account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction."
+  },
+  {
+    "href": "/docs/getting-started#6-verify-a-testnet-transaction-hash",
+    "title": "Getting started",
+    "section": "6. Verify a Testnet transaction hash",
+    "summary": "Under Verify a Testnet payment, enter the public Testnet transaction hash (64 hexadecimal characters)."
+  },
+  {
     "href": "/docs/getting-started#useful-checks",
     "title": "Getting started",
     "section": "Useful checks",
