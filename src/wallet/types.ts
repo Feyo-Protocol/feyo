@@ -1,7 +1,6 @@
 /**
  * Strongly-typed adapter contract for Freighter wallet connection on Stellar Testnet.
- * Adheres strictly to read-only public address access without secret keys,
- * custodial storage, or transaction signing.
+ * Public account access and explicit, reviewed Testnet signing only.
  */
 
 export {
@@ -59,5 +58,10 @@ export interface FreighterProviderApi {
     networkPassphrase?: string;
     sorobanRpcUrl?: string;
     error?: unknown;
+  }>;
+  signTransaction?: (transactionXdr: string, options: { networkPassphrase: string; address: string }) => Promise<{
+    signedTxXdr: string;
+    signerAddress: string;
+    error?: { code: number; message: string };
   }>;
 }

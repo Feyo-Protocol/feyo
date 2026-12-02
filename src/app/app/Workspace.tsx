@@ -8,6 +8,7 @@ import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
 import { SessionDraftList } from "@/components/payment/SessionDraftList";
 import { UnsignedPaymentPreview } from "@/components/payment/UnsignedPaymentPreview";
+import { FreighterAdapter } from "@/wallet/freighter-adapter";
 import type { PaymentStatusData } from "@/components/payment/status-model";
 import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, MAX_SESSION_DRAFTS, removeDraft, selectDraft, selectedDraft } from "@/lib/payments/drafts";
 import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
@@ -21,6 +22,7 @@ function shortAddress(address: string): string {
 }
 
 export default function Workspace() {
+  const [walletAdapter] = useState(() => new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
   const [balanceState, setBalanceState] = useState<BalanceState>(null);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -146,15 +148,15 @@ export default function Workspace() {
       </header>
 
       <section className="workspace-heading" id="overview">
-        <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> Read only</p><h1>Payments, prepared with care.</h1>
-          <p>Read public balances, check a recipient, build and review an unsigned XLM payment, and independently verify a known transaction. Nothing here signs or submits a transaction.</p></div>
+        <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> No broadcasting</p><h1>Payments, prepared with care.</h1>
+          <p>Read public balances, check a recipient, review an XLM payment, optionally sign it in Freighter, and independently verify a known transaction. Feyo does not submit transactions.</p></div>
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
       <div className="workspace-grid">
         <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">Connect your wallet</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? "Connected" : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? "Wrong network" : wallet.status === "error" ? "Connection issue" : wallet.status === "connecting" ? "Connecting" : "Disconnected"}</span></div>
-          <WalletConnection onStateChange={handleWalletState} />
+          <WalletConnection adapter={walletAdapter} onStateChange={handleWalletState} />
           {wallet.status === "connected" && wallet.account && <p className="connected-account"><span>ACTIVE ACCOUNT</span><code title={wallet.account.address}>{shortAddress(wallet.account.address)}</code></p>}
         </section>
 
@@ -191,6 +193,7 @@ export default function Workspace() {
           {draftIntent && (
             <UnsignedPaymentPreview
               key={`${verificationContextKey}|${draftIntent.intentId}`}
+              walletAdapter={walletAdapter}
               source={activeAddress}
               intent={draftIntent}
             />
@@ -200,7 +203,7 @@ export default function Workspace() {
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>A draft stays local until an execution flow exists.</p></div><PaymentStatus payment={draft} /></section>
         <PaymentVerification key={verificationContextKey} />
       </div>
-      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · No signing · No broadcasting</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
+      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing · No broadcasting</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>
   );
 }

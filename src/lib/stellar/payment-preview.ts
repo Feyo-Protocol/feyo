@@ -495,7 +495,11 @@ export interface ReviewedUnsignedTestnetPayment {
   reviewedAt: string;
 }
 
-const trustedReviews = new WeakSet<object>();
+const trustedReviews = new WeakMap<object, string>();
+
+function reviewFingerprint(review: ReviewedUnsignedTestnetPayment): string {
+  return JSON.stringify({ preview: review.preview, reviewedAt: review.reviewedAt });
+}
 
 /**
  * Explicit review step. Later signing milestones must require an object for
@@ -526,12 +530,13 @@ export function confirmUnsignedPaymentReview(
     return { ok: false, code: "expired", message: "This preview has expired. Build a fresh preview with current account and fee data." };
   }
   const review = Object.freeze({ preview, reviewedAt: reviewedAt.toISOString() });
-  trustedReviews.add(review);
+  trustedReviews.set(review, reviewFingerprint(review));
   return { ok: true, review };
 }
 
 export function isReviewedUnsignedTestnetPayment(value: unknown): value is ReviewedUnsignedTestnetPayment {
-  return typeof value === "object" && value !== null && trustedReviews.has(value);
+  return typeof value === "object" && value !== null && trustedReviews.has(value) &&
+    trustedReviews.get(value) === reviewFingerprint(value as ReviewedUnsignedTestnetPayment);
 }
 
 /** True once the envelope's maxTime has passed; such a preview is stale. */

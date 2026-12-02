@@ -6,11 +6,14 @@ import {
   buildUnsignedTestnetPaymentPreview,
   confirmUnsignedPaymentReview,
   isUnsignedPaymentPreviewExpired,
+  type ReviewedUnsignedTestnetPayment,
   type UnsignedPaymentPreviewError,
   type UnsignedTestnetPaymentPreview,
 } from "@/lib/stellar/payment-preview";
+import type { FreighterAdapter } from "@/wallet/freighter-adapter";
 
 interface UnsignedPaymentPreviewProps {
+  walletAdapter: FreighterAdapter;
   /** Connected public source address; undefined when no wallet is connected. */
   source: string | undefined;
   /** Validated local draft intent; undefined until a draft exists. */
@@ -22,7 +25,9 @@ type ViewState =
   | { status: "building" }
   | { status: "error"; error: UnsignedPaymentPreviewError }
   | { status: "ready"; preview: UnsignedTestnetPaymentPreview; reviewError?: string }
-  | { status: "reviewed"; preview: UnsignedTestnetPaymentPreview; reviewedAt: string }
+  | { status: "reviewed"; preview: UnsignedTestnetPaymentPreview; review: ReviewedUnsignedTestnetPayment; signError?: string }
+  | { status: "signing"; preview: UnsignedTestnetPaymentPreview; review: ReviewedUnsignedTestnetPayment }
+  | { status: "signed"; preview: UnsignedTestnetPaymentPreview }
   | { status: "expired" };
 
 function stroopsToXlm(stroops: string): string {
@@ -41,12 +46,13 @@ function formatUnix(seconds: string): string {
  * Parents remount this component (via `key`) whenever the draft, wallet
  * account or network changes so a stale preview is never shown.
  */
-export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPreviewProps) {
+export function UnsignedPaymentPreview({ walletAdapter, source, intent }: UnsignedPaymentPreviewProps) {
   const [state, setState] = useState<ViewState>({ status: "idle" });
   const [acknowledged, setAcknowledged] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const signingControllerRef = useRef<AbortController | null>(null);
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(() => () => { controllerRef.current?.abort(); signingControllerRef.current?.abort(); }, []);
 
   const preview = state.status === "ready" || state.status === "reviewed" ? state.preview : undefined;
   useEffect(() => {
@@ -67,6 +73,7 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
   async function build() {
     if (!source || !intent) return;
     controllerRef.current?.abort();
+    signingControllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
     setAcknowledged(false);
@@ -83,9 +90,24 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
       return;
     }
     const result = confirmUnsignedPaymentReview(state.preview, { acknowledged });
-    if (result.ok) setState({ status: "reviewed", preview: state.preview, reviewedAt: result.review.reviewedAt });
+    if (result.ok) setState({ status: "reviewed", preview: state.preview, review: result.review });
     else if (result.code === "expired") setState({ status: "expired" });
     else setState({ ...state, reviewError: result.message });
+  }
+
+  async function sign() {
+    if (state.status !== "reviewed") return;
+    signingControllerRef.current?.abort();
+    const controller = new AbortController();
+    signingControllerRef.current = controller;
+    const { preview, review } = state;
+    setState({ status: "signing", preview, review });
+    const result = await walletAdapter.signReviewedPayment(review, { approved: true, signal: controller.signal });
+    if (controller.signal.aborted) return;
+    // The signed envelope is intentionally discarded here. This milestone has no submission path.
+    setState(result.ok
+      ? { status: "signed", preview }
+      : { status: "reviewed", preview, review, signError: result.message });
   }
 
   return (
@@ -95,7 +117,7 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
           <p className="recipient-readiness__eyebrow">UNSIGNED PREVIEW · TESTNET · XLM ONLY</p>
           <h3 id="unsigned-preview-title">Review the transaction</h3>
         </div>
-        <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">Not signed · Not submitted</span>
+        <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">{state.status === "signed" ? "Signed · Not submitted" : "Not signed · Not submitted"}</span>
       </div>
 
       {unavailableReason ? (
@@ -119,7 +141,9 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
       ) : (
         <div className="recipient-readiness__result" data-tone={state.status === "reviewed" ? "positive" : "warning"} role="status">
           <strong>
-            {state.status === "reviewed"
+            {state.status === "signed"
+              ? "Signed · Not submitted"
+              : state.status === "reviewed" || state.status === "signing"
               ? "Reviewed · Not signed · Not submitted"
               : `Unsigned payment of ${state.preview.amount} XLM`}
           </strong>
@@ -134,7 +158,7 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>
             <div><dt>Expires</dt><dd>{formatUnix(state.preview.maxTime)}</dd></div>
             <div><dt>Memo</dt><dd>None</dd></div>
-            <div><dt>Signatures</dt><dd>0</dd></div>
+            <div><dt>Unsigned preview signatures</dt><dd>0</dd></div>
           </dl>
           <details className="unsigned-preview__xdr">
             <summary>Unsigned transaction XDR</summary>
@@ -151,10 +175,16 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
                 Confirm review
               </button>
             </div>
+          ) : state.status === "signed" ? (
+            <p className="recipient-readiness__caveat" role="status">Freighter signed this Testnet envelope after your approval. Feyo did not submit it; no payment has been verified. The signed envelope is not retained here.</p>
           ) : (
-            <p className="recipient-readiness__caveat">
-              Review recorded at {state.reviewedAt}. Wallet signing is a separate, not-yet-implemented milestone; this preview cannot be signed or submitted from Feyo.
-            </p>
+            <div className="unsigned-preview__review">
+              <p className="recipient-readiness__caveat">Review recorded at {state.review.reviewedAt}. Freighter will ask you to approve this exact Testnet payment. Signing does not submit it or move funds.</p>
+              {state.status === "reviewed" && state.signError && <p className="field-error" role="alert">{state.signError}</p>}
+              <button className="recipient-readiness__retry" type="button" disabled={state.status === "signing"} onClick={() => void sign()}>
+                {state.status === "signing" ? "Waiting for Freighter…" : "Sign in Freighter"}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -166,7 +196,7 @@ export function UnsignedPaymentPreview({ source, intent }: UnsignedPaymentPrevie
       )}
 
       <p className="recipient-readiness__footnote">
-        Feyo never requests a signature or private key here and does not submit transactions. Account and fee data are read from public Testnet Horizon.
+        Feyo requests a signature only after you confirm review and choose Sign in Freighter. It never requests a private key or submits transactions. Account and fee data are read from public Testnet Horizon.
       </p>
     </section>
   );

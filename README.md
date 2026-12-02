@@ -4,7 +4,7 @@ Feyo is an independent, open-source fintech startup building non-custodial, Stel
 
 Integrating payments requires more than moving funds: applications need clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo aims to make those boundaries explicit and inspectable, starting with a Testnet workspace for reviewing balances and preparing payment intents.
 
-**Current scope:** an early-stage, read-only Stellar Testnet application. Live payment execution, Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
+**Current scope:** an early-stage Stellar Testnet application with read-only account checks and verification, local payment preparation, and optional user-approved wallet signing. Transaction submission, Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
 
 ## What works today
 
@@ -13,6 +13,7 @@ Integrating payments requires more than moving funds: applications need clear au
 - Validate payment drafts with exact decimal amounts, recipient addresses, and asset details; create and clear local drafts without signing or submission.
 - Independently verify a known Testnet transaction hash against the expected source, destination, exact amount, asset and issuer in the read-only workspace.
 - Inspect a destination account and exact issued-asset trustline through a non-blocking, read-only Testnet preflight; authorization and limit data are observations, not payment guarantees.
+- Review a native-XLM unsigned payment and explicitly request a Freighter signature after fresh Testnet account, network and sequence checks. A signature is not submitted or verified settlement.
 - Browse responsive MDX documentation with navigation and search.
 
 Wallet session state and drafts stay in memory and clear on page reload. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
@@ -24,11 +25,12 @@ Wallet session state and drafts stay in memory and clear on page reload. Disconn
 | Testnet workspace and wallet connection | Implemented | Public address access; unsupported networks rejected |
 | Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); no funds sent |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
-| Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review. No signing or submission |
-| Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; no construction, signing, or submission |
+| Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
+| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed Testnet envelope; signed XDR is discarded by the workspace, with no submission |
+| Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Read-only recipient readiness and verification are deployed; unsigned native-XLM construction and review are deployed; signing and submission remain unimplemented |
+| Stellar transaction lifecycle | In progress | Preparation and independent verification are deployed; explicit wallet signing exists; controlled submission remains unimplemented |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
@@ -91,7 +93,7 @@ The application uses Next.js App Router, React, TypeScript, Tailwind CSS, and MD
 src/app/app/           Testnet workspace UI
 src/app/docs/          MDX pages, docs layout, and search
 src/components/        Shared UI, wallet connection, and payment status
-src/wallet/            Read-only wallet adapter and types
+src/wallet/            Testnet wallet connection and explicit signing adapter
 src/lib/stellar/       Testnet identity, balances, recipient readiness, and payment verification
 src/lib/payments/      Exact-decimal amounts and payment intent validation
 src/mdx-components.tsx Shared MDX component mapping
@@ -126,7 +128,7 @@ Fork the repository, create a focused branch, and make a small, reviewable chang
 
 ## Security and non-custodial design
 
-Feyo's current wallet adapter requests public account access only. The application never requests or stores private keys or recovery phrases and does not request transaction signatures. Public account addresses and user-supplied transaction hashes may be sent to Testnet Horizon for read-only evidence.
+Feyo's wallet adapter requests public account access and, only after explicit review and a separate user action, a Testnet signature through Freighter. The application never requests or stores private keys or recovery phrases. The workspace discards the returned signed envelope and never submits it. Public account addresses and user-supplied transaction hashes may be sent to Testnet Horizon for account checks and read-only evidence.
 
 The design keeps authorization, wallet signing, execution, and verification separate. Asset identity includes the issuer, amounts use exact decimal handling, and a local draft, signature, or reported submission must never be treated as settlement evidence. Verified UI state requires opaque evidence produced by the Testnet verifier; copying or deserializing verification-shaped flags does not preserve that trust. Future payment integrations require explicit permissions, review, and tests.
 

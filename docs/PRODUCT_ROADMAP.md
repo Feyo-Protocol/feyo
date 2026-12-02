@@ -51,7 +51,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 
 1. Recipient readiness and asset identity ([#25](https://github.com/Feyo-Protocol/feyo/issues/25)) — delivered as a read-only preflight in PR #33.
 2. Bounded unsigned classic XLM transaction preview: account sequence, fee, timeout, full human-readable review and XDR decoding ([#26](https://github.com/Feyo-Protocol/feyo/issues/26)) — **delivered in PR #35** and production-checked on 2026-11-30.
-3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)).
+3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)). Implemented in [PR #45](https://github.com/Feyo-Protocol/feyo/pull/45) on 2026-12-02; pending CI/review, merge and deployment evidence.
 4. **New separately reviewed issue:** controlled Testnet submission with persisted attempt identity, idempotency, signed-envelope and transaction hash recorded before broadcast, recovery from ambiguous timeouts, safe identical-envelope retry. No new sequence while earlier payment may land.
 5. Integrate the delivered exact-match verifier ([#28](https://github.com/Feyo-Protocol/feyo/issues/28)) with any future submitted-payment flow without weakening its independently retrieved Horizon evidence.
 6. Privacy-aware receipts only after verifiable settlement evidence ([#29](https://github.com/Feyo-Protocol/feyo/issues/29)).

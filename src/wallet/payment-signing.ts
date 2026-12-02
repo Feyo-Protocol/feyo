@@ -1,0 +1,142 @@
+import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  decodeUnsignedTestnetPaymentXdr,
+  isReviewedUnsignedTestnetPayment,
+  isUnsignedPaymentPreviewExpired,
+  type ReviewedUnsignedTestnetPayment,
+} from "../lib/stellar/payment-preview";
+import { readTestnetSourceSequence } from "../lib/stellar/source-sequence";
+import { STELLAR_TESTNET_PASSPHRASE } from "../lib/stellar/network";
+import type { FreighterProviderApi, WalletState } from "./types";
+
+export type SigningErrorCode =
+  | "not_approved" | "not_reviewed" | "stale_preview" | "wallet_unavailable"
+  | "account_changed" | "wrong_network" | "sequence_changed" | "horizon_unavailable"
+  | "user_rejected" | "provider_failed" | "invalid_signature" | "cancelled";
+
+export type SigningResult =
+  | { ok: true; signedXdr: string; signed: true; submitted: false }
+  | { ok: false; code: SigningErrorCode; message: string };
+
+export interface SigningOptions {
+  /** Must come from the deliberate signing action; omitted/false is rejected. */
+  approved?: boolean;
+  signal?: AbortSignal;
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
+}
+
+function fail(code: SigningErrorCode, message: string): SigningResult {
+  return { ok: false, code, message };
+}
+
+/** No wallet response or signed envelope is logged or persisted by this boundary. */
+export async function signReviewedTestnetPayment(
+  review: ReviewedUnsignedTestnetPayment,
+  provider: FreighterProviderApi,
+  getWalletState: () => WalletState,
+  options: SigningOptions = {}
+): Promise<SigningResult> {
+  if (options.approved !== true) return fail("not_approved", "Choose Sign in Freighter after reviewing the payment.");
+  if (!isReviewedUnsignedTestnetPayment(review)) return fail("not_reviewed", "A current, in-session review is required before signing.");
+  const preview = review.preview;
+  const now = options.now ?? (() => new Date());
+  const decoded = decodeUnsignedTestnetPaymentXdr(preview.unsignedXdr);
+  if (!decoded.ok || decoded.value.source !== preview.source || decoded.value.destination !== preview.destination ||
+    decoded.value.amountStroops !== preview.amountStroops || decoded.value.feeStroops !== preview.feeStroops ||
+    decoded.value.sequence !== preview.sequence || decoded.value.minTime !== preview.minTime ||
+    decoded.value.maxTime !== preview.maxTime || preview.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE ||
+    !/^(?:0|[1-9]\d{0,18})$/.test(preview.sourceAccountSequence) ||
+    BigInt(preview.sourceAccountSequence) + BigInt(1) !== BigInt(preview.sequence)) {
+    return fail("stale_preview", "The reviewed payment no longer matches its unsigned transaction. Build a fresh preview.");
+  }
+  if (isUnsignedPaymentPreviewExpired(preview, now())) return fail("stale_preview", "The reviewed payment expired. Build a fresh preview.");
+  if (options.signal?.aborted) return fail("cancelled", "Signing was cancelled.");
+  if (!provider.signTransaction) return fail("wallet_unavailable", "Freighter signing is unavailable. Check the extension and try again.");
+
+  async function checkWallet(): Promise<SigningResult | null> {
+    const state = getWalletState();
+    if (state.status !== "connected" || state.account?.address !== preview.source) {
+      return fail("account_changed", "The connected wallet account changed. Build a fresh preview.");
+    }
+    if (state.account.network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE || state.account.network.network.toUpperCase() !== "TESTNET") {
+      return fail("wrong_network", "Freighter must be on Stellar Testnet before signing.");
+    }
+    try {
+      const [connection, address, network] = await Promise.all([
+        provider.isConnected(),
+        provider.getAddress(),
+        provider.getNetworkDetails ? provider.getNetworkDetails() : provider.getNetwork(),
+      ]);
+      if (options.signal?.aborted) return fail("cancelled", "Signing was cancelled.");
+      if (connection.error || !connection.isConnected) return fail("wallet_unavailable", "Freighter is no longer available. Reconnect the wallet and build a fresh preview.");
+      if (address.error || !address.address || address.address !== preview.source ||
+        getWalletState().status !== "connected" || getWalletState().account?.address !== preview.source) {
+        return fail("account_changed", "The active Freighter account changed. Build a fresh preview.");
+      }
+      if (network.error || network.network.toUpperCase() !== "TESTNET" || network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE ||
+        getWalletState().account?.network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) {
+        return fail("wrong_network", "Freighter must be on Stellar Testnet before signing.");
+      }
+      return null;
+    } catch {
+      return fail("wallet_unavailable", "Could not confirm the active Freighter account and network.");
+    }
+  }
+
+  const before = await checkWallet();
+  if (before) return before;
+  const sequence = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+  if (!sequence.ok) return fail(sequence.code === "cancelled" ? "cancelled" : "horizon_unavailable", "Could not confirm the current Testnet source sequence.");
+  if (sequence.sequence !== preview.sourceAccountSequence) return fail("sequence_changed", "The source account sequence changed. Build a fresh preview.");
+  if (isUnsignedPaymentPreviewExpired(preview, now())) return fail("stale_preview", "The reviewed payment expired. Build a fresh preview.");
+  const immediatelyBefore = await checkWallet();
+  if (immediatelyBefore) return immediatelyBefore;
+  if (options.signal?.aborted) return fail("cancelled", "Signing was cancelled.");
+
+  try {
+    let cancelSigning: (() => void) | undefined;
+    const cancellation = new Promise<null>((resolve) => {
+      if (options.signal?.aborted) resolve(null);
+      else if (options.signal) {
+        cancelSigning = () => resolve(null);
+        options.signal.addEventListener("abort", cancelSigning, { once: true });
+      }
+    });
+    const signing = Promise.resolve().then(() => provider.signTransaction!(preview.unsignedXdr, {
+      networkPassphrase: STELLAR_TESTNET_PASSPHRASE,
+      address: preview.source,
+    }));
+    let result: Awaited<ReturnType<NonNullable<FreighterProviderApi["signTransaction"]>>> | null;
+    try {
+      result = await Promise.race([signing, cancellation]);
+    } finally {
+      if (cancelSigning) options.signal?.removeEventListener("abort", cancelSigning);
+    }
+    if (!result || options.signal?.aborted) return fail("cancelled", "Signing was cancelled.");
+    const after = await checkWallet();
+    if (after) return after;
+    if (isUnsignedPaymentPreviewExpired(preview, now())) return fail("stale_preview", "The reviewed payment expired during signing. Build a fresh preview.");
+    if (result.error) {
+      return result.error.code === -4
+        ? fail("user_rejected", "The signing request was declined in Freighter. No transaction was submitted.")
+        : fail("provider_failed", "Freighter could not sign the reviewed payment. No transaction was submitted.");
+    }
+    const sequenceAfter = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+    if (!sequenceAfter.ok) return fail(sequenceAfter.code === "cancelled" ? "cancelled" : "horizon_unavailable", "Could not confirm the source sequence after signing.");
+    if (sequenceAfter.sequence !== preview.sourceAccountSequence) return fail("sequence_changed", "The source account sequence changed during signing. Build a fresh preview.");
+    if (result.signerAddress !== preview.source || !result.signedTxXdr) {
+      return fail("invalid_signature", "Freighter returned a signature for a different account or no signed transaction.");
+    }
+    const unsigned = TransactionBuilder.fromXDR(preview.unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
+    const signed = TransactionBuilder.fromXDR(result.signedTxXdr, STELLAR_TESTNET_PASSPHRASE);
+    if (!(unsigned instanceof Transaction) || !(signed instanceof Transaction) ||
+      !signed.hash().every((byte, index) => byte === unsigned.hash()[index]) || signed.signatures.length !== 1 ||
+      !Keypair.fromPublicKey(preview.source).verify(signed.hash(), signed.signatures[0].signature)) {
+      return fail("invalid_signature", "Freighter returned a changed or invalid signed transaction.");
+    }
+    return { ok: true, signedXdr: result.signedTxXdr, signed: true, submitted: false };
+  } catch {
+    return fail("provider_failed", "Freighter could not sign the reviewed payment. No transaction was submitted.");
+  }
+}
