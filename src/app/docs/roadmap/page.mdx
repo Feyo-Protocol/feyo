@@ -23,13 +23,13 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 
 ## Next: trustworthy Testnet payment preparation
 
-- Better session-only draft management.
+- **Delivered — Issue #24 (PR #40):** multiple session-only drafts scoped to the connected account and network, with select, clear and confirmed clear-all.
 - **Delivered — Issue #25 (PR #33):** read-only recipient-account and exact issued-asset trustline observations, including visible authorization and limit fields; these checks do not guarantee a future payment will succeed.
 - Browser, accessibility and real-wallet regression coverage.
 
 ## Then: explicitly authorized Testnet transactions
 
-1. **In review — Issue #26:** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issued assets follow later.
+1. **Delivered — Issue #26 (PR #35):** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issued assets follow later.
 2. Ask the connected wallet for explicit user authorization and a signature; signing alone is not submission.
 3. Build a separate controlled submission flow with durable attempts and safe recovery from ambiguous outcomes.
 4. Independently verify the exact transaction and payment operation from network evidence.
