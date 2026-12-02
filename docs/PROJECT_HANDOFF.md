@@ -36,7 +36,7 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Feature | Verified status | Still not implemented |
 | --- | --- | --- |
 | Marketing site, responsive workspace, MDX docs/search | Deployed | — |
-| Varial/Freighter public wallet connection and Testnet gating | Deployed, public-address access only | Wallet transaction authorization |
+| Varial/Freighter public wallet connection and Testnet gating | Deployed, public-address access only | Explicit signing proposed in PR #45; not yet merged or production-checked |
 | Horizon XLM/issued-asset balance reads | Deployed | — |
 | Recipient account and issued-asset readiness | Merged in PR #33, deployed and manually production-checked (native XLM) | Issued-asset trustline states not yet observed in production |
 | Exact-decimal local draft validation and honest status component | Deployed | Persistent payment intents/history |
@@ -154,10 +154,9 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 ## 7. Drips Stellar Wave context — not a product requirement
 
 - Feyo's Stellar Wave maintainer application was rejected. The notice was reportedly received around **2026-11-13**, but the exact Drips dashboard timestamp remains the source of truth.
-- The estimated first appeal date is **2026-11-27** if the reported timestamp is correct. Confirm the official 14-day cooldown in the dashboard before submitting; this estimate does not establish eligibility.
-- PRs #30, #31 and #33 are substantive merged improvements since the reported rejection, and the production evidence above can support an appeal. They do not guarantee acceptance, Wave eligibility, rewards or permission to apply Program labels.
-- Submit only through the official in-app appeal form when eligible. Do not invent usage, funded-payment evidence or ecosystem claims.
-- Appeal link (use only when eligible): https://www.drips.network/wave/appeal/fdc01c95-806f-4b6a-998b-a6ed37e0d81b/20fd93c3-c249-425a-8a33-91b362848708
+- The first appeal was submitted through the official in-app form on 2026-11-30. Drips showed it as pending review; the decision remains unconfirmed. The exact submission and evidence are in `docs/WAVE_LOG.md`.
+- Substantive merged work since rejection includes PRs #30, #31, #33, #35, #40 and #41. PR #45 is open and must not be counted as merged appeal evidence. None of this guarantees acceptance, Wave eligibility, rewards or permission to apply Program labels.
+- Do not invent usage, funded-payment evidence or ecosystem claims. Record any official Drips decision before updating eligibility language.
 - Keep Drips/reward motivation out of public product marketing. Feyo's roadmap remains independent of the program.
 
 ## 8. Exact next actions for the next agent
