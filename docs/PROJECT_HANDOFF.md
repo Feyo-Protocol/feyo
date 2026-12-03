@@ -1,8 +1,15 @@
 # Feyo — project continuity and engineering handoff
 
-**Snapshot:** 2026-12-02. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
+**Snapshot:** 2026-12-03. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
-> **IMPORTANT: State is date-scoped.** Protected `main` was `32ee8318a0406048726621e0b93b5edbafd9ce2e` at branch creation. PRs #30–#44 are merged; Issues #22–#26 and #28 are closed. Issue #27 signing work is pushed in [PR #45](https://github.com/Feyo-Protocol/feyo/pull/45) and is **not merged, deployed or real-wallet verified**. Merged-main CI and production observations for earlier milestones remain recorded below. The first Drips appeal was submitted on 2026-11-30 and is pending; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
+> **IMPORTANT: State is date-scoped.** Protected `main` was `b8df2fbff939c5e22cd24bb1e8d985c0ab69d6be` when the Issue #36 branch was created. [PR #45](https://github.com/Feyo-Protocol/feyo/pull/45) is merged; real-wallet and production signing remain unverified. The Issue #36 copy control is pushed in [PR #46](https://github.com/Feyo-Protocol/feyo/pull/46), not merged or deployed. Earlier milestone observations below retain their original dates. The first Drips appeal was submitted on 2026-11-30 and is pending; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
+
+## 2026-12-03 — Issue #36 unsigned XDR copy control
+
+- **Branch/base/state:** `feat/issue-36-copy-preview-xdr` from protected `main` at `b8df2fbff939c5e22cd24bb1e8d985c0ab69d6be`. Implementation commit `d9b6a18` and handoff commit `cfb9b6f` are pushed in [PR #46](https://github.com/Feyo-Protocol/feyo/pull/46); review, merge and deployment remain pending. [Issue #36](https://github.com/Feyo-Protocol/feyo/issues/36) was open with no discussion or assignee when selected. PR #45 was confirmed merged on GitHub, correcting the previous handoff's now-stale unmerged description.
+- **Implementation:** `src/components/payment/UnsignedPaymentPreview.tsx` adds a keyboard-accessible Copy XDR button inside the unsigned XDR details. It copies exactly `preview.unsignedXdr`, announces success or clear unavailable/denied feedback through a polite status region, and invalidates late clipboard results when the preview changes or unmounts. `src/app/app/workspace.css` adds narrow spacing. There are no new dependencies, public APIs, wallet permissions, network calls, transaction submission or settlement claims.
+- **Validation actually run:** Node 22.23.3 `npm ci`, lint, docs links/search checks, `npm test` (146 passed, one opt-in live test skipped), Next type generation and `tsc --noEmit` passed locally. The local production build passed on retry after Next.js 16.4.2 first stopped with a security upgrade recommendation; the retry repeated that warning. Eight focused browser tests and the full 54-test browser/accessibility suite passed using local system Chrome with one worker, including exact clipboard contents, denied/unavailable paths and unchanged unsigned status. This local browser evidence is provisional because Playwright 1.56.1's pinned Chromium installer rejects Ubuntu 26.04. [PR #46 CI run 47127487758](https://github.com/Feyo-Protocol/feyo/actions/runs/47127487758) passed on Ubuntu 24.04 at commit `cfb9b6f`, including `npm ci`, lint, docs checks, 146 unit/component passes (one opt-in live test skipped), type generation, TypeScript, build, pinned Chromium installation and 54 browser/accessibility tests. No real wallet, live Horizon or funded transaction was used.
+- **Limits/next action:** The copy action exposes only the already displayed unsigned XDR. Review PR #46 before merge. Separately assess the Next.js security advisory and upgrade without folding an unrelated dependency migration into this issue. Continue the real Freighter Testnet signing smoke check for merged Issue #27 without broadcasting.
 
 ## 2026-12-02 — Issue #27 in PR #45
 
@@ -36,7 +43,7 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Feature | Verified status | Still not implemented |
 | --- | --- | --- |
 | Marketing site, responsive workspace, MDX docs/search | Deployed | — |
-| Varial/Freighter public wallet connection and Testnet gating | Deployed, public-address access only | Explicit signing proposed in PR #45; not yet merged or production-checked |
+| Varial/Freighter public wallet connection and Testnet gating | Public-address access deployed; signing merged in PR #45 | Real-wallet signing and production deployment not verified in this snapshot |
 | Horizon XLM/issued-asset balance reads | Deployed | — |
 | Recipient account and issued-asset readiness | Merged in PR #33, deployed and manually production-checked (native XLM) | Issued-asset trustline states not yet observed in production |
 | Exact-decimal local draft validation and honest status component | Deployed | Persistent payment intents/history |
@@ -45,13 +52,14 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Node runtime and reproducible Playwright version alignment | Merged in PR #30; merged-main CI passed | — |
 | Session-only multiple draft history | Merged in PR #40 (outside contributor @Oluwa-Laughter) and deployed | No persistence by design |
 | Recipient/trustline readiness | Merged in PR #33 and deployed | Issue #25 closed |
-| Unsigned classic payment preview | Merged in PR #35, deployed and manually production-checked | Native XLM only; issued assets, memos, signing and submission |
-| Explicit user-reviewed wallet signing | Implemented on Issue #27 PR #45 branch; unmerged and not real-wallet verified | Review, CI, merge and deployment remain |
+| Unsigned classic payment preview | Merged in PR #35, deployed and manually production-checked | Native XLM only; issued assets, memos and submission |
+| Explicit user-reviewed wallet signing | Merged in PR #45; real-wallet and production checks unverified | No submission or verified settlement from signing |
+| Copy unsigned preview XDR | Pushed in PR #46; pinned Chromium CI passed | PR review, merge and deployment remain |
 | Bounded, idempotent Testnet submission | Not implemented | Separate reviewed milestone, not part of #27 |
 | Receipts backed by verified network evidence | Not implemented | Issue #29 |
 | Mainnet settlement, custody, off-ramp, public API/MCP execution | Not implemented | Future security/regulatory design |
 
-The deployed app can inspect balances, observe recipient account/trustline readiness, create local drafts, build/review an unsigned native-XLM preview and independently check a known Testnet transaction. The Issue #27 branch adds signing locally, but deployed production has not been observed signing. Neither branch nor deployment can broadcast or settle a payment.
+The last observed production app could inspect balances, observe recipient account/trustline readiness, create local drafts, build/review an unsigned native-XLM preview and independently check a known Testnet transaction. Signing is now merged on `main` but has not been verified with a real wallet or in production. The Issue #36 copy control is in PR #46 only. No current code path broadcasts or settles a payment.
 
 ## 3. Delivered read-only verification milestone (verified 2026-11-22)
 

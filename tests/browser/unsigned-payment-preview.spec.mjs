@@ -114,6 +114,44 @@ test('builds an unsigned XLM preview, requires explicit review and never signs o
   expect(submissions).toEqual([]);
 });
 
+test('copies exactly the unsigned preview XDR with accessible confirmation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await installMockFreighter(page);
+  const submissions = await mockHorizon(page);
+  await createDraft(page);
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await preview.getByText('Unsigned transaction XDR').click();
+
+  const xdr = await preview.getByTestId('unsigned-preview-xdr').textContent();
+  await preview.getByRole('button', { name: 'Copy XDR' }).click();
+
+  await expect(preview.getByTestId('copy-xdr-feedback')).toHaveText('Unsigned XDR copied to clipboard.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(xdr);
+  await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Not signed · Not submitted');
+  expect(submissions).toEqual([]);
+});
+
+test('reports denied and unavailable clipboard access without claiming a copy', async ({ page }) => {
+  await installMockFreighter(page);
+  await mockHorizon(page);
+  await createDraft(page);
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await preview.getByText('Unsigned transaction XDR').click();
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) },
+  }));
+  await preview.getByRole('button', { name: 'Copy XDR' }).click();
+  await expect(preview.getByTestId('copy-xdr-feedback')).toHaveText(/Could not copy the unsigned XDR/);
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+  await preview.getByRole('button', { name: 'Copy XDR' }).click();
+  await expect(preview.getByTestId('copy-xdr-feedback')).toHaveText(/Clipboard is unavailable/);
+});
+
 test('signs only after a separate click, validates the returned envelope and never submits', async ({ page }) => {
   const signer = Keypair.random();
   const address = signer.publicKey();
