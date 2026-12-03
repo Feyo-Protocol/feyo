@@ -49,12 +49,19 @@ function formatUnix(seconds: string): string {
 export function UnsignedPaymentPreview({ walletAdapter, source, intent }: UnsignedPaymentPreviewProps) {
   const [state, setState] = useState<ViewState>({ status: "idle" });
   const [acknowledged, setAcknowledged] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const signingControllerRef = useRef<AbortController | null>(null);
+  const copyRequestRef = useRef(0);
 
-  useEffect(() => () => { controllerRef.current?.abort(); signingControllerRef.current?.abort(); }, []);
+  useEffect(() => () => {
+    controllerRef.current?.abort();
+    signingControllerRef.current?.abort();
+    copyRequestRef.current += 1;
+  }, []);
 
   const preview = state.status === "ready" || state.status === "reviewed" ? state.preview : undefined;
+  useEffect(() => () => { copyRequestRef.current += 1; }, [preview]);
   useEffect(() => {
     if (!preview) return;
     const remainingMs = Number(preview.maxTime) * 1000 - Date.now();
@@ -77,6 +84,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     const controller = new AbortController();
     controllerRef.current = controller;
     setAcknowledged(false);
+    setCopyFeedback(null);
     setState({ status: "building" });
     const result = await buildUnsignedTestnetPaymentPreview(source, intent, { signal: controller.signal });
     if (controller.signal.aborted) return;
@@ -108,6 +116,21 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     setState(result.ok
       ? { status: "signed", preview }
       : { status: "reviewed", preview, review, signError: result.message });
+  }
+
+  async function copyUnsignedXdr(xdr: string) {
+    const request = ++copyRequestRef.current;
+    setCopyFeedback(null);
+    try {
+      if (typeof navigator.clipboard?.writeText !== "function") {
+        if (request === copyRequestRef.current) setCopyFeedback("Clipboard is unavailable. Select and copy the unsigned XDR above instead.");
+        return;
+      }
+      await navigator.clipboard.writeText(xdr);
+      if (request === copyRequestRef.current) setCopyFeedback("Unsigned XDR copied to clipboard.");
+    } catch {
+      if (request === copyRequestRef.current) setCopyFeedback("Could not copy the unsigned XDR. Allow clipboard access or select and copy it above.");
+    }
   }
 
   return (
@@ -163,6 +186,12 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
           <details className="unsigned-preview__xdr">
             <summary>Unsigned transaction XDR</summary>
             <code data-testid="unsigned-preview-xdr">{state.preview.unsignedXdr}</code>
+            <button className="recipient-readiness__retry" type="button" onClick={() => void copyUnsignedXdr(state.preview.unsignedXdr)}>
+              Copy XDR
+            </button>
+            <p className="unsigned-preview__copy-feedback" role="status" aria-live="polite" aria-atomic="true" data-testid="copy-xdr-feedback">
+              {copyFeedback ?? ""}
+            </p>
           </details>
           {state.status === "ready" ? (
             <div className="unsigned-preview__review">
