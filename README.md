@@ -1,10 +1,12 @@
 # Feyo
 
-Feyo is an independent, open-source fintech startup building non-custodial, Stellar-powered stablecoin payment infrastructure for web applications, developers, and AI agents.
+Feyo is an independent, open-source Stellar payments project building non-custodial payment infrastructure for web applications, developers, and eventually AI agents. The current payment flow supports native XLM on **Stellar Testnet**; stablecoin execution is planned.
 
-Integrating payments requires more than moving funds: applications need clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo aims to make those boundaries explicit and inspectable, starting with a Testnet workspace for reviewing balances and preparing payment intents.
+Integrating payments requires clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo makes those boundaries explicit in a Testnet workspace that can prepare, sign, submit, and independently verify a native-XLM payment.
 
 **Current scope:** an early-stage Stellar Testnet application with account checks, local payment preparation, user-approved wallet signing and a separate, exact-envelope submission action with independent ledger verification. Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
+
+[Open the deployed Testnet workspace](https://feyo-silk.vercel.app/app) · [Read the product documentation](https://feyo-silk.vercel.app/docs) · [Inspect a Feyo-submitted Testnet payment](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908)
 
 ## What works today
 
@@ -19,12 +21,16 @@ Integrating payments requires more than moving funds: applications need clear au
 
 Wallet session state and drafts stay in memory and clear on page reload. A signed payment attempt is stored in this browser until its ledger result is resolved and you clear it. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
 
+### Evidence from the deployed flow
+
+On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, then separately submitted it through Feyo. [Stellar Testnet Horizon reports the transaction as successful](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908), and [its payment operation](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908/operations) matches the intended source, destination, and exact **0.1000000 XLM** amount. The user reported **Verified · Testnet** in Feyo. This is one real-wallet Testnet smoke test, with public ledger evidence; it does not establish issued-asset execution, broad failure-path coverage, an independent security review, or Mainnet readiness. The implementation is in [PR #50](https://github.com/Feyo-Protocol/feyo/pull/50); the [merged-main CI run](https://github.com/Feyo-Protocol/feyo/actions/runs/47326173348) passed.
+
 ## Feature status
 
 | Area | Status | Scope |
 | --- | --- | --- |
 | Testnet workspace and wallet connection | Implemented | Public address access; unsupported networks rejected |
-| Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); no funds sent |
+| Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); drafts themselves never send funds |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
 | Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed native-XLM Testnet envelope |
@@ -32,7 +38,7 @@ Wallet session state and drafts stay in memory and clear on page reload. A signe
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Preparation, signing and controlled Testnet submission are deployed; one real-wallet native-XLM Testnet transfer was verified, while receipts and issued assets remain unimplemented |
+| Stellar transaction lifecycle | In progress | Native-XLM preparation, signing, submission, and verification are deployed; receipts and issued-asset execution remain unimplemented |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
@@ -87,13 +93,13 @@ Tests use Node's built-in runner, including server-rendered React components, pl
 
 Set `NEXT_PUBLIC_SITE_URL` to your **actual HTTPS origin** when deploying publicly (for example, `https://your-own-host.example`). Provide an origin only, with no path, query string, credentials, or guessed production domain. This configures absolute metadata, canonical URLs, and the sitemap.
 
-If the variable is missing or invalid, the metadata base falls back to `http://localhost:3000` **only for local development** and `/robots.txt` disallows indexing. Preview deployments (`VERCEL_ENV=preview`) are also non-indexable. Once the actual HTTPS origin is configured, `/sitemap.xml` lists public landing and documentation pages; the read-only `/app` workspace is excluded from the sitemap, blocked by robots, and marked `noindex`.
+If the variable is missing or invalid, the metadata base falls back to `http://localhost:3000` **only for local development** and `/robots.txt` disallows indexing. Preview deployments (`VERCEL_ENV=preview`) are also non-indexable. Once the actual HTTPS origin is configured, `/sitemap.xml` lists public landing and documentation pages; the Testnet-only `/app` workspace is excluded from the sitemap, blocked by robots, and marked `noindex`.
 
-The generated `/opengraph-image` is a lightweight branded social image that accurately describes the Testnet balance viewer and local payment drafts, not live payments or bank payouts. Run `npm test` for offline SEO policy regression tests.
+The generated `/opengraph-image` is a lightweight branded social image that describes the Testnet balance viewer and local payment drafts; it does not advertise Mainnet settlement or bank payouts. Run `npm test` for offline SEO policy regression tests.
 
 ## Architecture and repository layout
 
-The application uses Next.js App Router, React, TypeScript, Tailwind CSS, and MDX. The browser workspace connects through an isolated wallet adapter for public account and network access, fetches account data from Testnet Horizon, and validates drafts locally through the payment intent model. There is no deployed payment backend in this repository.
+The application uses Next.js App Router, React, TypeScript, Tailwind CSS, and MDX. The browser workspace connects through an isolated wallet adapter for public account and network access, fetches account data from Testnet Horizon, validates drafts locally, and submits a reviewed native-XLM envelope directly to Testnet Horizon after wallet authorization. There is no deployed payment backend in this repository.
 
 ```text
 src/app/app/           Testnet workspace UI

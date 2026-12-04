@@ -4,6 +4,13 @@
 
 > **IMPORTANT: State is date-scoped.** [PR #50](https://github.com/Feyo-Protocol/feyo/pull/50) merged at `e90d745` on 2026-12-04; merged-main CI and Vercel deployment passed. A genuine native-XLM Testnet payment was independently verified later that day, while the user reported `Verified · Testnet` in Feyo. This is one smoke test, not Mainnet readiness. The first Drips appeal was submitted on 2026-11-30 and remains pending in the last verified log; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
 
+## 2026-12-04 — Public README and documentation evidence sync
+
+- **Branch/base/state:** `docs/readme-working-testnet-flow` from `main` at `40e674d`; documentation changes are local and not yet merged or deployed. The maintainer reports the first Drips appeal remains pending; this work does not establish program acceptance.
+- **Change:** the README now links the deployed workspace, the verified native-XLM Testnet transaction and its operation, PR #50, and merged-main CI near the top. It distinguishes implemented XLM execution from planned stablecoin/Mainnet features. The public roadmap and security policy no longer describe the demonstrated Testnet transfer as unverified or imply that no Testnet transfer exists. No runtime code, wallet permissions, or network scope changed.
+- **Validation:** on Node 22.23.3, `npm run docs:check` validated 10 pages and 18 internal links, `npm run docs:search:check` passed, `npm run lint` passed, `npm test` passed 155 tests with one opt-in live test skipped, and `npm run build` generated 17/17 static pages. `git diff --check` passed. No new wallet action or Testnet transfer was made for this documentation change.
+- **Limits/next action:** the transaction and operation details match the public Horizon evidence recorded below; one real-wallet transfer does not prove general reliability or Mainnet safety. Review the focused docs PR, then merge only after maintainer approval; CI and deployment remain pending.
+
 ## 2026-12-04 — First funded native-XLM Testnet smoke test
 
 - **User and network observations:** The user showed a connected Varial/Freighter account on Stellar Testnet and two funded public accounts. The first 0.1 XLM envelope was signed but never submitted; after its displayed 14:26:42 UTC expiry, the original hash remained 404 following a later closed ledger and the source account sequence and balance were unchanged. The user confirmed Feyo showed it expired. A new user-approved envelope was then submitted; the user supplied its hash and reported Feyo displayed `Verified · Testnet`. A screenshot of that final Feyo badge was requested but had not yet been received at this snapshot.
