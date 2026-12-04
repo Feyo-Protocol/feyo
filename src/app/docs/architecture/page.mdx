@@ -15,7 +15,7 @@ Feyo is designed as a set of explicit boundaries around a payment intent. A requ
 7. Independently query Horizon for the transaction and its operations.
 8. Present `Verified` only when successful ledger evidence contains the exact expected payment operation.
 
-The deployed site implements these steps for native XLM, including a read-only `/app` interface for checking a known Testnet hash against expected payment details. The source sequence, destination account and fee context are read before an unsigned, time-bounded preview is built and reviewed. Freighter signing uses fresh account/network/sequence checks. PR #50 deployed the separate browser submission boundary; no real-wallet funded transfer through it has been observed yet.
+The deployed site implements these steps for native XLM, including a read-only `/app` interface for checking a known Testnet hash against expected payment details. The source sequence, destination account and fee context are read before an unsigned, time-bounded preview is built and reviewed. Freighter signing uses fresh account/network/sequence checks. PR #50 deployed the separate browser submission boundary; one real-wallet 0.1 XLM Testnet transfer through it matched independent ledger evidence on 2026-12-04.
 
 ## System boundaries
 
@@ -25,7 +25,7 @@ The deployed site implements these steps for native XLM, including a read-only `
 | Payment intent validation | Typed, non-custodial input contract before authorization | Implemented (validation only) |
 | Developer API | Programmatic payment intents and status queries | Planned |
 | MCP server | Agent-facing tools with explicit permissions | Planned |
-| Stellar integration | Read-only Testnet balances, recipient readiness and independent hash verification; unsigned XLM construction, explicit wallet signing and controlled Testnet submission; live transfer unverified | Work in progress |
+| Stellar integration | Read-only Testnet balances, recipient readiness and independent hash verification; unsigned XLM construction, explicit wallet signing and controlled Testnet submission; one native-XLM live smoke test passed | Work in progress |
 | Regulated payout providers | USDC-to-Nigerian-bank settlement | Planned |
 
 ## Trust model
@@ -38,10 +38,10 @@ The design fails closed against malformed Horizon data, wrong networks, wrong ac
 
 ## Sequences, fees, time bounds, and retries
 
-The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned previews reload the account before building another transaction. Classic fees are per operation; the preview shows the selected fee in stroops and enforces a reviewed upper bound. Every payment has a finite time bound so stale authorization expires, and the Testnet passphrase is supplied explicitly during construction and rechecked before signing and submission.
+The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned previews reload the account before building another transaction. Classic fees are per operation; the preview shows the maximum network fee bid in stroops and enforces a reviewed upper bound. The actual ledger charge may be lower. Every payment has a finite time bound so stale authorization expires, and the Testnet passphrase is supplied explicitly during construction and rechecked before signing and submission.
 
 Submission retries are hash-centric. Issue #49 persists an intent fingerprint, idempotency key, signed envelope, sequence, and transaction hash in browser storage before network submission. It uses Web Locks to coordinate Feyo tabs and refuses broadcast if storage or the lock is unavailable. The source sequence, destination's SEP-29 memo requirement and wallet context are checked again before broadcast; this milestone cannot send to a destination that requires a memo. If Horizon returns a timeout or the connection drops, the outcome is ambiguous: query the exact hash and, if resubmission is required, resend the identical signed envelope. Never rebuild with a new sequence or create a second signature while the first hash may still land. The UI blocks a new payment for that account until the old attempt is independently verified, definitively failed, or shown absent after a ledger closes past its expiry and a second exact-hash lookup still returns 404. A 404 alone never clears it.
 
 `Submitted` means only that a submission call was attempted or acknowledged. `Confirming` means the exact hash is awaiting trustworthy evidence. Neither state is `Verified`.
 
-The submission path is deployed after PR #50, but a real-wallet funded transfer has not yet demonstrated the complete flow. No Mainnet or off-ramp settlement is claimed.
+The submission path is deployed after PR #50 and one real-wallet native-XLM Testnet transfer matched independent ledger evidence. The user reported `Verified · Testnet` in Feyo. This does not cover all wallet/browser failure paths or establish Mainnet or off-ramp settlement.

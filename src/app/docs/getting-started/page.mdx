@@ -56,7 +56,7 @@ The draft stays local. It validates details and cannot authorize or send funds. 
 ### 5. Build and review the unsigned XLM preview
 
 1. Select **Build unsigned preview**. Feyo reads your account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction.
-2. Review the decoded fields: network, amount, source, destination, network fee, sequence, valid from, expires, memo and signatures (0). These fields come from the unsigned transaction data, not from the form.
+2. Review the decoded fields: network, amount, source, destination, maximum network fee bid, sequence, valid from, expires, memo and signatures (0). These fields come from the unsigned transaction data, not from the form. The fee actually charged may be lower and is known from ledger evidence after inclusion.
 3. Check the box confirming you reviewed the destination, exact amount, fee and expiry, then confirm the review. Feyo records the review time.
 4. Optionally select **Sign in Freighter** and approve the exact Testnet payment in your wallet. Feyo checks the current wallet account, network and source sequence before showing the wallet prompt.
 5. If the preview expires or the account sequence changes, select **Rebuild with fresh data**.
