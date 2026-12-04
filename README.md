@@ -28,11 +28,11 @@ Wallet session state and drafts stay in memory and clear on page reload. A signe
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
 | Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed native-XLM Testnet envelope |
-| Controlled Testnet submission | Deployed; live transfer unverified | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; no real-wallet transfer yet observed |
+| Controlled Testnet submission | Deployed; native-XLM smoke test passed | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Preparation, signing and controlled Testnet submission are deployed; a real-wallet transfer and receipt remain unverified |
+| Stellar transaction lifecycle | In progress | Preparation, signing and controlled Testnet submission are deployed; one real-wallet native-XLM Testnet transfer was verified, while receipts and issued assets remain unimplemented |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
@@ -79,7 +79,7 @@ git diff --check
 
 The default suite is deterministic and makes no live Horizon calls. An opt-in observation check can verify a genuine public Testnet payment by setting `FEYO_LIVE_TESTNET_VERIFY=1` plus `FEYO_TESTNET_TRANSACTION_HASH`, `FEYO_TESTNET_SOURCE`, `FEYO_TESTNET_DESTINATION`, and `FEYO_TESTNET_AMOUNT`, then running `npm run test:live:testnet`. For an issued asset, also set `FEYO_TESTNET_ASSET_TYPE=issued`, `FEYO_TESTNET_ASSET_CODE`, and `FEYO_TESTNET_ASSET_ISSUER`. These values are public ledger data; never provide a secret key or recovery phrase.
 
-The [real-wallet Testnet smoke checklist](docs/TESTNET_SUBMISSION_SMOKE.md) records what must be observed before claiming Issue #49's payment flow works with a real extension and ledger.
+The [real-wallet Testnet smoke checklist](docs/TESTNET_SUBMISSION_SMOKE.md) records the evidence required for payment claims. One native-XLM transfer was verified against independent Testnet ledger evidence on 2026-12-04; this does not establish Mainnet readiness or cover every wallet/browser failure path.
 
 Tests use Node's built-in runner, including server-rendered React components, plus a locked Playwright browser runner. They cover wallet behavior, balance handling, independent payment verification, payment intent validation, payment status rendering, SEO/robots/sitemap policies, presentation components, documentation, keyboard navigation, verification-form accessibility, mobile navigation, cancellation, and overflow. No live wallet, network, credentials, or funds are needed for CI; Horizon and wallet behavior use deterministic injected fixtures. Run the browser install once after `npm ci`, then run browser tests after the production build. To serve the production build locally, run `npm start` after `npm run build`.
 

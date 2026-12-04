@@ -260,13 +260,14 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
             <div><dt>Amount</dt><dd>{state.preview.amount} XLM <small>({state.preview.amountStroops} stroops)</small></dd></div>
             <div><dt>Source</dt><dd><code>{state.preview.source}</code></dd></div>
             <div><dt>Destination</dt><dd><code>{state.preview.destination}</code></dd></div>
-            <div><dt>Network fee</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
+            <div><dt>Maximum network fee bid</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
             <div><dt>Sequence</dt><dd>{state.preview.sequence}</dd></div>
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>
             <div><dt>Expires</dt><dd>{formatUnix(state.preview.maxTime)}</dd></div>
             <div><dt>Memo</dt><dd>None</dd></div>
             <div><dt>Unsigned preview signatures</dt><dd>0</dd></div>
           </dl>
+          <p className="recipient-readiness__caveat">This is the most the transaction offers for network inclusion. The fee actually charged may be lower and is known only from ledger evidence.</p>
           <details className="unsigned-preview__xdr">
             <summary>Unsigned transaction XDR</summary>
             <code data-testid="unsigned-preview-xdr">{state.preview.unsignedXdr}</code>
@@ -308,7 +309,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
         <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
           <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
           <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} XLM to <code>{attempt.attempt.destination}</code>.</p>
-          <p>Network fee: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
+          <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
           <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
           <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
           <div className="unsigned-preview__review">
