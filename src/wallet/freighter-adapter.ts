@@ -265,6 +265,26 @@ export class FreighterAdapter {
     return signReviewedTestnetPayment(review, this.provider, () => this.state, options);
   }
 
+  /** Submission needs a fresh extension check, not a cached connection snapshot. */
+  public async confirmActiveTestnetAccount(source: string): Promise<boolean> {
+    if (this.state.status !== "connected" || this.state.account?.address !== source ||
+      this.state.account.network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) return false;
+    try {
+      const [connection, address, network] = await Promise.all([
+        this.provider.isConnected(),
+        this.provider.getAddress(),
+        this.provider.getNetworkDetails ? this.provider.getNetworkDetails() : this.provider.getNetwork(),
+      ]);
+      return !connection.error && connection.isConnected && !address.error && address.address === source &&
+        !network.error && network.network.toUpperCase() === "TESTNET" &&
+        network.networkPassphrase === STELLAR_TESTNET_PASSPHRASE &&
+        this.state.status === "connected" && this.state.account?.address === source &&
+        this.state.account.network.networkPassphrase === STELLAR_TESTNET_PASSPHRASE;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * Resets the local application connection state without claiming that
    * Freighter browser extension permissions were revoked.

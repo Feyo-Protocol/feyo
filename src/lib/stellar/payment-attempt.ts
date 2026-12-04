@@ -1,0 +1,382 @@
+import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { parsePaymentAmount } from "../payments/money";
+import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
+import {
+  isReviewedUnsignedTestnetPayment,
+  MAX_PREVIEW_FEE_STROOPS,
+  type ReviewedUnsignedTestnetPayment,
+} from "./payment-preview";
+import {
+  createTestnetHorizonVerificationClient,
+  verifyTestnetPaymentWithTimeout,
+  type TestnetPaymentVerificationResult,
+} from "./payment-verification";
+
+const STORAGE_PREFIX = "feyo.testnet.payment-attempt.v1.";
+const HASH = /^[0-9a-f]{64}$/;
+const INTEGER = /^[1-9]\d*$/;
+const SUBMISSION_TIMEOUT_MS = 12_000;
+
+/** The signed envelope is a bearer authorization until its time bound expires. */
+export interface StoredTestnetPaymentAttempt {
+  version: 1;
+  attemptId: string;
+  intentId: string;
+  idempotencyKey: string;
+  intentFingerprint: string;
+  source: string;
+  destination: string;
+  amountStroops: string;
+  feeStroops: string;
+  sequence: string;
+  minTime: string;
+  maxTime: string;
+  transactionHash: string;
+  signedXdr: string;
+  createdAt: string;
+  broadcastRequested: boolean;
+}
+
+export type AttemptResult =
+  | { ok: true; attempt: StoredTestnetPaymentAttempt }
+  | { ok: false; code: "invalid" | "storage_unavailable" | "existing_attempt"; message: string };
+
+export type AttemptLookup =
+  | { status: "empty" }
+  | { status: "stored"; attempt: StoredTestnetPaymentAttempt }
+  | { status: "invalid"; message: string };
+
+export type AttemptOutcome =
+  | { status: "verified"; transactionHash: string; verification: Extract<TestnetPaymentVerificationResult, { status: "verified" }> }
+  | { status: "failed" | "mismatched"; transactionHash: string; verification: Extract<TestnetPaymentVerificationResult, { status: "failed" | "mismatched" }> }
+  | { status: "expired"; transactionHash: string; ledger: number; message: string }
+  | { status: "pending"; transactionHash: string; lookup: "not_found" | "unavailable"; message: string }
+  | { status: "blocked"; message: string };
+
+export function paymentAttemptStorageKey(source: string): string {
+  return `${STORAGE_PREFIX}${source}`;
+}
+
+function hashHex(hash: Uint8Array): string {
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
+  try {
+    if (attempt.version !== 1 || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
+      !HASH.test(attempt.transactionHash) || !INTEGER.test(attempt.amountStroops) ||
+      !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < BigInt(100) || BigInt(attempt.feeStroops) > MAX_PREVIEW_FEE_STROOPS ||
+      !INTEGER.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
+      !Number.isFinite(Date.parse(attempt.createdAt)) || typeof attempt.broadcastRequested !== "boolean") return false;
+    const tx = TransactionBuilder.fromXDR(attempt.signedXdr, STELLAR_TESTNET_PASSPHRASE);
+    if (!(tx instanceof Transaction) || tx.source !== attempt.source || tx.sequence !== attempt.sequence ||
+      tx.fee !== attempt.feeStroops || !tx.timeBounds || tx.timeBounds.minTime !== attempt.minTime ||
+      tx.timeBounds.maxTime !== attempt.maxTime || BigInt(attempt.maxTime) <= BigInt(attempt.minTime) ||
+      tx.memo.type !== "none" || tx.operations.length !== 1 || tx.signatures.length !== 1 ||
+      hashHex(tx.hash()) !== attempt.transactionHash) return false;
+    const operation = tx.operations[0];
+    if (operation.type !== "payment" || operation.source !== undefined ||
+      operation.destination !== attempt.destination || !operation.asset.isNative()) return false;
+    const amount = parsePaymentAmount(operation.amount);
+    if (!amount.ok || amount.value.minorUnits.toString() !== attempt.amountStroops) return false;
+    if (!Keypair.fromPublicKey(attempt.source).verify(tx.hash(), tx.signatures[0].signature)) return false;
+    return attempt.intentFingerprint === [
+      attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
+      attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash,
+    ].join("|");
+  } catch {
+    return false;
+  }
+}
+
+/** A corrupt record blocks further work; it is never silently overwritten. */
+export function readTestnetPaymentAttempt(storage: Pick<Storage, "getItem">, source: string): AttemptLookup {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(paymentAttemptStorageKey(source));
+  } catch {
+    return { status: "invalid", message: "Browser storage is unavailable. No payment can be submitted." };
+  }
+  if (raw === null) return { status: "empty" };
+  if (raw.length > 20_000) return { status: "invalid", message: "The stored payment attempt is too large to validate. Do not create another payment until it is investigated." };
+  try {
+    const attempt = JSON.parse(raw) as StoredTestnetPaymentAttempt;
+    if (attempt.source !== source || !matchesEnvelope(attempt)) throw new Error("Invalid record");
+    return { status: "stored", attempt };
+  } catch {
+    return { status: "invalid", message: "A stored payment attempt could not be validated. Do not create another payment until this attempt is investigated." };
+  }
+}
+
+function writeAttempt(storage: Pick<Storage, "setItem" | "getItem">, attempt: StoredTestnetPaymentAttempt): boolean {
+  try {
+    const serialized = JSON.stringify(attempt);
+    storage.setItem(paymentAttemptStorageKey(attempt.source), serialized);
+    return storage.getItem(paymentAttemptStorageKey(attempt.source)) === serialized;
+  } catch {
+    return false;
+  }
+}
+
+function persistUnderLock(
+  review: ReviewedUnsignedTestnetPayment,
+  signedXdr: string,
+  storage: Pick<Storage, "getItem" | "setItem">,
+  now: () => Date,
+): AttemptResult {
+  if (!isReviewedUnsignedTestnetPayment(review)) {
+    return { ok: false, code: "invalid", message: "An in-session reviewed payment is required." };
+  }
+  const preview = review.preview;
+  const existing = readTestnetPaymentAttempt(storage, preview.source);
+  if (existing.status === "invalid") return { ok: false, code: "storage_unavailable", message: existing.message };
+  if (existing.status === "stored") return { ok: false, code: "existing_attempt", message: "Resolve the stored attempt for this account before signing another payment." };
+  try {
+    if (preview.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE || BigInt(preview.maxTime) <= BigInt(Math.floor(now().getTime() / 1000))) throw new Error("Expired or wrong network");
+    const unsigned = TransactionBuilder.fromXDR(preview.unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
+    const signed = TransactionBuilder.fromXDR(signedXdr, STELLAR_TESTNET_PASSPHRASE);
+    if (!(unsigned instanceof Transaction) || !(signed instanceof Transaction) ||
+      hashHex(unsigned.hash()) !== hashHex(signed.hash()) || unsigned.signatures.length !== 0 ||
+      signed.signatures.length !== 1) throw new Error("Changed envelope");
+    const transactionHash = hashHex(signed.hash());
+    const attempt: StoredTestnetPaymentAttempt = {
+      version: 1,
+      attemptId: crypto.randomUUID(),
+      intentId: preview.intentId,
+      idempotencyKey: preview.idempotencyKey,
+      intentFingerprint: [preview.intentId, preview.idempotencyKey, preview.source, preview.destination, preview.amountStroops, preview.feeStroops, preview.sequence, preview.minTime, preview.maxTime, transactionHash].join("|"),
+      source: preview.source,
+      destination: preview.destination,
+      amountStroops: preview.amountStroops,
+      feeStroops: preview.feeStroops,
+      sequence: preview.sequence,
+      minTime: preview.minTime,
+      maxTime: preview.maxTime,
+      transactionHash,
+      signedXdr,
+      createdAt: now().toISOString(),
+      broadcastRequested: false,
+    };
+    if (!matchesEnvelope(attempt) || signed.fee !== preview.feeStroops ||
+      signed.timeBounds?.minTime !== preview.minTime) throw new Error("Signed fields did not match review");
+    if (!writeAttempt(storage, attempt)) {
+      return { ok: false, code: "storage_unavailable", message: "The signed payment could not be saved. Nothing was submitted." };
+    }
+    return { ok: true, attempt };
+  } catch {
+    return { ok: false, code: "invalid", message: "The signed envelope did not match the reviewed Testnet payment. Nothing was submitted." };
+  }
+}
+
+export interface PersistAttemptOptions {
+  storage: Pick<Storage, "getItem" | "setItem">;
+  now?: () => Date;
+  withLock?: (name: string, work: () => Promise<AttemptResult>) => Promise<AttemptResult>;
+}
+
+/** Save before broadcast; Web Locks prevent another Feyo tab overwriting it. */
+export async function persistSignedTestnetPaymentAttempt(
+  review: ReviewedUnsignedTestnetPayment,
+  signedXdr: string,
+  options: PersistAttemptOptions,
+): Promise<AttemptResult> {
+  if (!isReviewedUnsignedTestnetPayment(review)) {
+    return { ok: false, code: "invalid", message: "An in-session reviewed payment is required." };
+  }
+  const lockName = `feyo:testnet:submit:${review.preview.source}`;
+  const work = async () => persistUnderLock(review, signedXdr, options.storage, options.now ?? (() => new Date()));
+  if (options.withLock) return options.withLock(lockName, work);
+  if (typeof navigator === "undefined" || !navigator.locks?.request) {
+    return { ok: false, code: "storage_unavailable", message: "This browser cannot coordinate payment attempts across tabs. Nothing was submitted." };
+  }
+  try {
+    return await navigator.locks.request(lockName, { mode: "exclusive" }, work);
+  } catch {
+    return { ok: false, code: "storage_unavailable", message: "Could not reserve the payment attempt across tabs. Nothing was submitted." };
+  }
+}
+
+function expected(attempt: StoredTestnetPaymentAttempt) {
+  return {
+    network: "testnet" as const,
+    transactionHash: attempt.transactionHash,
+    source: attempt.source,
+    destination: attempt.destination,
+    amountStroops: BigInt(attempt.amountStroops),
+    asset: { type: "native" as const, code: "XLM" as const },
+  };
+}
+
+function fromVerification(attempt: StoredTestnetPaymentAttempt, verification: TestnetPaymentVerificationResult): AttemptOutcome | null {
+  if (verification.status === "verified") return { status: "verified", transactionHash: attempt.transactionHash, verification };
+  if (verification.status === "failed" || verification.status === "mismatched") return { status: verification.status, transactionHash: attempt.transactionHash, verification };
+  return null;
+}
+
+export interface ReconcileAttemptOptions {
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+  now?: () => Date;
+}
+
+async function latestTestnetLedgerAfter(
+  maxTime: string,
+  fetchImpl: typeof fetch,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const work = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`, {
+      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return null;
+      const body: unknown = await response.json();
+      if (typeof body !== "object" || body === null || !("_embedded" in body) ||
+        typeof body._embedded !== "object" || body._embedded === null ||
+        !("records" in body._embedded) || !Array.isArray(body._embedded.records) ||
+        body._embedded.records.length !== 1) return null;
+      const ledger: unknown = body._embedded.records[0];
+      if (typeof ledger !== "object" || ledger === null || !("sequence" in ledger) ||
+        !("closed_at" in ledger) || !Number.isSafeInteger(ledger.sequence) ||
+        Number(ledger.sequence) <= 0 || typeof ledger.closed_at !== "string") return null;
+      const closedAt = Date.parse(ledger.closed_at);
+      if (!Number.isFinite(closedAt) || closedAt <= Number(maxTime) * 1000) return null;
+      return Number(ledger.sequence);
+    }).catch(() => null);
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => { abort(); resolve(null); }, 5_000);
+    });
+    return await Promise.race([work, deadline]);
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** Exact-hash ledger lookup; a 404 or provider error remains uncertain. */
+export async function reconcileTestnetPaymentAttempt(
+  attempt: StoredTestnetPaymentAttempt,
+  options: ReconcileAttemptOptions = {},
+): Promise<AttemptOutcome> {
+  if (!matchesEnvelope(attempt)) return { status: "blocked", message: "Stored attempt validation failed." };
+  const client = createTestnetHorizonVerificationClient({ fetchImpl: options.fetchImpl });
+  const verification = await verifyTestnetPaymentWithTimeout(expected(attempt), { client, signal: options.signal });
+  if (verification.status === "not_found" &&
+    Math.floor((options.now ?? (() => new Date()))().getTime() / 1000) > Number(attempt.maxTime)) {
+    const ledger = await latestTestnetLedgerAfter(attempt.maxTime, options.fetchImpl ?? globalThis.fetch, options.signal);
+    if (ledger !== null) {
+      const finalCheck = await verifyTestnetPaymentWithTimeout(expected(attempt), { client, signal: options.signal });
+      const found = fromVerification(attempt, finalCheck);
+      if (found) return found;
+      if (finalCheck.status === "not_found") {
+        return { status: "expired", transactionHash: attempt.transactionHash, ledger, message: "A Testnet ledger closed after this envelope expired, and the exact hash is still absent. This signed attempt can no longer settle." };
+      }
+    }
+  }
+  return fromVerification(attempt, verification) ?? {
+    status: "pending",
+    transactionHash: attempt.transactionHash,
+    lookup: verification.status === "not_found" ? "not_found" : "unavailable",
+    message: verification.status === "not_found"
+      ? "No ledger record yet. This payment may still settle; check this exact hash again."
+      : "Could not establish the ledger result. Keep this attempt and check its exact hash again.",
+  };
+}
+
+export interface SubmitAttemptOptions extends ReconcileAttemptOptions {
+  /** Re-read the extension, including the exact Testnet passphrase, before broadcasting. */
+  confirmWallet: () => Promise<boolean>;
+  storage: Pick<Storage, "getItem" | "setItem">;
+  submissionTimeoutMs?: number;
+  /** Test seam. Browser submissions use Web Locks across tabs. */
+  withLock?: (name: string, work: () => Promise<AttemptOutcome>) => Promise<AttemptOutcome>;
+}
+
+async function submitUnderLock(
+  attempt: StoredTestnetPaymentAttempt,
+  options: SubmitAttemptOptions,
+): Promise<AttemptOutcome> {
+  const timeoutMs = options.submissionTimeoutMs ?? SUBMISSION_TIMEOUT_MS;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) {
+    return { status: "blocked", message: "Submission timeout was invalid. Nothing was submitted." };
+  }
+  const stored = readTestnetPaymentAttempt(options.storage, attempt.source);
+  if (stored.status !== "stored" || stored.attempt.attemptId !== attempt.attemptId ||
+    stored.attempt.transactionHash !== attempt.transactionHash || stored.attempt.signedXdr !== attempt.signedXdr) {
+    return { status: "blocked", message: "The saved attempt changed or is unavailable. Nothing was submitted." };
+  }
+  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed. Nothing was submitted." };
+  if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before a network request." };
+  const existing = await reconcileTestnetPaymentAttempt(attempt, options);
+  if (existing.status !== "pending") return existing;
+  if (existing.lookup !== "not_found") return existing;
+  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed before broadcast." };
+  const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);
+  if (reloaded.status !== "stored" || reloaded.attempt.attemptId !== attempt.attemptId ||
+    reloaded.attempt.signedXdr !== attempt.signedXdr) {
+    return { status: "blocked", message: "The saved attempt changed before broadcast." };
+  }
+  if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before broadcast." };
+  if (BigInt(attempt.maxTime) <= BigInt(Math.floor((options.now ?? (() => new Date()))().getTime() / 1000))) {
+    return { status: "pending", transactionHash: attempt.transactionHash, lookup: "not_found", message: "The envelope expired with no confirmed result. Do not create another payment until the exact hash is reconciled." };
+  }
+  const marked = { ...reloaded.attempt, broadcastRequested: true };
+  if (!writeAttempt(options.storage, marked)) return { status: "blocked", message: "Could not record the broadcast request. Nothing was submitted." };
+
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  options.signal?.addEventListener("abort", abort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const posting = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/transactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({ tx: marked.signedXdr }),
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return { ok: false as const };
+      const body: unknown = await response.json();
+      return { ok: typeof body === "object" && body !== null && "hash" in body && body.hash === attempt.transactionHash };
+    }).catch(() => ({ ok: false as const }));
+    const deadline = new Promise<{ ok: false }>((resolve) => {
+      timer = setTimeout(() => { abort(); resolve({ ok: false }); }, timeoutMs);
+    });
+    const response = await Promise.race([posting, deadline]);
+    if (!response.ok) {
+      if (!controller.signal.aborted) abort();
+      if (options.signal?.aborted) {
+        return { status: "pending", transactionHash: attempt.transactionHash, lookup: "unavailable", message: "The submission result is unknown. Check the exact hash before any retry." };
+      }
+    }
+  } catch {
+    // A timeout, aborted request, dropped connection, or malformed response may
+    // occur after Horizon accepted the envelope. The exact hash is authoritative.
+  } finally {
+    if (timer) clearTimeout(timer);
+    options.signal?.removeEventListener("abort", abort);
+  }
+  return reconcileTestnetPaymentAttempt(attempt, { fetchImpl: options.fetchImpl });
+}
+
+/** One deliberate POST of the persisted envelope. No automatic retry or new sequence. */
+export async function submitPersistedTestnetPaymentAttempt(
+  attempt: StoredTestnetPaymentAttempt,
+  options: SubmitAttemptOptions,
+): Promise<AttemptOutcome> {
+  const lockName = `feyo:testnet:submit:${attempt.source}`;
+  if (options.withLock) return options.withLock(lockName, () => submitUnderLock(attempt, options));
+  if (typeof navigator === "undefined" || !navigator.locks?.request) {
+    return { status: "blocked", message: "This browser cannot coordinate payment attempts across tabs. Nothing was submitted." };
+  }
+  try {
+    return await navigator.locks.request(lockName, { mode: "exclusive" }, () => submitUnderLock(attempt, options));
+  } catch {
+    return { status: "blocked", message: "Could not reserve this payment attempt across tabs. Nothing was submitted." };
+  }
+}

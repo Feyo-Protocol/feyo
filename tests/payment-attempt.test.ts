@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createPaymentIntent } from "../src/lib/payments/intent";
+import {
+  persistSignedTestnetPaymentAttempt,
+  readTestnetPaymentAttempt,
+  reconcileTestnetPaymentAttempt,
+  submitPersistedTestnetPaymentAttempt,
+  type StoredTestnetPaymentAttempt,
+} from "../src/lib/stellar/payment-attempt";
+import { buildUnsignedTestnetPaymentPreview, confirmUnsignedPaymentReview } from "../src/lib/stellar/payment-preview";
+import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
+
+const signer = Keypair.random();
+const source = signer.publicKey();
+const destination = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
+const now = new Date("2026-12-04T12:00:00Z");
+
+function storage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+    values,
+  };
+}
+
+async function signedFixture(store = storage()) {
+  const intent = createPaymentIntent({
+    intentId: "pi_attempt01", idempotencyKey: "attempt-key-00001", createdAt: now.toISOString(),
+    destination, amount: "1.0000001", asset: { type: "native", code: "XLM" }, network: "testnet",
+  });
+  assert.ok(intent.ok);
+  const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, {
+    now: () => now,
+    fetchImpl: (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
+      if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
+      throw Error(`Unexpected URL ${url}`);
+    }) as typeof fetch,
+  });
+  assert.ok(built.ok);
+  const review = confirmUnsignedPaymentReview(built.preview, { acknowledged: true, now: () => now });
+  assert.ok(review.ok);
+  const tx = TransactionBuilder.fromXDR(built.preview.unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
+  assert.ok(tx instanceof Transaction);
+  tx.sign(signer);
+  const saved = await persistSignedTestnetPaymentAttempt(review.review, tx.toXDR(), { storage: store, now: () => now, withLock: async (_name, work) => work() });
+  assert.ok(saved.ok, JSON.stringify(!saved.ok && saved));
+  return { attempt: saved.attempt, store, review, signedXdr: tx.toXDR() };
+}
+
+function horizon(attempt: StoredTestnetPaymentAttempt, behavior: "missing" | "verified" | "failed", posts: string[] = []): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions` && init?.method === "POST") {
+      posts.push(new URLSearchParams(String(init.body)).get("tx") ?? "");
+      return new Response(JSON.stringify({ hash: attempt.transactionHash }), { status: 200 });
+    }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`) {
+      if (behavior === "missing") return new Response(null, { status: 404 });
+      return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 123, successful: behavior === "verified", created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
+    }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) {
+      return new Response(JSON.stringify({ _embedded: { records: [{ id: "456", transaction_hash: attempt.transactionHash, transaction_successful: true, type: "payment", source_account: source, from: source, to: destination, amount: "1.0000001", asset_type: "native" }] } }), { status: 200 });
+    }
+    throw Error(`Unexpected URL ${url}`);
+  }) as typeof fetch;
+}
+
+test("signed attempt persists exact hash before broadcast and blocks changed or duplicate records", async () => {
+  const { attempt, store, review, signedXdr } = await signedFixture();
+  assert.equal(attempt.broadcastRequested, false);
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
+  const again = await persistSignedTestnetPaymentAttempt(review.review, signedXdr, { storage: store, now: () => now, withLock: async (_name, work) => work() });
+  assert.equal(!again.ok && again.code, "existing_attempt");
+  const key = [...store.values.keys()][0];
+  store.values.set(key, JSON.stringify({ ...attempt, destination: source }));
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "invalid");
+  const mainnet = TransactionBuilder.fromXDR(review.review.preview.unsignedXdr, "Public Global Stellar Network ; September 2015");
+  assert.ok(mainnet instanceof Transaction);
+  mainnet.sign(signer);
+  const wrongNetwork = await persistSignedTestnetPaymentAttempt(review.review, mainnet.toXDR(), {
+    storage: storage(), now: () => now, withLock: async (_name, work) => work(),
+  });
+  assert.equal(!wrongNetwork.ok && wrongNetwork.code, "invalid");
+});
+
+test("submission checks wallet and exact hash, then posts only the saved XDR", async () => {
+  const { attempt, store, signedXdr } = await signedFixture();
+  const posts: string[] = [];
+  const denied = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => false, fetchImpl: horizon(attempt, "missing", posts),
+    now: () => now, withLock: async (_name, work) => work(),
+  });
+  assert.equal(denied.status, "blocked");
+  assert.equal(posts.length, 0);
+  const unknown = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, fetchImpl: horizon(attempt, "missing", posts),
+    now: () => now, withLock: async (_name, work) => work(),
+  });
+  assert.equal(unknown.status, "pending");
+  assert.deepEqual(posts, [signedXdr]);
+  const retry = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, fetchImpl: horizon(attempt, "missing", posts),
+    now: () => now, withLock: async (_name, work) => work(),
+  });
+  assert.equal(retry.status, "pending");
+  assert.deepEqual(posts, [signedXdr, signedXdr]);
+  const persisted = readTestnetPaymentAttempt(store, source);
+  assert.equal(persisted.status, "stored");
+  assert.equal(persisted.attempt.broadcastRequested, true);
+  const settled = await reconcileTestnetPaymentAttempt(attempt, { fetchImpl: horizon(attempt, "verified", posts) });
+  assert.equal(settled.status, "verified");
+  assert.equal(posts.length, 2);
+});
+
+test("Horizon outage prevents a POST; a success response alone never verifies a payment", async () => {
+  const { attempt, store } = await signedFixture();
+  const posts: string[] = [];
+  const unavailable = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => now,
+    withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") posts.push("posted");
+      throw Error(`Horizon unavailable: ${String(input)}`);
+    }) as typeof fetch,
+  });
+  assert.equal(unavailable.status, "pending");
+  assert.equal(posts.length, 0);
+  const failed = await reconcileTestnetPaymentAttempt(attempt, { fetchImpl: horizon(attempt, "failed") });
+  assert.equal(failed.status, "failed");
+  const expired = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => new Date(now.getTime() + 301_000),
+    withLock: async (_name, work) => work(), fetchImpl: horizon(attempt, "missing", posts),
+  });
+  assert.equal(expired.status, "pending");
+  assert.equal(posts.length, 0);
+});
+
+test("wallet change after the hash lookup prevents broadcast", async () => {
+  const { attempt, store } = await signedFixture();
+  let checks = 0;
+  const posts: string[] = [];
+  const outcome = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store,
+    confirmWallet: async () => ++checks === 1,
+    fetchImpl: horizon(attempt, "missing", posts),
+    now: () => now,
+    withLock: async (_name, work) => work(),
+  });
+  assert.equal(outcome.status, "blocked");
+  assert.equal(checks, 2);
+  assert.equal(posts.length, 0);
+});
+
+test("an expired envelope can be cleared only after a newer closed ledger and a second 404", async () => {
+  const { attempt, store } = await signedFixture();
+  const afterExpiry = new Date(now.getTime() + 306_000);
+  let hashLookups = 0;
+  let posts = 0;
+  const result = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => afterExpiry,
+    withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "POST") { posts += 1; throw Error("No POST expected"); }
+      if (url.endsWith(`/transactions/${attempt.transactionHash}`)) {
+        hashLookups += 1;
+        return new Response(null, { status: 404 });
+      }
+      if (url.endsWith("/ledgers?order=desc&limit=1")) {
+        return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, closed_at: afterExpiry.toISOString() }] } }), { status: 200 });
+      }
+      throw Error(`Unexpected URL ${url}`);
+    }) as typeof fetch,
+  });
+  assert.equal(result.status, "expired");
+  assert.equal(hashLookups, 2);
+  assert.equal(posts, 0);
+});
+
+test("a POST that ignores abort still ends at a bounded uncertain state", async () => {
+  const { attempt, store } = await signedFixture();
+  let posts = 0;
+  const result = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => now,
+    submissionTimeoutMs: 10, withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts += 1;
+        return new Promise<Response>(() => undefined);
+      }
+      assert.equal(String(input), `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`);
+      return new Response(null, { status: 404 });
+    }) as typeof fetch,
+  });
+  assert.equal(result.status, "pending");
+  assert.equal(posts, 1);
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
+});

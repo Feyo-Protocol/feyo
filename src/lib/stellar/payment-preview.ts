@@ -85,6 +85,7 @@ export interface DecodedUnsignedTestnetPayment {
 
 export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPayment {
   intentId: string;
+  idempotencyKey: string;
   /** Base64 unsigned TransactionEnvelope XDR. Not signed. Not submitted. */
   unsignedXdr: string;
   /** Source account sequence reported by Horizon when the preview was built. */
@@ -445,6 +446,7 @@ export async function buildUnsignedTestnetPaymentPreview(
         preview: Object.freeze({
           ...facts,
           intentId: intent.intentId,
+          idempotencyKey: intent.idempotencyKey,
           unsignedXdr,
           sourceAccountSequence: account.sequence,
           sourceNativeBalance: account.nativeBalance,

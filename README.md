@@ -4,7 +4,7 @@ Feyo is an independent, open-source fintech startup building non-custodial, Stel
 
 Integrating payments requires more than moving funds: applications need clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo aims to make those boundaries explicit and inspectable, starting with a Testnet workspace for reviewing balances and preparing payment intents.
 
-**Current scope:** an early-stage Stellar Testnet application with read-only account checks and verification, local payment preparation, and optional user-approved wallet signing. Transaction submission, Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
+**Current scope:** an early-stage Stellar Testnet application with account checks, local payment preparation, user-approved wallet signing and a separate, exact-envelope submission action with independent ledger verification. Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
 
 ## What works today
 
@@ -13,10 +13,11 @@ Integrating payments requires more than moving funds: applications need clear au
 - Validate payment drafts with exact decimal amounts, recipient addresses, and asset details; create and clear local drafts without signing or submission.
 - Independently verify a known Testnet transaction hash against the expected source, destination, exact amount, asset and issuer in the read-only workspace.
 - Inspect a destination account and exact issued-asset trustline through a non-blocking, read-only Testnet preflight; authorization and limit data are observations, not payment guarantees.
-- Review a native-XLM unsigned payment and explicitly request a Freighter signature after fresh Testnet account, network and sequence checks. A signature is not submitted or verified settlement.
+- Review a native-XLM unsigned payment, explicitly sign it in Freighter, save the exact signed attempt locally, then deliberately submit that same Testnet envelope. A signature or Horizon HTTP response is not verified settlement.
+- Resume a saved attempt after reload, check its original transaction hash, and retry only the identical signed envelope when still valid. Verified status requires independently retrieved matching transaction and operation evidence.
 - Browse responsive MDX documentation with navigation and search.
 
-Wallet session state and drafts stay in memory and clear on page reload. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
+Wallet session state and drafts stay in memory and clear on page reload. A signed payment attempt is stored in this browser until its ledger result is resolved and you clear it. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
 
 ## Feature status
 
@@ -26,11 +27,12 @@ Wallet session state and drafts stay in memory and clear on page reload. Disconn
 | Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); no funds sent |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
-| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed Testnet envelope; signed XDR is discarded by the workspace, with no submission |
+| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed native-XLM Testnet envelope |
+| Controlled Testnet submission | In review | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; no real-wallet transfer yet observed for this branch |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Preparation and independent verification are deployed; explicit wallet signing exists; controlled submission remains unimplemented |
+| Stellar transaction lifecycle | In progress | Preparation and read-only verification are deployed; submission is under review in Issue #49 and requires real-wallet Testnet evidence |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
@@ -54,6 +56,8 @@ Open the [Testnet workspace](http://localhost:3000/app) or [documentation](http:
 3. Fund the account with test XLM using [Stellar Friendbot](https://github.com/stellar/friendbot#api-usage): open `https://friendbot.stellar.org/?addr=YOUR_PUBLIC_ADDRESS`, replacing `YOUR_PUBLIC_ADDRESS` with your wallet's `G...` public address. Test assets have no monetary value; never enter a secret key or recovery phrase into Feyo or Friendbot.
 4. Open the local workspace, select **Connect Freighter**, and approve address access in the extension. The current UI and `@stellar/freighter-api` integration retain the Freighter name.
 5. Confirm that public balances load, then enter a recipient public address and amount to create a local draft. An unfunded account shows **Account not funded**; fund it and refresh balances. A draft does not authorize or send a payment.
+6. Build an XLM preview, inspect its full destination, amount, fee and expiry, confirm review, and approve the exact envelope in Freighter. The app saves the signed attempt in this browser before it offers submission.
+7. Choose **Submit signed payment** separately. If the result is uncertain, use **Check exact hash**; an explicit retry sends only the same saved signed envelope while it remains valid. Clear the local attempt only after independent verification, a confirmed ledger failure or evidence that the envelope expired without appearing in the ledger. Use a dedicated test account and a small Testnet amount.
 
 ## Testing and builds
 
@@ -74,6 +78,8 @@ git diff --check
 ```
 
 The default suite is deterministic and makes no live Horizon calls. An opt-in observation check can verify a genuine public Testnet payment by setting `FEYO_LIVE_TESTNET_VERIFY=1` plus `FEYO_TESTNET_TRANSACTION_HASH`, `FEYO_TESTNET_SOURCE`, `FEYO_TESTNET_DESTINATION`, and `FEYO_TESTNET_AMOUNT`, then running `npm run test:live:testnet`. For an issued asset, also set `FEYO_TESTNET_ASSET_TYPE=issued`, `FEYO_TESTNET_ASSET_CODE`, and `FEYO_TESTNET_ASSET_ISSUER`. These values are public ledger data; never provide a secret key or recovery phrase.
+
+The [real-wallet Testnet smoke checklist](docs/TESTNET_SUBMISSION_SMOKE.md) records what must be observed before claiming Issue #49's payment flow works with a real extension and ledger.
 
 Tests use Node's built-in runner, including server-rendered React components, plus a locked Playwright browser runner. They cover wallet behavior, balance handling, independent payment verification, payment intent validation, payment status rendering, SEO/robots/sitemap policies, presentation components, documentation, keyboard navigation, verification-form accessibility, mobile navigation, cancellation, and overflow. No live wallet, network, credentials, or funds are needed for CI; Horizon and wallet behavior use deterministic injected fixtures. Run the browser install once after `npm ci`, then run browser tests after the production build. To serve the production build locally, run `npm start` after `npm run build`.
 
@@ -102,7 +108,7 @@ scripts/               Documentation link and search-index checks
 .github/               CI workflows and contribution templates
 ```
 
-Future authorization, signing, submission, and settlement verification are separate design boundaries, described in the [architecture documentation](src/app/docs/architecture/page.mdx).
+Authorization, signing, submission, and settlement verification are separate design boundaries, described in the [architecture documentation](src/app/docs/architecture/page.mdx).
 
 **Long-term project planning:** [Living engineering roadmap](docs/PRODUCT_ROADMAP.md) · [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) · [Maintainer playbook](docs/MAINTAINER_PLAYBOOK.md) · [Current project handoff](docs/PROJECT_HANDOFF.md).
 
@@ -128,7 +134,7 @@ Fork the repository, create a focused branch, and make a small, reviewable chang
 
 ## Security and non-custodial design
 
-Feyo's wallet adapter requests public account access and, only after explicit review and a separate user action, a Testnet signature through Freighter. The application never requests or stores private keys or recovery phrases. The workspace discards the returned signed envelope and never submits it. Public account addresses and user-supplied transaction hashes may be sent to Testnet Horizon for account checks and read-only evidence.
+Feyo's wallet adapter requests public account access and, only after explicit review and a separate user action, a Testnet signature through Freighter. The application never requests or stores private keys or recovery phrases. It saves the signed envelope and original transaction hash in this browser before a separate submission action. Signed XDR is a bearer authorization until expiry: use a private browser profile, keep the device secure, and clear resolved attempts. Public account addresses and hashes are sent to Testnet Horizon for account checks, submission and independent evidence.
 
 The design keeps authorization, wallet signing, execution, and verification separate. Asset identity includes the issuer, amounts use exact decimal handling, and a local draft, signature, or reported submission must never be treated as settlement evidence. Verified UI state requires opaque evidence produced by the Testnet verifier; copying or deserializing verification-shaped flags does not preserve that trust. Future payment integrations require explicit permissions, review, and tests.
 

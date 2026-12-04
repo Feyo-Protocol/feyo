@@ -3,6 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
 import {
+  paymentAttemptStorageKey,
+  persistSignedTestnetPaymentAttempt,
+  readTestnetPaymentAttempt,
+  reconcileTestnetPaymentAttempt,
+  submitPersistedTestnetPaymentAttempt,
+  type AttemptLookup,
+  type AttemptOutcome,
+} from "@/lib/stellar/payment-attempt";
+import {
   buildUnsignedTestnetPaymentPreview,
   confirmUnsignedPaymentReview,
   isUnsignedPaymentPreviewExpired,
@@ -41,6 +50,10 @@ function formatUnix(seconds: string): string {
   return new Date(Number(seconds) * 1000).toISOString().replace(".000Z", "Z");
 }
 
+function browserStorage(): Storage | null {
+  try { return window.localStorage; } catch { return null; }
+}
+
 /**
  * Builds and displays an unsigned native-XLM Testnet payment for review.
  * Parents remount this component (via `key`) whenever the draft, wallet
@@ -50,15 +63,38 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
   const [state, setState] = useState<ViewState>({ status: "idle" });
   const [acknowledged, setAcknowledged] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState<AttemptLookup>({ status: "empty" });
+  const [attemptOutcome, setAttemptOutcome] = useState<AttemptOutcome | null>(null);
+  const [attemptBusy, setAttemptBusy] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const signingControllerRef = useRef<AbortController | null>(null);
+  const attemptControllerRef = useRef<AbortController | null>(null);
   const copyRequestRef = useRef(0);
 
   useEffect(() => () => {
     controllerRef.current?.abort();
     signingControllerRef.current?.abort();
+    attemptControllerRef.current?.abort();
     copyRequestRef.current += 1;
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      if (!active) return;
+      if (!source) { setAttempt({ status: "empty" }); return; }
+      const storage = browserStorage();
+      setAttempt(storage
+        ? readTestnetPaymentAttempt(storage, source)
+        : { status: "invalid", message: "Browser storage is unavailable. No payment can be submitted." });
+    };
+    queueMicrotask(refresh);
+    const onStorage = (event: StorageEvent) => {
+      if (source && event.key === paymentAttemptStorageKey(source)) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => { active = false; window.removeEventListener("storage", onStorage); };
+  }, [source]);
 
   const preview = state.status === "ready" || state.status === "reviewed" ? state.preview : undefined;
   useEffect(() => () => { copyRequestRef.current += 1; }, [preview]);
@@ -104,7 +140,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
   }
 
   async function sign() {
-    if (state.status !== "reviewed") return;
+    if (state.status !== "reviewed" || attempt.status !== "empty") return;
     signingControllerRef.current?.abort();
     const controller = new AbortController();
     signingControllerRef.current = controller;
@@ -112,10 +148,58 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     setState({ status: "signing", preview, review });
     const result = await walletAdapter.signReviewedPayment(review, { approved: true, signal: controller.signal });
     if (controller.signal.aborted) return;
-    // The signed envelope is intentionally discarded here. This milestone has no submission path.
-    setState(result.ok
-      ? { status: "signed", preview }
-      : { status: "reviewed", preview, review, signError: result.message });
+    if (!result.ok) {
+      setState({ status: "reviewed", preview, review, signError: result.message });
+      return;
+    }
+    const storage = browserStorage();
+    const saved = storage
+      ? await persistSignedTestnetPaymentAttempt(review, result.signedXdr, { storage })
+      : { ok: false as const, message: "Browser storage is unavailable. Nothing was submitted." };
+    if (controller.signal.aborted) return;
+    if (!saved.ok) {
+      setState({ status: "reviewed", preview, review, signError: `${saved.message} The signed envelope was discarded.` });
+      return;
+    }
+    setAttempt({ status: "stored", attempt: saved.attempt });
+    setAttemptOutcome(null);
+    setState({ status: "signed", preview });
+  }
+
+  async function checkAttempt(submit: boolean) {
+    if (attempt.status !== "stored" || attemptBusy) return;
+    const storage = browserStorage();
+    if (!storage) {
+      setAttemptOutcome({ status: "blocked", message: "Browser storage became unavailable. Nothing was submitted." });
+      return;
+    }
+    const current = attempt.attempt;
+    attemptControllerRef.current?.abort();
+    const controller = new AbortController();
+    attemptControllerRef.current = controller;
+    setAttemptBusy(true);
+    const result = submit
+      ? await submitPersistedTestnetPaymentAttempt(current, {
+          storage,
+          confirmWallet: () => walletAdapter.confirmActiveTestnetAccount(current.source),
+          signal: controller.signal,
+        })
+      : await reconcileTestnetPaymentAttempt(current, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    setAttemptOutcome(result);
+    setAttempt(readTestnetPaymentAttempt(storage, current.source));
+    setAttemptBusy(false);
+  }
+
+  function clearResolvedAttempt() {
+    if (attempt.status !== "stored" || (attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "expired")) return;
+    const storage = browserStorage();
+    if (!storage) return;
+    const current = readTestnetPaymentAttempt(storage, attempt.attempt.source);
+    if (current.status !== "stored" || current.attempt.attemptId !== attempt.attempt.attemptId) return;
+    try { storage.removeItem(paymentAttemptStorageKey(attempt.attempt.source)); } catch { return; }
+    setAttempt({ status: "empty" });
+    setState({ status: "idle" });
   }
 
   async function copyUnsignedXdr(xdr: string) {
@@ -140,7 +224,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
           <p className="recipient-readiness__eyebrow">UNSIGNED PREVIEW · TESTNET · XLM ONLY</p>
           <h3 id="unsigned-preview-title">Review the transaction</h3>
         </div>
-        <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">{state.status === "signed" ? "Signed · Not submitted" : "Not signed · Not submitted"}</span>
+        <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">{attemptOutcome?.status === "verified" ? "Verified · Testnet" : attemptOutcome?.status === "failed" ? "Failed · Testnet" : attemptOutcome?.status === "expired" ? "Expired · Not settled" : attemptOutcome?.status === "mismatched" ? "Ledger mismatch" : attempt.status === "stored" ? attempt.attempt.broadcastRequested ? "Broadcast requested · Unverified" : "Signed · Not submitted" : state.status === "signed" ? "Signed · Not submitted" : "Not signed · Not submitted"}</span>
       </div>
 
       {unavailableReason ? (
@@ -170,7 +254,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
               ? "Reviewed · Not signed · Not submitted"
               : `Unsigned payment of ${state.preview.amount} XLM`}
           </strong>
-          <p>These fields were decoded from the unsigned transaction data, not copied from the form. No funds have moved.</p>
+          <p>These fields were decoded from the unsigned transaction data, not copied from the form. Ledger status is shown separately below.</p>
           <dl className="recipient-readiness__details">
             <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
             <div><dt>Amount</dt><dd>{state.preview.amount} XLM <small>({state.preview.amountStroops} stroops)</small></dd></div>
@@ -205,18 +289,40 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
               </button>
             </div>
           ) : state.status === "signed" ? (
-            <p className="recipient-readiness__caveat" role="status">Freighter signed this Testnet envelope after your approval. Feyo did not submit it; no payment has been verified. The signed envelope is not retained here.</p>
+            <p className="recipient-readiness__caveat" role="status">Freighter signed this Testnet envelope after your approval. The signed attempt was saved locally for deliberate submission and exact-hash recovery.</p>
           ) : (
             <div className="unsigned-preview__review">
               <p className="recipient-readiness__caveat">Review recorded at {state.review.reviewedAt}. Freighter will ask you to approve this exact Testnet payment. Signing does not submit it or move funds.</p>
               {state.status === "reviewed" && state.signError && <p className="field-error" role="alert">{state.signError}</p>}
-              <button className="recipient-readiness__retry" type="button" disabled={state.status === "signing"} onClick={() => void sign()}>
+              <button className="recipient-readiness__retry" type="button" disabled={state.status === "signing" || attempt.status !== "empty"} onClick={() => void sign()}>
                 {state.status === "signing" ? "Waiting for Freighter…" : "Sign in Freighter"}
               </button>
             </div>
           )}
         </div>
       )}
+
+      {attempt.status === "invalid" ? (
+        <div className="recipient-readiness__result" data-tone="error" role="alert"><strong>Stored attempt needs investigation</strong><p>{attempt.message}</p></div>
+      ) : attempt.status === "stored" ? (
+        <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
+          <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
+          <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} XLM to <code>{attempt.attempt.destination}</code>.</p>
+          <p>Network fee: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
+          <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
+          <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
+          <div className="unsigned-preview__review">
+            <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(false)}>{attemptBusy ? "Checking…" : "Check exact hash"}</button>
+            {attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
+              <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(true)}>{attempt.attempt.broadcastRequested ? "Retry same signed envelope" : "Submit signed payment"}</button>
+            )}
+            {(attemptOutcome?.status === "verified" || attemptOutcome?.status === "failed" || attemptOutcome?.status === "expired") && (
+              <button className="recipient-readiness__retry" type="button" onClick={clearResolvedAttempt}>Clear resolved local attempt</button>
+            )}
+          </div>
+          <p className="recipient-readiness__caveat">The signed XDR is kept in this browser until you clear a resolved attempt. Never use a shared browser for this step.</p>
+        </div>
+      ) : null}
 
       {!unavailableReason && state.status !== "building" && (
         <button className="create-draft-button" type="button" onClick={() => void build()}>
@@ -225,7 +331,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
       )}
 
       <p className="recipient-readiness__footnote">
-        Feyo requests a signature only after you confirm review and choose Sign in Freighter. It never requests a private key or submits transactions. Account and fee data are read from public Testnet Horizon.
+        Feyo requests a signature only after you confirm review and choose Sign in Freighter. Submission requires a separate click. It never requests a private key. Account, fee and settlement evidence come from public Testnet Horizon.
       </p>
     </section>
   );
