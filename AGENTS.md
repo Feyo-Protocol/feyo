@@ -41,7 +41,7 @@ Update the living roadmap after significant changes, and ensure the public MDX r
 - An intent/draft is **not** a transaction. A signed envelope is **not** a submission. A submission response is **not** a settled payment. A successful unrelated transaction is **not** proof of the specified payment.
 - Never mark a payment `verified` based solely on client-supplied flags, copied/serialized evidence, a wallet signature or a status widget. Require independently retrieved network evidence matching the transaction hash, source, destination, asset type/code/issuer and exact amount; distinguish Horizon 404/pending from confirmed failure. Treat uncertain provider responses as uncertain.
 - Use exact decimal strings/integer stroops (up to seven decimal places), not floating-point money comparisons. Preserve issuer identity and use guarded account/transaction async operations to avoid stale data.
-- For any future submission feature, design persisted attempt identity and idempotency **before** broadcasting; on ambiguous outcomes query the original transaction/hash and never blindly rebuild/send with a fresh sequence.
+- For every submission feature, persist attempt identity and idempotency **before** broadcasting; on ambiguous outcomes query the original transaction/hash and never blindly rebuild/send with a fresh sequence. Issue #49 implements a browser-local Testnet path that still needs review and live evidence.
 - No live Mainnet transactions, actual bank payouts, custody, or autonomous agent payment actions in this milestone. Test with deterministic fixtures and test funds only after explicit approval of the integration flow.
 - Treat public wallet addresses, hashes and ledger activity as linkable privacy data. Do not put sensitive user information into logs, screenshots or receipts.
 
@@ -49,7 +49,7 @@ Update the living roadmap after significant changes, and ensure the public MDX r
 
 - Current main includes wallet connectivity, Testnet balance reads, local payment drafts, MDX docs, testing/accessibility checks, and the merged read-only verification library from PR #30. The user-facing Issue #28 verification workflow is tracked separately in `docs/PROJECT_HANDOFF.md`; verify its branch/PR/merge/deployment state before making claims.
 - Maintain strict separation of `src/lib/payments/` domain validation, `src/lib/stellar/` network reads/verification, `src/wallet/` provider integration, and `src/components/payment/` display status.
-- Planned work is tracked in GitHub issues #22–#29. Respect dependencies between destination readiness, unsigned preview, signing, controlled submission, independent verification and receipts; a merged verifier does not imply payment execution.
+- Planned work is tracked in GitHub issues, including #22–#29 and controlled Testnet submission #49. Respect dependencies between destination readiness, unsigned preview, signing, controlled submission, independent verification and receipts; a merged verifier does not imply payment execution.
 - Do not change API contracts, network scope, wallet permissions, deployment settings or product claims without tests and clear documentation.
 - Preserve the protected `main`; develop on named branches and use pull requests. Do not force-push others' branches or overwrite contributor work. Ask for permission before merging or deploying unless already expressly authorized.
 

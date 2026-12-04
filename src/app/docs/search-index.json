@@ -69,7 +69,7 @@
     "href": "/docs/architecture#sequences-fees-time-bounds-and-retries",
     "title": "Architecture",
     "section": "Sequences, fees, time bounds, and retries",
-    "summary": "A future builder must fetch a fresh source account sequence and treat it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so ab"
+    "summary": "The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned"
   },
   {
     "href": "/docs/contributing",

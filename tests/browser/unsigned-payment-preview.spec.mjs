@@ -171,9 +171,64 @@ test('signs only after a separate click, validates the returned envelope and nev
   await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
   await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
   await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Signed · Not submitted');
-  await expect(preview).toContainText('Feyo did not submit it; no payment has been verified');
+  await expect(preview).toContainText('saved locally for deliberate submission and exact-hash recovery');
   expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([{ accountToSign: address, networkPassphrase: testnetPassphrase }]);
   expect(submissions).toEqual([]);
+});
+
+test('submits only after a separate click and verifies the exact payment from ledger evidence', async ({ page }) => {
+  const signer = Keypair.random();
+  const address = signer.publicKey();
+  await page.exposeFunction('__feyoSignXdr', (xdr) => {
+    const tx = TransactionBuilder.fromXDR(xdr, testnetPassphrase);
+    tx.sign(signer);
+    return tx.toXDR();
+  });
+  await installMockFreighter(page, address);
+  await mockHorizon(page);
+  let landed = false;
+  let hash = '';
+  const submitted = [];
+  await page.route('https://horizon-testnet.stellar.org/transactions**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'POST') {
+      const xdr = new URLSearchParams(request.postData() ?? '').get('tx');
+      submitted.push(xdr);
+      const tx = TransactionBuilder.fromXDR(xdr, testnetPassphrase);
+      hash = Buffer.from(tx.hash()).toString('hex');
+      landed = true;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ hash }) });
+      return;
+    }
+    if (!landed) {
+      await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+      return;
+    }
+    if (url.pathname.endsWith('/operations')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ _embedded: { records: [{ id: '987', transaction_hash: hash, transaction_successful: true, type: 'payment', source_account: address, from: address, to: recipientAddress, amount: '1.8700001', asset_type: 'native' }] } }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ hash, ledger: 123456, successful: true, created_at: new Date().toISOString(), source_account: address, operation_count: 1 }) });
+  });
+  await createDraft(page, address);
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await preview.getByRole('button', { name: 'Confirm review' }).click();
+  await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
+  await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
+  await expect(preview.getByRole('button', { name: 'Submit signed payment' })).toBeVisible();
+  expect(submitted).toEqual([]);
+  await preview.getByRole('button', { name: 'Submit signed payment' }).click();
+  await expect(preview).toContainText('Payment verified on Testnet');
+  expect(submitted).toHaveLength(1);
+  await page.reload();
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.locator('.unsigned-preview')).toContainText(hash);
+  await page.locator('.unsigned-preview').getByRole('button', { name: 'Check exact hash' }).click();
+  await expect(page.locator('.unsigned-preview')).toContainText('Payment verified on Testnet');
+  expect(submitted).toHaveLength(1);
 });
 
 test('a declined Freighter signing prompt stays reviewed and never claims submission', async ({ page }) => {

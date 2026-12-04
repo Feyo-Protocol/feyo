@@ -148,8 +148,8 @@ export default function Workspace() {
       </header>
 
       <section className="workspace-heading" id="overview">
-        <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> No broadcasting</p><h1>Payments, prepared with care.</h1>
-          <p>Read public balances, check a recipient, review an XLM payment, optionally sign it in Freighter, and independently verify a known transaction. Feyo does not submit transactions.</p></div>
+        <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> Explicit submission</p><h1>Payments, prepared with care.</h1>
+          <p>Read public balances, check a recipient, review an XLM payment, sign it in Freighter, then deliberately submit the saved envelope and verify its exact hash on Testnet.</p></div>
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
@@ -190,9 +190,9 @@ export default function Workspace() {
             onClearAll={clearAllDrafts}
             feedback={draftFeedback}
           />
-          {draftIntent && (
+          {(draftIntent || activeAddress) && (
             <UnsignedPaymentPreview
-              key={`${verificationContextKey}|${draftIntent.intentId}`}
+              key={`${verificationContextKey}|${draftIntent?.intentId ?? "no-draft"}`}
               walletAdapter={walletAdapter}
               source={activeAddress}
               intent={draftIntent}
@@ -200,10 +200,10 @@ export default function Workspace() {
           )}
         </section>
 
-        <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>A draft stays local until an execution flow exists.</p></div><PaymentStatus payment={draft} /></section>
+        <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
         <PaymentVerification key={verificationContextKey} />
       </div>
-      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing · No broadcasting</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
+      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>
   );
 }

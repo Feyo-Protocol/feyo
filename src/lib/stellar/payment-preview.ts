@@ -44,6 +44,7 @@ export type UnsignedPaymentPreviewErrorCode =
   | "invalid_source"
   | "invalid_destination"
   | "same_source_and_destination"
+  | "memo_required"
   | "unfunded_source"
   | "unfunded_destination"
   | "insufficient_source_balance"
@@ -85,6 +86,7 @@ export interface DecodedUnsignedTestnetPayment {
 
 export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPayment {
   intentId: string;
+  idempotencyKey: string;
   /** Base64 unsigned TransactionEnvelope XDR. Not signed. Not submitted. */
   unsignedXdr: string;
   /** Source account sequence reported by Horizon when the preview was built. */
@@ -201,6 +203,16 @@ function parseDestinationAccount(body: unknown, destination: string): void {
     throw new PreviewAbort(
       failure("malformed_response", "Horizon destination account response did not match the requested destination.")
     );
+  }
+  if (body.data !== undefined && !isRecord(body.data)) {
+    throw new PreviewAbort(failure("malformed_response", "Horizon destination account data was malformed."));
+  }
+  const memoRequired = isRecord(body.data) ? body.data["config.memo_required"] : undefined;
+  if (memoRequired !== undefined && typeof memoRequired !== "string") {
+    throw new PreviewAbort(failure("malformed_response", "Horizon destination memo requirement was malformed."));
+  }
+  if (memoRequired === "MQ==") {
+    throw new PreviewAbort(failure("memo_required", "The destination requires a memo under SEP-29. Feyo does not support memos in this payment milestone, so no preview was built."));
   }
 }
 
@@ -445,6 +457,7 @@ export async function buildUnsignedTestnetPaymentPreview(
         preview: Object.freeze({
           ...facts,
           intentId: intent.intentId,
+          idempotencyKey: intent.idempotencyKey,
           unsignedXdr,
           sourceAccountSequence: account.sequence,
           sourceNativeBalance: account.nativeBalance,

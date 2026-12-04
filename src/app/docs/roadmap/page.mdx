@@ -15,7 +15,7 @@ Our priority is straightforward: **correct payments, explicit authorization, ind
 - Deployed read-only Testnet transaction verification against an expected source, destination, exact amount and asset identity.
 - Automated unit, documentation, CI and browser accessibility checks.
 
-The current workspace can request an explicit Testnet wallet signature after review. It does **not** broadcast or settle a payment. It has no Mainnet payments, public payment API, MCP payment execution, or bank payouts.
+The deployed workspace can request an explicit Testnet wallet signature after review. Controlled submission is being implemented in [Issue #49](https://github.com/Feyo-Protocol/feyo/issues/49) and still needs review, a real wallet check and a funded Testnet transfer before we claim an end-to-end flow. There are no Mainnet payments, public payment API, MCP payment execution, or bank payouts.
 
 ## Deployed — user-facing read-only verification
 
@@ -31,7 +31,7 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 
 1. **Delivered — Issue #26 (PR #35):** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issued assets follow later.
 2. **Implemented — Issue #27:** ask the connected wallet for explicit user authorization and a signature after rechecking the account, Testnet passphrase and source sequence. Signing alone is not submission.
-3. Build a separate controlled submission flow with durable attempts and safe recovery from ambiguous outcomes.
+3. **In review — Issue #49:** save the exact signed envelope, intent identity and hash in the browser before a separate submission action. Check the original hash before any retry, and retry only the same signed envelope while valid.
 4. Independently verify the exact transaction and payment operation from network evidence.
 5. Generate privacy-aware receipts only for payments that have actually been verified.
 
