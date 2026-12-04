@@ -65,6 +65,12 @@ function horizon(attempt: StoredTestnetPaymentAttempt, behavior: "missing" | "ve
       if (behavior === "missing") return new Response(null, { status: 404 });
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 123, successful: behavior === "verified", created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
+      return new Response(JSON.stringify({ account_id: source, sequence: "10" }), { status: 200 });
+    }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
+      return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
+    }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) {
       return new Response(JSON.stringify({ _embedded: { records: [{ id: "456", transaction_hash: attempt.transactionHash, transaction_successful: true, type: "payment", source_account: source, from: source, to: destination, amount: "1.0000001", asset_type: "native" }] } }), { status: 200 });
     }
@@ -158,6 +164,42 @@ test("wallet change after the hash lookup prevents broadcast", async () => {
   assert.equal(posts.length, 0);
 });
 
+test("a changed source sequence prevents broadcast after the hash is absent", async () => {
+  const { attempt, store } = await signedFixture();
+  const posts: string[] = [];
+  const ordinary = horizon(attempt, "missing", posts);
+  const outcome = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => now,
+    withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
+        return new Response(JSON.stringify({ account_id: source, sequence: "11" }), { status: 200 });
+      }
+      return ordinary(input, init);
+    }) as typeof fetch,
+  });
+  assert.equal(outcome.status, "blocked");
+  assert.equal(posts.length, 0);
+});
+
+test("a destination that enables SEP-29 memo-required after signing prevents broadcast", async () => {
+  const { attempt, store } = await signedFixture();
+  const posts: string[] = [];
+  const ordinary = horizon(attempt, "missing", posts);
+  const outcome = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => now,
+    withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
+        return new Response(JSON.stringify({ account_id: destination, data: { "config.memo_required": "MQ==" } }), { status: 200 });
+      }
+      return ordinary(input, init);
+    }) as typeof fetch,
+  });
+  assert.equal(outcome.status, "blocked");
+  assert.equal(posts.length, 0);
+});
+
 test("an expired envelope can be cleared only after a newer closed ledger and a second 404", async () => {
   const { attempt, store } = await signedFixture();
   const afterExpiry = new Date(now.getTime() + 306_000);
@@ -194,6 +236,12 @@ test("a POST that ignores abort still ends at a bounded uncertain state", async 
       if (init?.method === "POST") {
         posts += 1;
         return new Promise<Response>(() => undefined);
+      }
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
+        return new Response(JSON.stringify({ account_id: source, sequence: "10" }), { status: 200 });
+      }
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
+        return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
       }
       assert.equal(String(input), `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`);
       return new Response(null, { status: 404 });

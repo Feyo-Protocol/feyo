@@ -1,6 +1,7 @@
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
+import { readTestnetSourceSequence } from "./source-sequence";
 import {
   isReviewedUnsignedTestnetPayment,
   MAX_PREVIEW_FEE_STROOPS,
@@ -59,6 +60,10 @@ export function paymentAttemptStorageKey(source: string): string {
 
 function hashHex(hash: Uint8Array): string {
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
@@ -258,6 +263,38 @@ async function latestTestnetLedgerAfter(
   }
 }
 
+async function destinationAllowsNoMemo(
+  destination: string,
+  fetchImpl: typeof fetch,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const work = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(destination)}`, {
+      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return false;
+      const body: unknown = await response.json();
+      if (!isRecord(body) || body.account_id !== destination) return false;
+      if (body.data !== undefined && !isRecord(body.data)) return false;
+      const memoRequired = isRecord(body.data) ? body.data["config.memo_required"] : undefined;
+      return memoRequired === undefined || (typeof memoRequired === "string" && memoRequired !== "MQ==");
+    }).catch(() => false);
+    const deadline = new Promise<false>((resolve) => {
+      timer = setTimeout(() => { abort(); resolve(false); }, 5_000);
+    });
+    return await Promise.race([work, deadline]);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
 /** Exact-hash ledger lookup; a 404 or provider error remains uncertain. */
 export async function reconcileTestnetPaymentAttempt(
   attempt: StoredTestnetPaymentAttempt,
@@ -315,6 +352,13 @@ async function submitUnderLock(
   const existing = await reconcileTestnetPaymentAttempt(attempt, options);
   if (existing.status !== "pending") return existing;
   if (existing.lookup !== "not_found") return existing;
+  const sequence = await readTestnetSourceSequence(attempt.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+  if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) {
+    return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
+  }
+  if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal))) {
+    return { status: "blocked", message: "The destination may require a memo or could not be checked. Feyo cannot send a memo in this milestone, so nothing was submitted." };
+  }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed before broadcast." };
   const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);
   if (reloaded.status !== "stored" || reloaded.attempt.attemptId !== attempt.attemptId ||

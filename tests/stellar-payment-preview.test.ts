@@ -122,6 +122,13 @@ test("payment preview: exact decimals round-trip in stroops without floating poi
   }
 });
 
+test("payment preview: rejects a destination that requires a memo", async () => {
+  const result = await buildUnsignedTestnetPaymentPreview(SOURCE, intent(), options(horizon({
+    destination: () => json({ account_id: DESTINATION, data: { "config.memo_required": "MQ==" } }),
+  })));
+  assert.equal(!result.ok && result.error.code, "memo_required");
+});
+
 test("payment preview: rejects issued assets and Mainnet without contacting Horizon", async () => {
   const requested: string[] = [];
   const issued = await buildUnsignedTestnetPaymentPreview(

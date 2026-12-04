@@ -13,7 +13,7 @@ Integrating payments requires more than moving funds: applications need clear au
 - Validate payment drafts with exact decimal amounts, recipient addresses, and asset details; create and clear local drafts without signing or submission.
 - Independently verify a known Testnet transaction hash against the expected source, destination, exact amount, asset and issuer in the read-only workspace.
 - Inspect a destination account and exact issued-asset trustline through a non-blocking, read-only Testnet preflight; authorization and limit data are observations, not payment guarantees.
-- Review a native-XLM unsigned payment, explicitly sign it in Freighter, save the exact signed attempt locally, then deliberately submit that same Testnet envelope. A signature or Horizon HTTP response is not verified settlement.
+- Review a native-XLM unsigned payment, explicitly sign it in Freighter, save the exact signed attempt locally, then deliberately submit that same Testnet envelope. Destinations advertising a required memo are refused because this milestone has no memo support. A signature or Horizon HTTP response is not verified settlement.
 - Resume a saved attempt after reload, check its original transaction hash, and retry only the identical signed envelope when still valid. Verified status requires independently retrieved matching transaction and operation evidence.
 - Browse responsive MDX documentation with navigation and search.
 
