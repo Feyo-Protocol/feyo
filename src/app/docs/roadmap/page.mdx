@@ -15,11 +15,11 @@ Our priority is straightforward: **correct payments, explicit authorization, ind
 - Deployed read-only Testnet transaction verification against an expected source, destination, exact amount and asset identity.
 - Automated unit, documentation, CI and browser accessibility checks.
 
-The deployed workspace can request an explicit Testnet wallet signature after review. Controlled submission is being implemented in [Issue #49](https://github.com/Feyo-Protocol/feyo/issues/49) and still needs review, a real wallet check and a funded Testnet transfer before we claim an end-to-end flow. There are no Mainnet payments, public payment API, MCP payment execution, or bank payouts.
+The deployed workspace can request an explicit Testnet wallet signature after review and separately submit the saved native-XLM envelope. [Issue #49](https://github.com/Feyo-Protocol/feyo/issues/49) merged in PR #50; a real wallet check and funded Testnet transfer remain necessary before we claim a demonstrated end-to-end flow. There are no Mainnet payments, public payment API, MCP payment execution, or bank payouts.
 
 ## Deployed — user-facing read-only verification
 
-PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessible outcome states. Production checks on November 22, 2026 confirmed the exact-match, amount-mismatch and invalid-hash paths using an unrelated public Testnet transaction. Feyo did not create, fund, sign or submit that transaction, and the workspace still cannot execute payments.
+PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessible outcome states. Production checks on November 22, 2026 confirmed the exact-match, amount-mismatch and invalid-hash paths using an unrelated public Testnet transaction. Feyo did not create, fund, sign or submit that transaction. PR #50 later deployed a separate Testnet submission path; a real-wallet transfer through it remains unverified.
 
 ## Next: trustworthy Testnet payment preparation
 
@@ -31,7 +31,7 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 
 1. **Delivered — Issue #26 (PR #35):** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issued assets follow later.
 2. **Implemented — Issue #27:** ask the connected wallet for explicit user authorization and a signature after rechecking the account, Testnet passphrase and source sequence. Signing alone is not submission.
-3. **In review — Issue #49:** save the exact signed envelope, intent identity and hash in the browser before a separate submission action. Check the original hash before any retry, and retry only the same signed envelope while valid.
+3. **Merged and deployed — Issue #49 (PR #50):** save the exact signed envelope, intent identity and hash in the browser before a separate submission action. Check the original hash before any retry, and retry only the same signed envelope while valid. Real-wallet transfer evidence remains outstanding.
 4. Independently verify the exact transaction and payment operation from network evidence.
 5. Generate privacy-aware receipts only for payments that have actually been verified.
 

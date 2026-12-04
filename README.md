@@ -28,11 +28,11 @@ Wallet session state and drafts stay in memory and clear on page reload. A signe
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
 | Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed native-XLM Testnet envelope |
-| Controlled Testnet submission | In review | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; no real-wallet transfer yet observed for this branch |
+| Controlled Testnet submission | Deployed; live transfer unverified | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; no real-wallet transfer yet observed |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Preparation and read-only verification are deployed; submission is under review in Issue #49 and requires real-wallet Testnet evidence |
+| Stellar transaction lifecycle | In progress | Preparation, signing and controlled Testnet submission are deployed; a real-wallet transfer and receipt remain unverified |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
