@@ -19,7 +19,7 @@ The deployed workspace can request an explicit Testnet wallet signature after re
 
 ## Deployed — user-facing read-only verification
 
-PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessible outcome states. Production checks on November 22, 2026 confirmed the exact-match, amount-mismatch and invalid-hash paths using an unrelated public Testnet transaction. Feyo did not create, fund, sign or submit that transaction. PR #50 later deployed a separate Testnet submission path; a real-wallet transfer through it remains unverified.
+PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessible outcome states. Production checks on November 22, 2026 confirmed the exact-match, amount-mismatch and invalid-hash paths using an unrelated public Testnet transaction. Feyo did not create, fund, sign or submit that earlier transaction. PR #50 later deployed a separate Testnet submission path; one user-approved native-XLM transfer through it matched [independent ledger evidence](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908) on December 4, 2026.
 
 ## Next: trustworthy Testnet payment preparation
 
