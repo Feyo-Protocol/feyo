@@ -1,7 +1,7 @@
 # Feyo — living product and ecosystem roadmap
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
-**Last reviewed:** 2026-11-22.<br />
+**Last reviewed:** 2026-12-04.<br />
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
@@ -52,8 +52,8 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 1. Recipient readiness and asset identity ([#25](https://github.com/Feyo-Protocol/feyo/issues/25)) — delivered as a read-only preflight in PR #33.
 2. Bounded unsigned classic XLM transaction preview: account sequence, fee, timeout, full human-readable review and XDR decoding ([#26](https://github.com/Feyo-Protocol/feyo/issues/26)) — **delivered in PR #35** and production-checked on 2026-11-30.
 3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)). Implemented in [PR #45](https://github.com/Feyo-Protocol/feyo/pull/45), merged on 2026-12-02. Real extension signing remains unverified.
-4. [#49](https://github.com/Feyo-Protocol/feyo/issues/49): controlled Testnet submission with a locally persisted attempt identity, idempotency key, signed envelope and transaction hash before broadcast, recovery from ambiguous timeouts and identical-envelope retry. **In review branch; not merged or production verified.** No new sequence while an earlier payment may land.
-5. Integrate the delivered exact-match verifier ([#28](https://github.com/Feyo-Protocol/feyo/issues/28)) with the submitted-payment flow without weakening independently retrieved Horizon evidence. Implemented in the same #49 review branch; real Testnet transfer remains to be demonstrated.
+4. [#49](https://github.com/Feyo-Protocol/feyo/issues/49): controlled Testnet submission with a locally persisted attempt identity, idempotency key, signed envelope and transaction hash before broadcast, recovery from ambiguous timeouts and identical-envelope retry. **Merged in PR #50 and deployed; real-wallet transfer unverified.** No new sequence while an earlier payment may land.
+5. Integrate the delivered exact-match verifier ([#28](https://github.com/Feyo-Protocol/feyo/issues/28)) with the submitted-payment flow without weakening independently retrieved Horizon evidence. Merged in PR #50; real Testnet transfer remains to be demonstrated.
 6. Privacy-aware receipts only after verifiable settlement evidence ([#29](https://github.com/Feyo-Protocol/feyo/issues/29)).
 
 **Exit criteria:** at least one genuine funded Testnet transfer with publicly verifiable hash; wrong-network, wrong-asset, reject-signature, stale-balance, timeout, duplication and mismatch tests; review of the security/threat model. **This is not Mainnet readiness.**

@@ -20,11 +20,11 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 
 **Scope:** PR #30 added the read-only Testnet verifier and status adapter. The later Issue #28 UI milestone consumes that contract but adds no funded transfer, transaction construction, signing or broadcast. Reverify exact branch, merge and deployment status before making product claims.
 
-## ADR-004 — Persist and reconcile attempts before broadcast (2026-11-21; proposed in Issue #49 branch)
+## ADR-004 — Persist and reconcile attempts before broadcast (2026-11-21; implemented in PR #50, live evidence pending)
 
 **Decision:** submission needs durable attempt/intent fingerprint, idempotency scope, signed-envelope identity and tx hash saved before network submission. Issue #49 uses the browser's local storage and a per-account Web Lock to preserve one time-bounded signed attempt before any POST; if either is unavailable, no broadcast occurs. On ambiguous outcomes, check the original hash and retry only the identical signed envelope while valid. Never blindly rebuild a new transaction/sequence before resolution.
 
-**Risk and limits:** duplicate payments and falsely reported outcomes. The signed XDR is a bearer authorization kept in the browser until the user clears a verified, definitively failed or independently expired attempt; local storage is exposed to any script running on the origin and to others using the same browser profile. The branch requires security review, real extension behavior and a funded Testnet transfer before this ADR is accepted or Mainnet is considered. An expired attempt is cleared only after the original hash remains 404 across two lookups and the same Horizon reports a ledger closed after the envelope's maxTime. A 404 alone is not definitive failure.
+**Risk and limits:** duplicate payments and falsely reported outcomes. The signed XDR is a bearer authorization kept in the browser until the user clears a verified, definitively failed or independently expired attempt; local storage is exposed to any script running on the origin and to others using the same browser profile. PR #50 merged and deployed after passing CI, but independent security review, real extension behavior and a funded Testnet transfer remain necessary before the payment flow is demonstrated or Mainnet is considered. An expired attempt is cleared only after the original hash remains 404 across two lookups and the same Horizon reports a ledger closed after the envelope's maxTime. A 404 alone is not definitive failure.
 
 ## ADR-005 — Evidence-driven open-source changes (2026-11-21; standing policy)
 
