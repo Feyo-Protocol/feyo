@@ -62,6 +62,8 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 
 **User outcome:** issued-asset payment flows that work for real Stellar use cases rather than only a test dashboard.
 
+- **In progress — [#58](https://github.com/Feyo-Protocol/feyo/issues/58):** exact issued-asset Testnet preview, trustline checks, wallet approval, saved-attempt submission and verification. Fixture coverage is required first; a real-wallet public-ledger smoke test and independent security review are separate gates. A test-issued token does not establish support for official USDC.
+
 - Well-defined supported issued assets, issuer/trustline identity and limits. Research verified Stellar USDC paths; never hard-code any arbitrary issued asset as USDC.
 - Payment requests/links, clear merchant and payer screens, careful memo handling, audit-friendly reconciliation and exports.
 - Privacy-conscious payment history with reliable error and retry states.

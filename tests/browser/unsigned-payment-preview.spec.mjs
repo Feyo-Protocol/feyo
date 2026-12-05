@@ -4,6 +4,7 @@ import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
 const walletAddress = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const alternateWallet = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
 const recipientAddress = 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ';
+const issuerAddress = 'GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD';
 const testnetPassphrase = 'Test SDF Network ; September 2015';
 
 async function installMockFreighter(page, address = walletAddress) {
@@ -111,6 +112,48 @@ test('builds an unsigned XLM preview, requires explicit review and never signs o
 
   const walletRequests = await page.evaluate(() => window.__feyoWalletRequests);
   expect(walletRequests.filter((type) => /SIGN/i.test(type))).toEqual([]);
+  expect(submissions).toEqual([]);
+});
+
+test('issued-asset review shows the exact issuer and blocks a missing recipient trustline', async ({ page }) => {
+  await installMockFreighter(page);
+  let recipientReady = false;
+  const submissions = [];
+  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET' || path.startsWith('/transactions')) {
+      submissions.push(`${request.method()} ${path}`);
+      await route.abort();
+      return;
+    }
+    if (path === '/fee_stats') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ last_ledger_base_fee: '100', fee_charged: { p70: '100' } }) });
+    const account = path.split('/').pop();
+    const balances = account === walletAddress ? [
+      { asset_type: 'native', balance: '100' },
+      { asset_type: 'credit_alphanum4', asset_code: 'TUSD', asset_issuer: issuerAddress, balance: '5', limit: '100', is_authorized: true },
+    ] : recipientReady ? [
+      { asset_type: 'credit_alphanum4', asset_code: 'TUSD', asset_issuer: issuerAddress, balance: '0', limit: '100', is_authorized: true },
+    ] : [];
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, sequence: '1000', data: {}, balances }) });
+  });
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.locator('#asset option')).toHaveCount(2);
+  await page.locator('#asset').selectOption({ index: 1 });
+  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.locator('#amount').fill('1.25');
+  await page.getByRole('button', { name: /Create local draft/ }).click();
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(preview).toContainText('Both accounts must have exactly one trustline');
+  recipientReady = true;
+  await preview.getByRole('button', { name: /Rebuild with fresh data/ }).click();
+  await expect(preview).toContainText('Unsigned payment of 1.25 TUSD');
+  await expect(preview).toContainText(issuerAddress);
+  await preview.getByLabel('I reviewed the destination, exact asset and issuer, amount, fee and expiry.').check();
+  await preview.getByRole('button', { name: 'Confirm review' }).click();
+  await expect(preview.getByRole('button', { name: 'Sign in Freighter' })).toBeVisible();
   expect(submissions).toEqual([]);
 });
 

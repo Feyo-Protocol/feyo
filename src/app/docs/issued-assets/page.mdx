@@ -1,0 +1,56 @@
+export const metadata = { title: "Issued assets on Testnet" }
+
+# Issued-asset payments on Testnet
+
+Feyo's workspace can prepare a classic payment for an issued asset identified by its **exact code and issuer public address**. The user reviews that identity, approves signing in Freighter, and separately submits the saved envelope. Feyo then checks the exact transaction and payment operation through Testnet Horizon before showing a receipt. A token code such as `USDC` alone does not establish that a token is official USDC.
+
+This is Testnet software. No issued-asset transfer through Feyo has yet been confirmed with a real wallet and public ledger evidence. A successful fixture test is not a live payment. Mainnet, a published SDK, an external developer API, asset issuance and trustline creation are outside this milestone.
+
+## Try the workspace
+
+1. Use a dedicated Freighter wallet on **Stellar Testnet**, funded with test XLM. A second Testnet account will receive the payment.
+2. Choose an issued asset already visible in the source account's Feyo balance list. Its **full issuer address** appears beneath the asset selector. Make sure you know who controls that issuer; do not rely on the asset code alone.
+3. Ensure both source and destination accounts have a fully authorized trustline for that **same code and issuer**. The source needs enough available asset units and XLM for fees; the destination needs enough trustline capacity. Feyo checks these public conditions but cannot add trustlines or guarantee future acceptance.
+4. Enter the destination and a small exact decimal amount, then create a local draft. Build an unsigned preview. Check its source, destination, amount, asset code, **issuer**, maximum XLM fee bid, sequence, expiry and absent memo before confirming review.
+5. Sign in Freighter only if its details match. Signing does not send the payment. Select **Submit signed payment** separately. If the outcome is uncertain, use **Check exact hash** and retain the saved attempt; retry only the same signed envelope while it is valid.
+6. Share the public transaction hash only if you are comfortable with the linked account activity becoming visible. A `Verified · Testnet` result requires matching ledger evidence; the local receipt is not proof of off-chain delivery.
+
+Feyo currently refuses destinations that require a memo and payments where the issuer is the sender or recipient. An issuer account has different trustline rules; this first issued-asset path handles ordinary non-issuer accounts only.
+
+## Small in-repository integration example
+
+An app in this repository can reuse the existing human-controlled workspace in a Next.js route:
+
+```tsx
+import Workspace from "@/app/app/Workspace";
+
+export default function TestnetCheckout() {
+  return <Workspace />;
+}
+```
+
+The workspace gets the public account from Freighter, offers assets visible in that account, creates a validated local intent and uses the shared preview, signing, saved-attempt and verifier modules. To prepare a payment from another component **within this repository**, pass the complete asset identity to the domain and preview functions:
+
+```ts
+import { createPaymentIntent, createPaymentIntentId } from "@/lib/payments/intent";
+import { buildUnsignedTestnetPaymentPreview } from "@/lib/stellar/payment-preview";
+
+const intent = createPaymentIntent({
+  intentId: createPaymentIntentId(),
+  idempotencyKey: crypto.randomUUID(),
+  createdAt: new Date().toISOString(),
+  network: "testnet",
+  destination: recipientPublicAddress,
+  asset: { type: "issued", code: selectedAsset.code, issuer: selectedAsset.issuer },
+  amount: "1.25", // string, never a JavaScript number
+});
+if (!intent.ok) throw new Error(intent.issues.map((issue) => issue.message).join("; "));
+
+const result = await buildUnsignedTestnetPaymentPreview(sourcePublicAddress, intent.intent);
+if (!result.ok) throw new Error(result.error.message);
+// Display result.preview's decoded fields to the human before any wallet request.
+```
+
+`sourcePublicAddress`, `recipientPublicAddress` and `selectedAsset` are values supplied by the surrounding app; they are not secrets. The example stops at an **unsigned** preview. Use the existing `UnsignedPaymentPreview` interface for deliberate review, Freighter authorization, storage and submission. These imports are internal source modules, not a versioned public SDK or API. External apps should not depend on them as a stable package contract yet.
+
+For protocol setup of a disposable Testnet asset and trustlines, see the [official Stellar SDK asset guide](https://github.com/stellar/js-stellar-sdk/blob/main/docs/guides/03-issue-an-asset.md). Never share a wallet recovery phrase or private key with Feyo or another person.
