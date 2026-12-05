@@ -219,16 +219,24 @@ test('submits only after a separate click and verifies the exact payment from le
   await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
   await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
   await expect(preview.getByRole('button', { name: 'Submit signed payment' })).toBeVisible();
+  await expect(preview.getByTestId('verified-receipt')).toHaveCount(0);
   expect(submitted).toEqual([]);
   await preview.getByRole('button', { name: 'Submit signed payment' }).click();
   await expect(preview).toContainText('Payment verified on Testnet');
+  await expect(preview.getByTestId('verified-receipt')).toContainText('1.8700001 XLM');
   expect(submitted).toHaveLength(1);
   await page.reload();
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(page.locator('.unsigned-preview')).toContainText(hash);
   await page.locator('.unsigned-preview').getByRole('button', { name: 'Check exact hash' }).click();
   await expect(page.locator('.unsigned-preview')).toContainText('Payment verified on Testnet');
+  await expect(page.locator('.unsigned-preview').getByTestId('verified-receipt')).toBeVisible();
   expect(submitted).toHaveLength(1);
+  await page.evaluate((source) => window.dispatchEvent(new StorageEvent('storage', {
+    key: `feyo.testnet.payment-attempt.v1.${source}`,
+  })), address);
+  await expect(page.locator('.unsigned-preview').getByTestId('verified-receipt')).toHaveCount(0);
+  await expect(page.locator('.unsigned-preview').getByRole('button', { name: 'Check exact hash' })).toBeVisible();
 });
 
 test('a declined Freighter signing prompt stays reviewed and never claims submission', async ({ page }) => {

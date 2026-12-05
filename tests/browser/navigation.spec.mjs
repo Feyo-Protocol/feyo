@@ -205,11 +205,51 @@ test('verification renders trusted matching evidence and a safe Testnet explorer
   const outcome = page.getByRole('heading', { name: 'Verified' });
   await expect(outcome).toBeVisible();
   await expect(outcome).toBeFocused();
-  await expect(page.getByText('123456', { exact: true })).toBeVisible();
+  await expect(page.locator('.verification-evidence').getByText('123456', { exact: true })).toBeVisible();
   const explorer = page.getByRole('link', { name: /Stellar Expert Testnet/ });
   await expect(explorer).toHaveAttribute('href', `https://stellar.expert/explorer/testnet/tx/${verificationHash}`);
   await expect(explorer).toHaveAttribute('rel', 'noopener noreferrer');
   expect(new URL(await explorer.getAttribute('href')).pathname).toContain('/explorer/testnet/');
+  await expect(page.locator('#verify').getByTestId('verified-receipt')).toBeVisible();
+});
+
+test('verified receipt copies redacted addresses with a linkability warning and clears on input edits', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+    const operations = route.request().url().includes('/operations');
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(operations ? { _embedded: { records: [operationBody()] } } : transactionBody()),
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto('/app');
+  await fillVerificationForm(page);
+  await expect(page.getByTestId('verified-receipt')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Verify expected payment' }).click();
+  const receipt = page.locator('#verify').getByTestId('verified-receipt');
+  await expect(receipt).toContainText('12.5 XLM');
+  await expect(receipt).toContainText('123456');
+  await expect(receipt).toContainText('Sharing the full transaction hash');
+  await expect(receipt.getByRole('link', { name: /Open public Testnet ledger record/ })).toHaveAttribute('href', `https://stellar.expert/explorer/testnet/tx/${verificationHash}`);
+  await receipt.getByRole('button', { name: 'Copy shareable receipt' }).click();
+  await expect(receipt.getByTestId('receipt-copy-feedback')).toHaveText('Shareable Testnet receipt copied.');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`Transaction hash: ${verificationHash}`);
+  expect(copied).toContain(`Ledger link: https://stellar.expert/explorer/testnet/tx/${verificationHash}`);
+  expect(copied).toContain('Source: GBBD47…LLFLA5');
+  expect(copied).not.toContain(verificationSource);
+  expect(copied).not.toContain(verificationDestination);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) },
+  }));
+  await receipt.getByRole('button', { name: 'Copy shareable receipt' }).click();
+  await expect(receipt.getByTestId('receipt-copy-feedback')).toContainText('Could not copy the receipt');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('#verify').getByLabel('Exact amount').fill('12.6');
+  await expect(receipt).toHaveCount(0);
 });
 
 test('verification renders exact issued-asset code and issuer from trusted evidence', async ({ page }) => {
@@ -236,7 +276,7 @@ test('verification renders exact issued-asset code and issuer from trusted evide
   await page.getByRole('button', { name: 'Verify expected payment' }).click();
 
   await expect(page.getByRole('heading', { name: 'Verified' })).toBeFocused();
-  await expect(page.getByText('12.5 USDC', { exact: false })).toBeVisible();
+  await expect(page.locator('.verification-evidence').getByText('12.5 USDC', { exact: false })).toBeVisible();
   await expect(page.locator('.verification-evidence code').filter({ hasText: 'GCXTYNPK' })).toHaveAttribute('title', verificationIssuer);
 });
 
@@ -377,6 +417,7 @@ for (const scenario of [
     await expect(page.getByRole('heading', { name: scenario.heading })).toBeFocused();
     await expect(page.locator('.verification-result')).toContainText(scenario.wording);
     await expect(page.getByRole('heading', { name: 'Verified' })).toHaveCount(0);
+    await expect(page.getByTestId('verified-receipt')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Stellar Expert Testnet/ })).toHaveCount(scenario.hasExplorer ? 1 : 0);
   });
 }

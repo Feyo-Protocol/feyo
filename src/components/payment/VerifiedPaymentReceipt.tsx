@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createVerifiedTestnetReceipt, shareableTestnetReceipt } from "../../lib/payments/receipt";
+import { explorerUrl } from "./status-model";
+
+interface VerifiedPaymentReceiptProps {
+  /** Unknown at the UI boundary so copied or caller-built objects fail closed. */
+  evidence: unknown;
+}
+
+export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps) {
+  const [copyFeedback, setCopyFeedback] = useState("");
+  const copyRequest = useRef(0);
+  useEffect(() => () => { copyRequest.current += 1; }, [evidence]);
+
+  const receipt = createVerifiedTestnetReceipt(evidence);
+  if (!receipt) return null;
+  const shareable = shareableTestnetReceipt(receipt);
+  if (!shareable) return null;
+  const shareableText = shareable;
+  const ledgerUrl = explorerUrl(receipt.transactionHash, receipt.network);
+  if (!ledgerUrl) return null;
+
+  async function copyReceipt() {
+    const request = ++copyRequest.current;
+    setCopyFeedback("");
+    try {
+      if (typeof navigator.clipboard?.writeText !== "function") {
+        setCopyFeedback("Clipboard unavailable. Open the shareable text below to copy it manually.");
+        return;
+      }
+      await navigator.clipboard.writeText(shareableText);
+      if (request === copyRequest.current) setCopyFeedback("Shareable Testnet receipt copied.");
+    } catch {
+      if (request === copyRequest.current) setCopyFeedback("Could not copy the receipt. Open the shareable text below to copy it manually.");
+    }
+  }
+
+  return (
+    <section className="verified-receipt" aria-label="Verified Testnet payment receipt" data-testid="verified-receipt">
+      <p className="verified-receipt__eyebrow">INDEPENDENT LEDGER EVIDENCE</p>
+      <h4>Testnet payment record</h4>
+      <p>This record was created from a successful payment operation checked against Stellar Testnet Horizon. It does not prove who operated either wallet or that goods, fiat, or a Mainnet payment were delivered.</p>
+      <dl className="verified-receipt__details">
+        <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
+        <div><dt>Amount</dt><dd>{receipt.amount} {receipt.asset.code}</dd></div>
+        {receipt.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{receipt.asset.issuer}</code></dd></div>}
+        <div><dt>Ledger</dt><dd>{receipt.ledger}</dd></div>
+        <div><dt>Ledger closed</dt><dd>{receipt.ledgerClosedAt}</dd></div>
+        <div><dt>Verified at</dt><dd>{receipt.verifiedAt}</dd></div>
+        <div><dt>Verification source</dt><dd>Stellar Testnet Horizon</dd></div>
+        <div><dt>Transaction hash</dt><dd><code>{receipt.transactionHash}</code></dd></div>
+        <div><dt>Payment operation</dt><dd>{receipt.operationId}</dd></div>
+        <div><dt>Source</dt><dd><code>{receipt.source}</code></dd></div>
+        <div><dt>Destination</dt><dd><code>{receipt.destination}</code></dd></div>
+      </dl>
+      <p className="verified-receipt__warning">Sharing the full transaction hash lets others find both public wallet addresses on-chain. The copied version shortens displayed addresses, but the hash remains linkable.</p>
+      <p><a href={ledgerUrl} target="_blank" rel="noopener noreferrer">Open public Testnet ledger record (opens in a new tab)</a></p>
+      <button className="verified-receipt__copy" type="button" onClick={() => void copyReceipt()}>Copy shareable receipt</button>
+      <p className="verified-receipt__feedback" role="status" aria-live="polite" aria-atomic="true" data-testid="receipt-copy-feedback">{copyFeedback}</p>
+      <details className="verified-receipt__share"><summary>Preview shareable text</summary><pre>{shareable}</pre></details>
+      <p className="verified-receipt__caveat">Testnet assets have no monetary value. Recheck the transaction on the public ledger before relying on copied text.</p>
+    </section>
+  );
+}

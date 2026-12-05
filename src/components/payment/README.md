@@ -42,3 +42,10 @@ Synthetic hashes exist only in test input, never in a shipped demo or fixture.
 user-facing expected-payment fields through the shared verifier module, applies
 the bounded verifier, aborts stale work, and renders outcome/evidence details.
 It does not change `PaymentStatus` into a network or execution component.
+
+`VerifiedPaymentReceipt` accepts only opaque evidence created by the same
+process's Testnet verifier. It builds a local receipt for verified payment
+operations and offers an explicit copy action. The copied text shortens displayed
+wallet addresses but includes the full transaction hash, which remains linkable
+to the addresses on the public ledger. A copied or serialized evidence object,
+draft, signature, or submission response cannot produce a verified receipt.

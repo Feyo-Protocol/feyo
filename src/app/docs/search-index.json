@@ -210,6 +210,12 @@
     "summary": "Creating a verified intent requires opaque evidence returned directly by the Testnet Horizon verifier. The evidence must match the intent network, destination, exact stroop amo"
   },
   {
+    "href": "/docs/payments#verified-testnet-receipts",
+    "title": "Payment intents",
+    "section": "Verified Testnet receipts",
+    "summary": "The workspace shows a local receipt after the exact payment operation is independently verified against Stellar Testnet Horizon. It shows the network, transaction hash, ledger,"
+  },
+  {
     "href": "/docs/payments#idempotency-requires-server-enforcement",
     "title": "Payment intents",
     "section": "Idempotency requires server enforcement",
@@ -225,7 +231,7 @@
     "href": "/docs/payments#boundaries",
     "title": "Payment intents",
     "section": "Boundaries",
-    "summary": "The intent module does not submit RPC calls, move funds, store private keys, automate a faucet, or claim production availability. An unsigned native-XLM Testnet preview can be "
+    "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate native-XLM Testnet worksp"
   },
   {
     "href": "/docs/roadmap",

@@ -17,6 +17,8 @@ Our priority is straightforward: **correct payments, explicit authorization, ind
 
 The deployed workspace can request an explicit Testnet wallet signature after review and separately submit the saved native-XLM envelope. [Issue #49](https://github.com/Feyo-Protocol/feyo/issues/49) merged in PR #50; one genuine 0.1 XLM Testnet transfer was independently verified on 2026-12-04, and the user reported `Verified · Testnet` in Feyo. This is a native-XLM smoke test, not a Mainnet or stablecoin launch. There are no Mainnet payments, public payment API, MCP payment execution, or bank payouts.
 
+After independent verification, the workspace can display a local Testnet receipt and copy a version with shortened displayed wallet addresses. The full transaction hash remains linkable on-chain; copied text is not proof by itself.
+
 ## Deployed — user-facing read-only verification
 
 PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessible outcome states. Production checks on November 22, 2026 confirmed the exact-match, amount-mismatch and invalid-hash paths using an unrelated public Testnet transaction. Feyo did not create, fund, sign or submit that earlier transaction. PR #50 later deployed a separate Testnet submission path; one user-approved native-XLM transfer through it matched [independent ledger evidence](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908) on December 4, 2026.
@@ -33,7 +35,7 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 2. **Implemented — Issue #27:** ask the connected wallet for explicit user authorization and a signature after rechecking the account, Testnet passphrase and source sequence. Signing alone is not submission.
 3. **Merged, deployed and smoke-tested — Issue #49 (PR #50):** save the exact signed envelope, intent identity and hash in the browser before a separate submission action. Check the original hash before any retry, and retry only the same signed envelope while valid. One funded native-XLM Testnet transfer matched independent ledger evidence on 2026-12-04.
 4. Independently verify the exact transaction and payment operation from network evidence.
-5. Generate privacy-aware receipts only for payments that have actually been verified.
+5. **Implemented — Issue #29:** display local receipts only from independently verified Testnet payment evidence, with user-controlled, address-shortened shareable text and a transaction-hash privacy warning.
 
 The native-XLM path has one funded Testnet transaction with independently matched ledger evidence. Further security review and failure-path checks remain before broader payment claims. Test assets have no monetary value.
 

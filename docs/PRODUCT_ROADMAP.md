@@ -1,7 +1,7 @@
 # Feyo — living product and ecosystem roadmap
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
-**Last reviewed:** 2026-12-04.<br />
+**Last reviewed:** 2026-12-05.<br />
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
@@ -54,7 +54,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 3. Wallet signature only after explicit user approval, network/account revalidation; signing **does not broadcast** ([#27](https://github.com/Feyo-Protocol/feyo/issues/27)). Implemented in [PR #45](https://github.com/Feyo-Protocol/feyo/pull/45), merged on 2026-12-02. A real extension signature was observed during the 2026-12-04 Testnet smoke test.
 4. [#49](https://github.com/Feyo-Protocol/feyo/issues/49): controlled Testnet submission with a locally persisted attempt identity, idempotency key, signed envelope and transaction hash before broadcast, recovery from ambiguous timeouts and identical-envelope retry. **Merged in PR #50, deployed, and exercised with one genuine 0.1 XLM Testnet transfer on 2026-12-04.** No new sequence while an earlier payment may land.
 5. Integrate the delivered exact-match verifier ([#28](https://github.com/Feyo-Protocol/feyo/issues/28)) with the submitted-payment flow without weakening independently retrieved Horizon evidence. Merged in PR #50; the 2026-12-04 transfer matched an independently fetched successful transaction and exact native-XLM operation. The user reported `Verified · Testnet` in Feyo.
-6. Privacy-aware receipts only after verifiable settlement evidence ([#29](https://github.com/Feyo-Protocol/feyo/issues/29)).
+6. Privacy-aware receipts only after verifiable settlement evidence ([#29](https://github.com/Feyo-Protocol/feyo/issues/29)) — proposed in [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) for both read-only verification and the native-XLM submission flow; merge, deployment and production observation remain separate gates.
 
 **Exit criteria:** at least one genuine funded Testnet transfer with publicly verifiable hash; wrong-network, wrong-asset, reject-signature, stale-balance, timeout, duplication and mismatch tests; review of the security/threat model. **This is not Mainnet readiness.**
 
