@@ -72,3 +72,13 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 **Consequences:** `Signed · Not submitted` is authorization, not settlement. The workspace discards the signed envelope after validation; there is no broadcast, durable signed-XDR storage, explorer link or verified receipt from signing. This milestone supports the connected Ed25519 account signing a classic native-XLM payment; other signer arrangements need separate review. A future submission flow must satisfy ADR-004 before any broadcast. Mark this ADR accepted only after review and merge.
 
 **Validation:** mocked adapter tests for approval, rejection, missing API, account/network/sequence changes, expiry, cancellation and invalid signature; browser fixtures for explicit click and absence of submission. Real extension signing and a funded Testnet transfer remain unobserved.
+
+## ADR-009 — Receipts require opaque, exact Testnet evidence (2026-12-05; proposed in Issue #29 branch)
+
+**Context:** a draft, wallet signature, submission response, copied flag or public hash can be made to look like a paid receipt without confirming the intended operation. Even a valid transaction hash exposes linked public addresses.
+
+**Decision:** derive a local receipt only from the in-process opaque result of the independent Testnet payment verifier. Bind a receipt shown beside a saved attempt to that attempt's hash, source, destination, exact stroop amount and native asset. Keep the full local record in the browser session; copy shareable text only after a user click, shorten displayed source and destination addresses, include the full hash for independent rechecking, and warn that the hash still reveals the public ledger record. A copied text receipt does not carry verifier provenance and cannot be reimported as verified state.
+
+**Consequences:** no server receipt store, upload, analytics, off-chain delivery claim or Mainnet implication. A read-only verification can produce a receipt for any matching public Testnet payment; it does not establish that Feyo submitted that payment. Clipboard contents can be edited, so recipients must inspect the ledger hash themselves. No receipt appears for failed, mismatched, pending or forged evidence.
+
+**Validation expected before acceptance:** deterministic native and issued-asset evidence tests, malformed/mismatch and forged-object rejection, browser copy and context-clear checks, narrow-screen overflow, supported CI, and production observation after merge. Mark this ADR accepted only after review and merge.

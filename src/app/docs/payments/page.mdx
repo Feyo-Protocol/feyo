@@ -2,7 +2,7 @@ export const metadata = { title: "Payment intents" }
 
 # Payment intents
 
-A payment intent describes what a caller is asking to pay before anything is authorized or submitted. Feyo's intent validation is implemented under `src/lib/payments/` with deterministic tests. It does **not** construct, sign, or submit Stellar transactions. Independent read-only Testnet verification is a separate module under `src/lib/stellar/`.
+A payment intent describes what a caller is asking to pay before anything is authorized or submitted. Feyo's intent validation is implemented under `src/lib/payments/` with deterministic tests. An intent alone does **not** construct, sign, or submit a transaction. The separate workspace flow can review, sign and deliberately submit native XLM on Testnet; independent verification lives under `src/lib/stellar/`.
 
 ## Contract
 
@@ -52,6 +52,12 @@ Creating a `verified` intent requires opaque evidence returned directly by the T
 
 Verifier evidence intentionally loses its trusted runtime provenance when copied or deserialized. A stored payment may preserve public facts for display or audit, but it must be checked against Horizon again before the application presents it as currently verified. The `/app` verification form performs that fresh read-only check from user-supplied expected payment details; editing any field or changing wallet/network context cancels and invalidates the active lookup.
 
+## Verified Testnet receipts
+
+The workspace shows a local receipt after the exact payment operation is independently verified against Stellar Testnet Horizon. It shows the network, transaction hash, ledger, operation, source, destination, exact amount, asset code and issuer when applicable, ledger close time, verification time and source. The same receipt can appear after Feyo's submitted native-XLM payment is verified or after a read-only verification of a known public payment. A receipt does not claim that Feyo originally submitted every transaction it checks.
+
+`Copy shareable receipt` is an explicit user action. The copied text shortens displayed source and destination addresses, retains the full transaction hash and a Testnet explorer link so others can check it, and warns that the hash links to the full public ledger record. Nothing is uploaded, stored on a server, or tracked by receipt analytics. Text copied to a clipboard is editable and is not cryptographic proof; check the transaction hash against Horizon before relying on it. A draft, signature, submission response, failed payment, copied evidence object or serialized status cannot create a verified receipt. Testnet assets have no monetary value; this is not a bank payout or off-chain delivery confirmation.
+
 ## Idempotency requires server enforcement
 
 The idempotency key in an intent is **client-supplied metadata**. It does not prevent duplicate requests by itself.
@@ -82,4 +88,4 @@ Serialized intents are versioned, keep the amount as a decimal string, and are f
 
 ## Boundaries
 
-The intent module does not submit RPC calls, move funds, store private keys, automate a faucet, or claim production availability. An unsigned native-XLM Testnet preview can be built from a draft intent (see the Stellar page); signing and submission remain future work. The preview and the verifier cannot move funds.
+The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate native-XLM Testnet workspace can build a preview, request an explicit wallet signature, and submit the saved envelope after another click (see the Stellar page). A preview, draft, signature, or verification lookup alone cannot move funds.

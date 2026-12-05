@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createVerifiedTestnetReceipt, shareableTestnetReceipt } from "../src/lib/payments/receipt";
 import {
   prepareTestnetPaymentVerification,
   verifyTestnetPaymentWithTimeout,
@@ -36,4 +37,13 @@ test("opt-in: verifies a genuine public Stellar Testnet payment", { skip: !enabl
   assert.equal(result.evidence.source, prepared.expected.source);
   assert.equal(result.evidence.destination, prepared.expected.destination);
   assert.equal(result.evidence.amountStroops, prepared.expected.amountStroops.toString());
+  const receipt = createVerifiedTestnetReceipt(result.evidence);
+  assert.ok(receipt, "Live verified evidence should create a local Testnet receipt.");
+  assert.equal(receipt.transactionHash, prepared.expected.transactionHash);
+  assert.equal(receipt.source, prepared.expected.source);
+  assert.equal(receipt.destination, prepared.expected.destination);
+  const shareable = shareableTestnetReceipt(receipt);
+  assert.ok(shareable);
+  assert.equal(shareable.includes(prepared.expected.source), false);
+  assert.equal(shareable.includes(prepared.expected.destination), false);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
 import {
   explorerUrl,
   paymentStatusFromVerifiedEvidence,
@@ -271,6 +272,7 @@ export function PaymentVerification() {
           </article>
         )}
       </div>
+      {result?.status === "verified" && verified && <VerifiedPaymentReceipt key={`${result.evidence.transactionHash}:${result.evidence.verifiedAt}`} evidence={result.evidence} />}
     </section>
   );
 }

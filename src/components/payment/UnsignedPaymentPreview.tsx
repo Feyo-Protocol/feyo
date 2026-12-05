@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
+import { isVerifiedTestnetPaymentEvidence } from "@/lib/stellar/payment-verification";
+import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
 import {
   paymentAttemptStorageKey,
   persistSignedTestnetPaymentAttempt,
@@ -64,12 +66,27 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
   const [acknowledged, setAcknowledged] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<AttemptLookup>({ status: "empty" });
-  const [attemptOutcome, setAttemptOutcome] = useState<AttemptOutcome | null>(null);
+  const [attemptOutcomeState, setAttemptOutcome] = useState<AttemptOutcome | null>(null);
   const [attemptBusy, setAttemptBusy] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const signingControllerRef = useRef<AbortController | null>(null);
   const attemptControllerRef = useRef<AbortController | null>(null);
   const copyRequestRef = useRef(0);
+
+  const candidateOutcome = attempt.status === "stored" && attemptOutcomeState &&
+    (attemptOutcomeState.status === "blocked" || attemptOutcomeState.transactionHash === attempt.attempt.transactionHash)
+    ? attemptOutcomeState : null;
+  const evidence = candidateOutcome?.status === "verified" ? candidateOutcome.verification.evidence : null;
+  const verifiedAttemptEvidence = attempt.status === "stored" && evidence &&
+    isVerifiedTestnetPaymentEvidence(evidence) &&
+    evidence.transactionHash === attempt.attempt.transactionHash &&
+    evidence.source === attempt.attempt.source &&
+    evidence.destination === attempt.attempt.destination &&
+    evidence.amountStroops === attempt.attempt.amountStroops &&
+    evidence.asset.type === "native" && evidence.asset.code === "XLM"
+    ? evidence : null;
+  const attemptOutcome = candidateOutcome?.status === "verified" && !verifiedAttemptEvidence
+    ? null : candidateOutcome;
 
   useEffect(() => () => {
     controllerRef.current?.abort();
@@ -90,7 +107,10 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     };
     queueMicrotask(refresh);
     const onStorage = (event: StorageEvent) => {
-      if (source && event.key === paymentAttemptStorageKey(source)) refresh();
+      if (source && event.key === paymentAttemptStorageKey(source)) {
+        setAttemptOutcome(null);
+        refresh();
+      }
     };
     window.addEventListener("storage", onStorage);
     return () => { active = false; window.removeEventListener("storage", onStorage); };
@@ -186,8 +206,9 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
         })
       : await reconcileTestnetPaymentAttempt(current, { signal: controller.signal });
     if (controller.signal.aborted) return;
-    setAttemptOutcome(result);
-    setAttempt(readTestnetPaymentAttempt(storage, current.source));
+    const latest = readTestnetPaymentAttempt(storage, current.source);
+    setAttemptOutcome(latest.status === "stored" && latest.attempt.attemptId === current.attemptId ? result : null);
+    setAttempt(latest);
     setAttemptBusy(false);
   }
 
@@ -306,23 +327,26 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
       {attempt.status === "invalid" ? (
         <div className="recipient-readiness__result" data-tone="error" role="alert"><strong>Stored attempt needs investigation</strong><p>{attempt.message}</p></div>
       ) : attempt.status === "stored" ? (
-        <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
-          <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
-          <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} XLM to <code>{attempt.attempt.destination}</code>.</p>
-          <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
-          <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
-          <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
-          <div className="unsigned-preview__review">
-            <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(false)}>{attemptBusy ? "Checking…" : "Check exact hash"}</button>
-            {attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
-              <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(true)}>{attempt.attempt.broadcastRequested ? "Retry same signed envelope" : "Submit signed payment"}</button>
-            )}
-            {(attemptOutcome?.status === "verified" || attemptOutcome?.status === "failed" || attemptOutcome?.status === "expired") && (
-              <button className="recipient-readiness__retry" type="button" onClick={clearResolvedAttempt}>Clear resolved local attempt</button>
-            )}
+        <>
+          <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
+            <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
+            <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} XLM to <code>{attempt.attempt.destination}</code>.</p>
+            <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
+            <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
+            <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
+            <div className="unsigned-preview__review">
+              <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(false)}>{attemptBusy ? "Checking…" : "Check exact hash"}</button>
+              {attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
+                <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(true)}>{attempt.attempt.broadcastRequested ? "Retry same signed envelope" : "Submit signed payment"}</button>
+              )}
+              {(attemptOutcome?.status === "verified" || attemptOutcome?.status === "failed" || attemptOutcome?.status === "expired") && (
+                <button className="recipient-readiness__retry" type="button" onClick={clearResolvedAttempt}>Clear resolved local attempt</button>
+              )}
+            </div>
+            <p className="recipient-readiness__caveat">The signed XDR is kept in this browser until you clear a resolved attempt. Never use a shared browser for this step.</p>
           </div>
-          <p className="recipient-readiness__caveat">The signed XDR is kept in this browser until you clear a resolved attempt. Never use a shared browser for this step.</p>
-        </div>
+          {verifiedAttemptEvidence && <VerifiedPaymentReceipt key={`${verifiedAttemptEvidence.transactionHash}:${verifiedAttemptEvidence.verifiedAt}`} evidence={verifiedAttemptEvidence} />}
+        </>
       ) : null}
 
       {!unavailableReason && state.status !== "building" && (
