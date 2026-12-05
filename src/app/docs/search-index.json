@@ -138,15 +138,21 @@
     "summary": "Under Prepare a payment draft, enter a recipient public address (a Stellar public key beginning with G)."
   },
   {
-    "href": "/docs/getting-started#5-build-and-review-the-unsigned-xlm-preview",
+    "href": "/docs/getting-started#5-build-and-review-the-unsigned-payment",
     "title": "Getting started",
-    "section": "5. Build and review the unsigned XLM preview",
+    "section": "5. Build and review the unsigned payment",
     "summary": "Select Build unsigned preview. Feyo reads your account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction."
   },
   {
-    "href": "/docs/getting-started#6-verify-a-testnet-transaction-hash",
+    "href": "/docs/getting-started#6-submit-deliberately-and-check-the-original-hash",
     "title": "Getting started",
-    "section": "6. Verify a Testnet transaction hash",
+    "section": "6. Submit deliberately and check the original hash",
+    "summary": "Review the saved payment once more, then choose Submit signed payment. This sends the exact envelope you approved to Stellar Testnet Horizon. A response from Horizon alone does"
+  },
+  {
+    "href": "/docs/getting-started#7-verify-a-testnet-transaction-hash",
+    "title": "Getting started",
+    "section": "7. Verify a Testnet transaction hash",
     "summary": "Under Verify a Testnet payment, enter the public Testnet transaction hash (64 hexadecimal characters)."
   },
   {
@@ -166,6 +172,24 @@
     "title": "Getting started",
     "section": "Important boundary",
     "summary": "Do not add live payouts, custody of user private keys, or claims about unimplemented API/MCP behavior without a reviewed implementation and tests. Read Contributing before open"
+  },
+  {
+    "href": "/docs/issued-assets",
+    "title": "Issued assets on Testnet",
+    "section": "",
+    "summary": "Feyo's workspace can prepare a classic payment for an issued asset identified by its exact code and issuer public address. The user reviews that identity, approves signing in F"
+  },
+  {
+    "href": "/docs/issued-assets#try-the-workspace",
+    "title": "Issued assets on Testnet",
+    "section": "Try the workspace",
+    "summary": "Use a dedicated Freighter wallet on Stellar Testnet, funded with test XLM. A second Testnet account will receive the payment."
+  },
+  {
+    "href": "/docs/issued-assets#small-in-repository-integration-example",
+    "title": "Issued assets on Testnet",
+    "section": "Small in-repository integration example",
+    "summary": "An app in this repository can reuse the existing human-controlled workspace in a Next.js route:"
   },
   {
     "href": "/docs/mcp",
@@ -231,7 +255,7 @@
     "href": "/docs/payments#boundaries",
     "title": "Payment intents",
     "section": "Boundaries",
-    "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate native-XLM Testnet worksp"
+    "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can bui"
   },
   {
     "href": "/docs/roadmap",
@@ -267,7 +291,7 @@
     "href": "/docs/roadmap#longer-term-stablecoins-developers-and-agents",
     "title": "Roadmap",
     "section": "Longer-term: stablecoins, developers and agents",
-    "summary": "Supported Stellar stablecoin payment requests, asset/trustline safety, merchant flows and reconciliation."
+    "summary": "Verified identity for supported Stellar stablecoins, payment requests, merchant flows and reconciliation. An arbitrary Testnet asset code is not proof of official stablecoin id"
   },
   {
     "href": "/docs/roadmap#build-with-us",
@@ -279,19 +303,19 @@
     "href": "/docs/stellar",
     "title": "Stellar",
     "section": "",
-    "summary": "Stellar is the planned settlement network for Feyo. Its low-cost, fast transactions and stablecoin ecosystem make it a strong fit for payment infrastructure, while the applicat"
+    "summary": "Stellar Testnet is the settlement network used by Feyo's current payment workspace. Its low-cost transactions and asset model require careful handling of authorization, issuer "
   },
   {
-    "href": "/docs/stellar#planned-transaction-lifecycle",
+    "href": "/docs/stellar#transaction-lifecycle",
     "title": "Stellar",
-    "section": "Planned transaction lifecycle",
-    "summary": "Feyo will model a payment from intent to verification:"
+    "section": "Transaction lifecycle",
+    "summary": "Feyo models a Testnet payment from intent to verification:"
   },
   {
     "href": "/docs/stellar#current-status",
     "title": "Stellar",
     "section": "Current status",
-    "summary": "The repository integrates Freighter wallet connection on Stellar Testnet for the /app workspace without initiating payments or transactions. No private keys are stored or manag"
+    "summary": "The /app workspace connects to Freighter on Stellar Testnet, prepares a bounded transaction, asks for a signature only after review, and saves the signed envelope before a sepa"
   },
   {
     "href": "/docs/stellar#read-only-testnet-balances",
@@ -306,9 +330,9 @@
     "summary": "The /app draft form performs a non-blocking account lookup after a valid destination address is entered. inspectTestnetRecipientReadiness() uses the canonical Testnet Horizon /"
   },
   {
-    "href": "/docs/stellar#unsigned-native-xlm-payment-preview",
+    "href": "/docs/stellar#unsigned-native-xlm-and-issued-asset-payment-preview",
     "title": "Stellar",
-    "section": "Unsigned native-XLM payment preview",
+    "section": "Unsigned native-XLM and issued-asset payment preview",
     "summary": "After a valid local draft exists and a Testnet wallet is connected, /app can build an unsigned classic payment for review. buildUnsignedTestnetPaymentPreview() in src/lib/stell"
   },
   {

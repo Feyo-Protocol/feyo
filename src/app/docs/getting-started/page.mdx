@@ -47,25 +47,33 @@ Balances come from public Stellar Testnet Horizon data. Feyo reads public data o
 ### 4. Create a local draft and read the recipient readiness result
 
 1. Under **Prepare a payment draft**, enter a recipient public address (a Stellar public key beginning with `G`).
-2. The asset is XLM (native). Enter an exact amount of up to 7 decimal places.
+2. Select native XLM, or an issued asset already visible in your account balances. For an issued asset, compare its full issuer address with the asset you intend to use. Enter an exact amount of up to 7 decimal places.
 3. Read the **Recipient readiness** result. For a valid address, Feyo checks the Testnet account with a read-only request, for example "Funded destination observed". For an invalid address, no request is made.
 4. Select **Create local draft**. A message such as "1 XLM draft created" appears with the recipient.
 
 The draft stays local. It validates details and cannot authorize or send funds. The readiness check does not create accounts or trustlines and does not guarantee that a future payment will be accepted. The network is fixed to Stellar Testnet in this workspace.
 
-### 5. Build and review the unsigned XLM preview
+### 5. Build and review the unsigned payment
 
 1. Select **Build unsigned preview**. Feyo reads your account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction.
-2. Review the decoded fields: network, amount, source, destination, maximum network fee bid, sequence, valid from, expires, memo and signatures (0). These fields come from the unsigned transaction data, not from the form. The fee actually charged may be lower and is known from ledger evidence after inclusion.
+2. Review the decoded fields: network, amount, asset code and issuer when applicable, source, destination, maximum network fee bid, sequence, valid from, expires, memo and signatures (0). These fields come from the unsigned transaction data, not from the form. The fee actually charged may be lower and is known from ledger evidence after inclusion.
 3. Check the box confirming you reviewed the destination, exact amount, fee and expiry, then confirm the review. Feyo records the review time.
 4. Optionally select **Sign in Freighter** and approve the exact Testnet payment in your wallet. Feyo checks the current wallet account, network and source sequence before showing the wallet prompt.
 5. If the preview expires or the account sequence changes, select **Rebuild with fresh data**.
 
-**Signing is authorization only.** The workspace shows `Signed · Not submitted` after a valid wallet response and discards the signed envelope. Feyo does not submit it, request a private key, or claim funds moved. If the source and destination are the same account, Feyo shows a message and makes no Horizon request.
+**Signing is authorization only.** The workspace shows `Signed · Not submitted` after a valid wallet response and saves the exact signed envelope in this browser. It does not submit at this step, request a private key, or claim funds moved. Do not use a shared browser. If the source and destination are the same account, Feyo shows a message and makes no Horizon request.
+
+### 6. Submit deliberately and check the original hash
+
+1. Review the saved payment once more, then choose **Submit signed payment**. This sends the exact envelope you approved to Stellar Testnet Horizon. A response from Horizon alone does not prove settlement.
+2. Choose **Check exact hash** to ask Horizon for independent transaction and operation evidence. If the result is uncertain, retain the saved attempt. A retry sends only the same envelope while it remains valid.
+3. Only `Verified · Testnet` and matching operation evidence can create a local receipt. A receipt is a public Testnet record, not a bank payout or off-chain delivery confirmation.
+
+For an issued asset, both ordinary (non-issuer) accounts need the exact authorized trustline, the source needs enough available asset units and XLM for fees, and the destination needs capacity. Feyo rechecks these before submission. See [Issued assets](/docs/issued-assets) for an integration example and current limits.
 
 The **Intent status** section shows the lifecycle stages. A draft stays local, and the stages describe the lifecycle rather than completed steps.
 
-### 6. Verify a Testnet transaction hash
+### 7. Verify a Testnet transaction hash
 
 1. Under **Verify a Testnet payment**, enter the public Testnet transaction hash (64 hexadecimal characters).
 2. Enter the expected source account, expected destination account, asset type (XLM native or an issued asset) and exact amount.

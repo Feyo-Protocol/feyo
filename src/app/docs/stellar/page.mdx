@@ -2,11 +2,11 @@ export const metadata = { title: "Stellar" }
 
 # Stellar
 
-Stellar is the planned settlement network for Feyo. Its low-cost, fast transactions and stablecoin ecosystem make it a strong fit for payment infrastructure, while the application still needs careful handling of authorization, assets, fees, and network configuration.
+Stellar Testnet is the settlement network used by Feyo's current payment workspace. Its low-cost transactions and asset model require careful handling of authorization, issuer identity, trustlines, fees and network configuration.
 
-## Planned transaction lifecycle
+## Transaction lifecycle
 
-Feyo will model a payment from intent to verification:
+Feyo models a Testnet payment from intent to verification:
 
 - identify the asset, issuer, network, and destination;
 - validate the authorized amount and recipient;
@@ -16,9 +16,9 @@ Feyo will model a payment from intent to verification:
 
 ## Current status
 
-The repository integrates Freighter wallet connection on Stellar Testnet for the `/app` workspace without initiating payments or transactions. No private keys are stored or managed by the application; only the public account address (`G...`) is queried.
+The `/app` workspace connects to Freighter on Stellar Testnet, prepares a bounded transaction, asks for a signature only after review, and saves the signed envelope before a separate submission action. It verifies the exact transaction and operation through Horizon before displaying a receipt. No private keys are stored or managed by Feyo.
 
-A read-only Testnet balance service is also implemented under `src/lib/stellar/`. It queries Horizon for public account data and never signs or submits a transaction. The `/app` workspace can inspect a known transaction hash, build an unsigned native-XLM payment preview, and request an explicit Freighter signature after review. Feyo cannot submit a transaction.
+A read-only Testnet balance service is implemented under `src/lib/stellar/`. The payment path supports native XLM and exact issued assets in code; only the native-XLM path has a recorded real-wallet funded Testnet transfer. The issued-asset path still needs a real-wallet smoke test and independent security review. No Mainnet or external API is available.
 
 ## Read-only Testnet balances
 
@@ -60,7 +60,7 @@ The `/app` draft form performs a non-blocking account lookup after a valid desti
 - A missing visible trustline is described as not visible in the account response. Issuer authorization rules can affect which trustlines Horizon exposes, so absence is not presented as definitive proof that no ledger entry exists.
 - Results distinguish funded destination, unfunded destination, trustline present, trustline missing, Horizon unavailable, malformed response, invalid request, cancelled and unknown states.
 
-Requests are locked to the canonical Stellar Testnet Horizon URL, validate public addresses and asset identity before network access, and have a complete 10-second request/response-body deadline. Destination edits and wallet/account/network context changes cancel and invalidate stale results. This is a point-in-time read-only observation, not a guarantee that a future payment will be accepted. Feyo does not create accounts, create trustlines, sign or submit transactions.
+Requests are locked to the canonical Stellar Testnet Horizon URL, validate public addresses and asset identity before network access, and have a complete 10-second request/response-body deadline. Destination edits and wallet/account/network context changes cancel and invalidate stale results. This is a point-in-time read-only observation, not a guarantee that a future payment will be accepted. The preflight itself does not create accounts, trustlines, signatures or transactions.
 
 ```ts
 import { inspectTestnetRecipientReadiness } from "@/lib/stellar/recipient-readiness";
@@ -77,15 +77,16 @@ if (result.status === "trustline_present") {
 }
 ```
 
-## Unsigned native-XLM payment preview
+## Unsigned native-XLM and issued-asset payment preview
 
 After a valid local draft exists and a Testnet wallet is connected, `/app` can build an **unsigned** classic payment for review. `buildUnsignedTestnetPaymentPreview()` in `src/lib/stellar/payment-preview.ts`:
 
-- accepts only native XLM draft intents on Testnet; issued assets and Mainnet are rejected before any request;
+- accepts native XLM or an exact issued-asset code and issuer on Testnet; Mainnet is rejected before any request;
 - reads the source account sequence and native balance, confirms the destination account exists, and reads `/fee_stats` from canonical Testnet Horizon within a 10-second deadline;
 - chooses the 70th-percentile charged fee (never below the base fee) and fails closed above 100,000 stroops;
 - sets time bounds (5 minutes by default) so a stale preview cannot be used later;
-- decodes the built XDR again and returns a preview only if source, destination, exact stroop amount, fee, sequence and time bounds all match.
+- for an issued asset, checks exact authorized source and destination trustlines, available source asset balance, destination capacity and source XLM for the fee; it refuses issuer-as-source/destination and memo-required recipients;
+- decodes the built XDR again and returns a preview only if source, destination, exact amount, asset code and issuer, fee, sequence and time bounds all match.
 
 The UI shows only fields decoded from the XDR and labels the preview `Not signed · Not submitted`. `confirmUnsignedPaymentReview()` records an explicit review; it rejects expired or altered previews, and its result is an in-process object required for signing. Copied or serialized review objects are not trusted.
 
@@ -100,7 +101,7 @@ if (result.ok) {
 }
 ```
 
-Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace discards signed XDR after showing `Signed · Not submitted`. It never requests a private key or submits the transaction.
+Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace saves the exact signed XDR in this browser before a separate submit click. It rechecks issued-asset accounts and the destination memo rule before broadcasting; ambiguous outcomes require exact-hash recovery and retry of only the same signed envelope. It never requests a private key. See [Issued assets](/docs/issued-assets) for the guided flow and current limits.
 
 ## Read-only Testnet payment verification
 

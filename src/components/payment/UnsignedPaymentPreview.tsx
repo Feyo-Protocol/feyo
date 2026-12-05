@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
+import type { PaymentAsset } from "@/lib/payments/intent";
 import { isVerifiedTestnetPaymentEvidence } from "@/lib/stellar/payment-verification";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
 import {
@@ -20,6 +21,7 @@ import {
   type ReviewedUnsignedTestnetPayment,
   type UnsignedPaymentPreviewError,
   type UnsignedTestnetPaymentPreview,
+  samePaymentAsset,
 } from "@/lib/stellar/payment-preview";
 import type { FreighterAdapter } from "@/wallet/freighter-adapter";
 
@@ -52,12 +54,16 @@ function formatUnix(seconds: string): string {
   return new Date(Number(seconds) * 1000).toISOString().replace(".000Z", "Z");
 }
 
+function assetLabel(asset: PaymentAsset): string {
+  return asset.type === "native" ? "XLM" : `${asset.code} issued by ${asset.issuer}`;
+}
+
 function browserStorage(): Storage | null {
   try { return window.localStorage; } catch { return null; }
 }
 
 /**
- * Builds and displays an unsigned native-XLM Testnet payment for review.
+ * Builds and displays an unsigned native-XLM or issued-asset Testnet payment for review.
  * Parents remount this component (via `key`) whenever the draft, wallet
  * account or network changes so a stale preview is never shown.
  */
@@ -83,7 +89,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     evidence.source === attempt.attempt.source &&
     evidence.destination === attempt.attempt.destination &&
     evidence.amountStroops === attempt.attempt.amountStroops &&
-    evidence.asset.type === "native" && evidence.asset.code === "XLM"
+    samePaymentAsset(evidence.asset, attempt.attempt.asset ?? { type: "native", code: "XLM" })
     ? evidence : null;
   const attemptOutcome = candidateOutcome?.status === "verified" && !verifiedAttemptEvidence
     ? null : candidateOutcome;
@@ -129,9 +135,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     ? "Connect a Stellar Testnet wallet to use it as the payment source."
     : !intent
       ? "Create a local draft first."
-      : intent.asset.type !== "native"
-        ? "Unsigned previews currently support native XLM only. Issued assets need a separate reviewed milestone."
-        : null;
+      : null;
 
   async function build() {
     if (!source || !intent) return;
@@ -242,7 +246,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     <section className="recipient-readiness unsigned-preview" aria-labelledby="unsigned-preview-title">
       <div className="recipient-readiness__heading">
         <div>
-          <p className="recipient-readiness__eyebrow">UNSIGNED PREVIEW · TESTNET · XLM ONLY</p>
+          <p className="recipient-readiness__eyebrow">UNSIGNED PREVIEW · TESTNET</p>
           <h3 id="unsigned-preview-title">Review the transaction</h3>
         </div>
         <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">{attemptOutcome?.status === "verified" ? "Verified · Testnet" : attemptOutcome?.status === "failed" ? "Failed · Testnet" : attemptOutcome?.status === "expired" ? "Expired · Not settled" : attemptOutcome?.status === "mismatched" ? "Ledger mismatch" : attempt.status === "stored" ? attempt.attempt.broadcastRequested ? "Broadcast requested · Unverified" : "Signed · Not submitted" : state.status === "signed" ? "Signed · Not submitted" : "Not signed · Not submitted"}</span>
@@ -273,12 +277,13 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
               ? "Signed · Not submitted"
               : state.status === "reviewed" || state.status === "signing"
               ? "Reviewed · Not signed · Not submitted"
-              : `Unsigned payment of ${state.preview.amount} XLM`}
+              : `Unsigned payment of ${state.preview.amount} ${state.preview.asset.code}`}
           </strong>
           <p>These fields were decoded from the unsigned transaction data, not copied from the form. Ledger status is shown separately below.</p>
           <dl className="recipient-readiness__details">
             <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
-            <div><dt>Amount</dt><dd>{state.preview.amount} XLM <small>({state.preview.amountStroops} stroops)</small></dd></div>
+            <div><dt>Amount</dt><dd>{state.preview.amount} {state.preview.asset.code} <small>({state.preview.amountStroops} {state.preview.asset.type === "native" ? "stroops" : "asset units at 7 decimal places"})</small></dd></div>
+            {state.preview.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{state.preview.asset.issuer}</code></dd></div>}
             <div><dt>Source</dt><dd><code>{state.preview.source}</code></dd></div>
             <div><dt>Destination</dt><dd><code>{state.preview.destination}</code></dd></div>
             <div><dt>Maximum network fee bid</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
@@ -303,7 +308,9 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
             <div className="unsigned-preview__review">
               <label>
                 <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-                I reviewed the destination, exact amount, fee and expiry.
+                {state.preview.asset.type === "native"
+                  ? "I reviewed the destination, exact amount, fee and expiry."
+                  : "I reviewed the destination, exact asset and issuer, amount, fee and expiry."}
               </label>
               {state.reviewError && <p className="field-error" role="alert">{state.reviewError}</p>}
               <button className="recipient-readiness__retry" type="button" disabled={!acknowledged} onClick={confirmReview}>
@@ -330,7 +337,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
         <>
           <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
             <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
-            <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} XLM to <code>{attempt.attempt.destination}</code>.</p>
+            <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} {assetLabel(attempt.attempt.asset ?? { type: "native", code: "XLM" })} to <code>{attempt.attempt.destination}</code>.</p>
             <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
             <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
             <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
