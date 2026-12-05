@@ -47,9 +47,9 @@ Update the living roadmap after significant changes, and ensure the public MDX r
 
 ## Current workflow and technical boundaries
 
-- Current main includes wallet connectivity, Testnet balance reads, local payment drafts, MDX docs, testing/accessibility checks, and the merged read-only verification library from PR #30. The user-facing Issue #28 verification workflow is tracked separately in `docs/PROJECT_HANDOFF.md`; verify its branch/PR/merge/deployment state before making claims.
+- Current main includes wallet connectivity, Testnet balance reads, local payment drafts, MDX docs, user-facing exact-hash verification, native-XLM review/sign/controlled submission, and verified Testnet receipts. One real-wallet native-XLM Testnet payment was independently verified on 2026-12-04; a receipt for that public transaction was observed in the production read-only verifier on 2026-12-05. These observations do not establish Mainnet readiness or cover all failure paths; verify later branch/PR/deployment changes in `docs/PROJECT_HANDOFF.md` before making claims.
 - Maintain strict separation of `src/lib/payments/` domain validation, `src/lib/stellar/` network reads/verification, `src/wallet/` provider integration, and `src/components/payment/` display status.
-- Planned work is tracked in GitHub issues, including #22–#29 and controlled Testnet submission #49. Respect dependencies between destination readiness, unsigned preview, signing, controlled submission, independent verification and receipts; a merged verifier does not imply payment execution.
+- Planned work is tracked in GitHub issues. Respect dependencies between destination readiness, unsigned preview, signing, controlled submission, independent verification and receipts; a verified receipt requires independent exact payment evidence. Issued-asset execution, Mainnet and regulated payouts require separate reviewed milestones.
 - Do not change API contracts, network scope, wallet permissions, deployment settings or product claims without tests and clear documentation.
 - Preserve the protected `main`; develop on named branches and use pull requests. Do not force-push others' branches or overwrite contributor work. Ask for permission before merging or deploying unless already expressly authorized.
 
