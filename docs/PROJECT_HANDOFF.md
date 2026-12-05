@@ -6,10 +6,10 @@
 
 ## 2026-12-05 — Issue #29 verified Testnet receipts (work in progress)
 
-- **Branch/base/state:** `feat/issue-29-verified-testnet-receipts` from `origin/main` at `38300e2`; implementation is local, uncommitted, unreviewed and not deployed. Issue #29 remains open. PR #55 merged and deployed on 2026-12-04, and its merged-main CI passed; the Drips appeal remains pending per maintainer report.
+- **Branch/base/state:** `feat/issue-29-verified-testnet-receipts` from `origin/main` at `38300e2`; implementation commit `15b6674` was pushed and [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) opened. Supported-runner CI, review, merge and deployment are pending. Issue #29 remains open until merge. PR #55 merged and deployed on 2026-12-04, and its merged-main CI passed; the Drips appeal remains pending per maintainer report.
 - **Implementation:** `src/lib/payments/receipt.ts` builds an in-memory receipt only from same-process opaque verifier evidence, with exact amount, asset identity, transaction/operation/ledger, source/destination, verification time and Testnet Horizon source. `VerifiedPaymentReceipt.tsx` renders a local record and user-controlled copy of text with shortened displayed addresses and a full-hash privacy warning. The read-only verifier and submitted native-XLM flow render it only after verified evidence; the submitted view also checks the evidence against the current saved attempt and clears stale cross-tab outcomes. No receipt is persisted, uploaded or treated as proof of off-chain delivery.
 - **Validation:** on Node 22.23.3, docs links/search checks, TypeScript, ESLint, 158 deterministic unit/component tests (one opt-in live test skipped), and the 17-page production build passed. The local system-Chrome browser suite passed 53/56 on its first run; three failures were existing ambiguous text locators after the new receipt duplicated "Verified", ledger and amount text. The receipt heading and those locators were corrected, then all five affected positive/submission cases and six copy/negative cases passed in targeted reruns. The receipt was then moved outside the broad live-announcement region; three critical browser cases passed again. An opt-in read-only live Horizon check of the already public 0.1 XLM Testnet transaction passed and built a receipt from its genuine evidence (1 passed). These local browser results are provisional; pinned-browser CI is pending. No new wallet action or real network transfer was made for this branch.
-- **Limits/next action:** independent review, merge and production observation are pending. Copied text is editable and its full transaction hash can reveal public addresses. This work does not add Mainnet, issued-asset execution, bank payouts or autonomous payment actions. Review the diff, open a focused PR, await supported-runner CI and maintainer merge approval.
+- **Limits/next action:** independent review, merge and production observation are pending. Copied text is editable and its full transaction hash can reveal public addresses. This work does not add Mainnet, issued-asset execution, bank payouts or autonomous payment actions. Review PR #56 and supported-runner CI; obtain maintainer merge approval before deployment.
 
 ## 2026-12-04 — Public README and documentation evidence sync
 
@@ -98,10 +98,10 @@ Feyo is a maintained, independent, non-custodial Stellar payment product for hum
 | Copy unsigned preview XDR | Merged in PR #46; pinned Chromium CI passed | Production observation remains |
 | Next.js security upgrade | Merged in PR #47 at 16.5.0; combined PR and merged-main CI passed | Production observation remains |
 | Bounded, idempotent Testnet submission | PR #50 merged and deployed; one native-XLM real-wallet transfer independently verified on 2026-12-04 | Broader failure-path evidence and independent security review outstanding |
-| Receipts backed by verified network evidence | Implemented locally on Issue #29 branch | Review, CI, merge and production observation pending |
+| Receipts backed by verified network evidence | Proposed in PR #56 | Review, CI, merge and production observation pending |
 | Mainnet settlement, custody, off-ramp, public API/MCP execution | Not implemented | Future security/regulatory design |
 
-The production `/app` includes a controlled native-XLM Testnet submission path after PR #50. One real-wallet funded transfer matched independent Testnet ledger evidence on 2026-12-04. Public balance, recipient readiness, drafts, unsigned preview and exact-hash verification were delivered earlier. Issue #29 receipts are local on a review branch, not deployed.
+The production `/app` includes a controlled native-XLM Testnet submission path after PR #50. One real-wallet funded transfer matched independent Testnet ledger evidence on 2026-12-04. Public balance, recipient readiness, drafts, unsigned preview and exact-hash verification were delivered earlier. Issue #29 receipts are proposed in PR #56, not deployed.
 
 ## 3. Delivered read-only verification milestone (verified 2026-11-22)
 
@@ -211,7 +211,7 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 
 ## 8. Exact next actions for the next agent
 
-1. Review the Issue #29 receipt branch and its supported-runner CI. After explicit merge approval and deployment, check a verified receipt in the production read-only `/app` verifier using already public Testnet evidence. Do not claim the receipt is live before this.
+1. Review [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) and its supported-runner CI. After explicit merge approval and deployment, check a verified receipt in the production read-only `/app` verifier using already public Testnet evidence. Do not claim the receipt is live before this.
 2. Obtain independent review of the signed-XDR storage and submission threat model, and exercise broader Testnet rejection, timeout and ambiguous-outcome paths before any Mainnet discussion.
 3. Keep Issue #37 available as a scoped contributor task and review genuine contributor PRs. Issued-asset execution remains a separate milestone with exact issuer and trustline safety.
 4. Await the first Drips appeal decision and record its actual outcome in `docs/WAVE_LOG.md`. Do not claim approval or Wave eligibility before Drips decides.
