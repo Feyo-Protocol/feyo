@@ -25,6 +25,7 @@
 - **Verification cited:** merged-main CI; production checks on 2026-11-30 recorded in `docs/PROJECT_HANDOFF.md` §3a.
 - **Ecosystem/community evidence cited:** returning outside contributor merge (#40); new contributor assigned to #38; open scoped issues #27, #29, #36, #37. Other maintainers' projects were deliberately not cited.
 - **Decision:** pending. Record the outcome and date here when Drips responds. Do not apply Program labels or describe issues as Wave-eligible before approval.
+- **Post-submission evidence (not part of the 2026-11-30 appeal text):** [PR #50](https://github.com/Feyo-Protocol/feyo/pull/50) deployed controlled native-XLM Testnet submission; the [0.1 XLM transaction](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908) matched independent ledger evidence on 2026-12-04. [PR #55](https://github.com/Feyo-Protocol/feyo/pull/55) put direct product and ledger evidence in the README. [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) added evidence-backed local Testnet receipts; merged-main CI and Vercel deployment passed, and a receipt was observed in production using the already public transaction on 2026-12-05. This records genuine work for later review; it does not change the pending appeal or establish eligibility.
 
 ## Cycle record template (copy for every Wave or review)
 

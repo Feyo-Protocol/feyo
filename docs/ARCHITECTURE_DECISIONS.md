@@ -73,7 +73,7 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 
 **Validation:** mocked adapter tests for approval, rejection, missing API, account/network/sequence changes, expiry, cancellation and invalid signature; browser fixtures for explicit click and absence of submission. Real extension signing and a funded Testnet transfer remain unobserved.
 
-## ADR-009 — Receipts require opaque, exact Testnet evidence (2026-12-05; proposed in Issue #29 branch)
+## ADR-009 — Receipts require opaque, exact Testnet evidence (2026-12-05; accepted in PR #56)
 
 **Context:** a draft, wallet signature, submission response, copied flag or public hash can be made to look like a paid receipt without confirming the intended operation. Even a valid transaction hash exposes linked public addresses.
 
@@ -81,4 +81,4 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 
 **Consequences:** no server receipt store, upload, analytics, off-chain delivery claim or Mainnet implication. A read-only verification can produce a receipt for any matching public Testnet payment; it does not establish that Feyo submitted that payment. Clipboard contents can be edited, so recipients must inspect the ledger hash themselves. No receipt appears for failed, mismatched, pending or forged evidence.
 
-**Validation expected before acceptance:** deterministic native and issued-asset evidence tests, malformed/mismatch and forged-object rejection, browser copy and context-clear checks, narrow-screen overflow, supported CI, and production observation after merge. Mark this ADR accepted only after review and merge.
+**Validation:** deterministic native and issued-asset evidence tests, malformed/mismatch and forged-object rejection, browser copy and context-clear checks, narrow-screen overflow, and supported CI passed. PR #56 merged at `a99b1fb`; Vercel deployment completed, and the production read-only verifier displayed the receipt for the already public 0.1 XLM Testnet payment on 2026-12-05. The copy control reported success. No new funded payment or independent security review was performed for this receipt milestone.
