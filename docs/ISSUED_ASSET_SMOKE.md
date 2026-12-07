@@ -8,6 +8,10 @@ Run this only after the PR passes CI and a reviewer has checked its payment boun
 2. Prepare three distinct public accounts: issuer, sender and receiver. The sender and receiver must each have a trustline for the exact token. The issuer must send a small test balance to the sender outside Feyo first. Both ordinary accounts need test XLM for their reserves; the sender needs XLM for the network fee.
 3. In Freighter, select **Testnet** and connect the sender in Feyo. Confirm the token appears in the Feyo portfolio with the expected full issuer address. Check that the receiver has enough trustline capacity.
 
+For a disposable token, the official Stellar Lab can build a separate `Change Trust` transaction for each non-issuer account, followed by an issued-asset payment from the issuer to the sender. Each transaction should contain only its intended operation. If Lab disables **Sign transaction**, scroll below the operations to read its validation error; remove any extra blank operation. Sign through the wallet after reviewing the Testnet account, exact asset code and full issuer. Never enter a recovery phrase or private key into a website. Feyo itself does not issue assets or create trustlines.
+
+If the PR's Vercel preview requires a sign-in you do not have, run the checked-out PR branch locally with `npm ci` and `npm run dev`, then use its local `/app` route. Record the branch and commit used; do not treat an unmerged PR as the deployed production app.
+
 ## Send and verify
 
 1. Create a draft to the receiver for a small amount. Build the unsigned preview. Independently compare the displayed source, receiver, amount, **asset code and full issuer**, maximum XLM fee bid and expiry with your intention.

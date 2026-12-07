@@ -4,7 +4,7 @@ import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createPaymentIntent } from "../src/lib/payments/intent";
 import { assessIssuedAssetPaymentAccounts } from "../src/lib/stellar/issued-asset-readiness";
 import { paymentAttemptStorageKey, persistSignedTestnetPaymentAttempt, readTestnetPaymentAttempt, reconcileTestnetPaymentAttempt, submitPersistedTestnetPaymentAttempt } from "../src/lib/stellar/payment-attempt";
-import { buildUnsignedTestnetPaymentPreview, confirmUnsignedPaymentReview } from "../src/lib/stellar/payment-preview";
+import { buildUnsignedTestnetPaymentPreview, confirmUnsignedPaymentReview, decodeUnsignedTestnetPaymentXdr } from "../src/lib/stellar/payment-preview";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
 
 const signer = Keypair.random();
@@ -61,6 +61,31 @@ test("issued asset preflight requires exact authorized trustlines, available bal
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true },
   ] }), destinationAccount()).ok, false);
   assert.equal(assessIssuedAssetPaymentAccounts(sourceAccount(), destinationAccount(), source, destination, { ...asset, issuer: source }, "10000000", "100").ok, false);
+});
+
+test("five-character issued asset keeps its code and issuer in the Testnet preview XDR", async () => {
+  const fiveCharacterAsset = { type: "issued" as const, code: "FEYOT", issuer };
+  const trustline = { asset_type: "credit_alphanum12", asset_code: "FEYOT", asset_issuer: issuer,
+    balance: "10", limit: "100", is_authorized: true, selling_liabilities: "0", buying_liabilities: "0" };
+  const sender = sourceAccount({ balances: [{ asset_type: "native", balance: "100" }, trustline] });
+  const receiver = destinationAccount({ balances: [{ ...trustline, balance: "0" }] });
+  assert.equal(assessIssuedAssetPaymentAccounts(sender, receiver, source, destination, fiveCharacterAsset, "10000000", "100").ok, true);
+  const intent = createPaymentIntent({ intentId: "pi_fivechar01", idempotencyKey: "five-character-asset",
+    createdAt: now.toISOString(), destination, amount: "1", asset: fiveCharacterAsset, network: "testnet" });
+  assert.ok(intent.ok);
+  const fetchImpl = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return response(sender);
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) return response(receiver);
+    if (url.endsWith("/fee_stats")) return response({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } });
+    throw Error(`Unexpected URL: ${url}`);
+  }) as typeof fetch;
+  const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, { fetchImpl, now: () => now });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.error));
+  const decoded = decodeUnsignedTestnetPaymentXdr(built.preview.unsignedXdr);
+  assert.ok(decoded.ok, JSON.stringify(!decoded.ok && decoded.error));
+  assert.deepEqual(decoded.value.asset, fiveCharacterAsset);
+  assert.equal(decoded.value.amountStroops, "10000000");
 });
 
 test("issued asset flow keeps issuer identity through review, saved attempt, submission and independent receipt evidence", async () => {

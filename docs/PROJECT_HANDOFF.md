@@ -1,8 +1,22 @@
 # Feyo — project continuity and engineering handoff
 
-**Snapshot:** 2026-12-05. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
+**Snapshot:** 2026-12-07. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
 > **IMPORTANT: State is date-scoped.** [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) merged on 2026-12-05 with passing merged-main CI and Vercel production deployment; a receipt for the previously verified native-XLM Testnet transfer was observed in production. [PR #57](https://github.com/Feyo-Protocol/feyo/pull/57) merged the documentation handoff at `c7aac28`; merged-main CI and Vercel deployment passed. Issue #58's issued-asset implementation is a separate branch/PR and has no real-wallet transfer evidence yet. The first Drips appeal was submitted on 2026-11-30 and remains pending in the last verified log; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
+
+## 2026-12-07 — Agreed next priorities
+
+1. Finish Issue #58 in draft PR #59: review payment and signed-attempt boundaries, cover meaningful gaps, obtain a separate security review and complete one user-controlled issued-asset Testnet smoke test before claiming live support. Merge and production deployment require maintainer approval.
+2. Build a small merchant payment-request journey that gives a payer an exact recipient, asset and amount to review, then shows independently verified payment evidence. Scope it from real user feedback after the current payment path is sound; public APIs and agent execution remain later work.
+3. Maintain an authentic contributor backlog from observed defects and product needs. Review outside contributions promptly, keep issue ownership clear and preserve attribution. Do not create issues merely to increase counts or apply Drips Program labels before approval.
+4. Keep the README and demo evidence easy to verify: deployed behavior, CI, real Testnet transactions, contributor work and explicit limitations. The first appeal was pending in the last recorded observation; the Drips dashboard remains the source of truth. This priority order does not imply Wave eligibility or rewards.
+
+## 2026-12-07 — Issue #58 first-pass maintainer review
+
+- **State:** This follow-up is on `feat/testnet-issued-asset-payment` in draft [PR #59](https://github.com/Feyo-Protocol/feyo/pull/59), whose prior head was `ce752703cfaab7bee7e471ded76852b61f9758af`. No merge, production deployment, independent reviewer or live issued-asset transfer is claimed. The Vercel PR preview previously redirected unauthenticated access to sign-in.
+- **Review and change:** Inspected exact trustline/issuer checks, unsigned XDR construction and decoding, signing comparisons, persisted asset-bound attempts, pre-broadcast rechecks and receipt matching. No blocking defect was established in this first pass; this is a maintainer self-review, not independent security approval. Added a deterministic five-character `credit_alphanum12` preview/XDR test because earlier issued-asset fixtures exercised only a four-character code. The manual smoke guide now records the Lab blank-operation validation pitfall observed during setup and a local-branch fallback when the preview is access protected.
+- **Validation:** `npm test` passed 163 tests with one opt-in live test skipped; `npx tsc --noEmit`, ESLint, docs link check, docs search check and `git diff --check` passed locally. No new browser run or build was needed for the added test and documentation; the existing PR head had passed pinned Chromium CI before this follow-up. CI for the new head is pending until pushed.
+- **Next gates:** Obtain a separate security review and user-controlled small Testnet issued-asset payment with independently matched transaction and operation evidence. The user's funded Testnet setup does not establish a trustline or payment; no new public wallet details are recorded here without consent. Keep PR #59 draft and claims limited to fixture-tested behavior until the gates are satisfied.
 
 ## 2026-12-05 — Issue #58 issued-asset Testnet execution (in progress)
 
