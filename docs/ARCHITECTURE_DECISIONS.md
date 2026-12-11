@@ -1,5 +1,11 @@
 # Feyo — architecture decisions and guardrails
 
+## ADR-011 — Unauthenticated reusable Testnet XLM requests (2026-12-11; proposed in Issue #60)
+
+**Problem:** merchants/testers currently need to ask payers to retype a recipient and exact amount. **Decision:** a separate `/app/requests` route creates a versioned, bounded URL-fragment request containing only recipient, amount, Testnet and native XLM identity. Strict parsing rejects duplicate/unknown fields and unsupported network/asset/version. No wallet connection, signing, draft or broadcast is triggered by loading the link. The payer must explicitly copy the reviewed request into an editable form and continue through existing payment controls. Fragment changes remount the workspace and discard session drafts/review state; saved attempts retain their existing account-scoped recovery rules.
+
+**Limits:** links are unauthenticated, editable and reusable; they do not prove merchant identity or unique invoice payment. No status, identity label, signed XDR, memo, customer information or secret is accepted. Fragments avoid HTTP request payloads but are visible to browser history and origin scripts. No backend, Mainnet, API or issued-asset request is added. Validation includes hostile/ambiguous parsing, exact decimal round-trip, explicit import, fragment replacement, no automatic signing/submission and mobile layout. A real wallet smoke check and merge/deployment are separately recorded.
+
 Keep this as a small **append-only decision log**. Significant changes to product architecture, trust boundaries, dependencies, data storage, APIs or payment execution need a dated entry recording context, options, decision, consequences, tests and related PR. Decisions do not imply implementations are merged.
 
 ## ADR-001 — Non-custodial, explicit user authorization (2026-11-21; standing policy)

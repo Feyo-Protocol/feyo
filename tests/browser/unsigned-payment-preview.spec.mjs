@@ -176,7 +176,8 @@ test('signs only after a separate click, validates the returned envelope and nev
   expect(submissions).toEqual([]);
 });
 
-test('submits only after a separate click and verifies the exact payment from ledger evidence', async ({ page }) => {
+for (const fromRequest of [false, true]) {
+test(`submits only after a separate click and verifies the exact payment from ledger evidence${fromRequest ? ' from a shared request' : ''}`, async ({ page }) => {
   const signer = Keypair.random();
   const address = signer.publicKey();
   await page.exposeFunction('__feyoSignXdr', (xdr) => {
@@ -211,7 +212,16 @@ test('submits only after a separate click and verifies the exact payment from le
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ hash, ledger: 123456, successful: true, created_at: new Date().toISOString(), source_account: address, operation_count: 1 }) });
   });
-  await createDraft(page, address);
+  if (fromRequest) {
+    await page.goto(`/app/requests#v=1&network=testnet&asset=XLM&to=${recipientAddress}&amount=1.8700001`);
+    await expect(page.locator('#recipient')).toHaveValue('');
+    await page.getByRole('button', { name: 'Use request details' }).click();
+    await page.getByRole('button', { name: 'Connect Freighter' }).click();
+    await expect(page.getByTestId('wallet-public-address')).toHaveText(address);
+    await page.getByRole('button', { name: /Create local draft/ }).click();
+  } else {
+    await createDraft(page, address);
+  }
   const preview = page.locator('.unsigned-preview');
   await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
   await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
@@ -238,6 +248,7 @@ test('submits only after a separate click and verifies the exact payment from le
   await expect(page.locator('.unsigned-preview').getByTestId('verified-receipt')).toHaveCount(0);
   await expect(page.locator('.unsigned-preview').getByRole('button', { name: 'Check exact hash' })).toBeVisible();
 });
+}
 
 test('a declined Freighter signing prompt stays reviewed and never claims submission', async ({ page }) => {
   await installMockFreighter(page);

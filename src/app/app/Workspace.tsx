@@ -14,6 +14,7 @@ import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, M
 import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
 import type { WalletState } from "@/wallet/types";
+import type { TestnetPaymentRequest } from "@/lib/payments/request";
 
 type BalanceState = { address: string; balances: StellarAssetBalance[] } | { address: string; error: StellarBalanceError } | null;
 
@@ -21,7 +22,7 @@ function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-5)}`;
 }
 
-export default function Workspace() {
+export default function Workspace({ paymentRequest }: { paymentRequest?: TestnetPaymentRequest }) {
   const [walletAdapter] = useState(() => new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
   const [balanceState, setBalanceState] = useState<BalanceState>(null);
@@ -137,13 +138,21 @@ export default function Workspace() {
 
   return (
     <main className="workspace-shell">
-      <header className="workspace-nav">
+      <header className="workspace-nav" onClick={(event) => {
+        if (!paymentRequest) return;
+        const anchor = (event.target as HTMLElement).closest("a");
+        const href = anchor?.getAttribute("href");
+        if (href?.startsWith("#")) {
+          event.preventDefault();
+          document.getElementById(href.slice(1))?.scrollIntoView();
+        }
+      }}>
         <Link className="workspace-brand" href="/"><span>f</span> feyo</Link>
         <nav aria-label="Workspace navigation">
           <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a>
-          <Link href="/docs/stellar">Docs</Link>
+          <Link href="/app/requests">Request payment</Link><Link href="/docs/stellar">Docs</Link>
         </nav>
-        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/docs/stellar">Docs</Link></div></details>
+        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/docs/stellar">Docs</Link></div></details>
         <span className="network-pill"><i /> Stellar Testnet</span>
       </header>
 
@@ -153,6 +162,13 @@ export default function Workspace() {
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
+      {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
+        <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
+        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code></dd><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></dl>
+        <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
+        <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey("native:XLM"); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
+        <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
+      </section>}
       <div className="workspace-grid">
         <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">Connect your wallet</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? "Connected" : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? "Wrong network" : wallet.status === "error" ? "Connection issue" : wallet.status === "connecting" ? "Connecting" : "Disconnected"}</span></div>

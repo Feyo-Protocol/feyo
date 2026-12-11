@@ -64,6 +64,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 
 - Well-defined supported issued assets, issuer/trustline identity and limits. Research verified Stellar USDC paths; never hard-code any arbitrary issued asset as USDC.
 - Payment requests/links, clear merchant and payer screens, careful memo handling, audit-friendly reconciliation and exports.
+- **In development — Issue #60:** reusable native-XLM Testnet request links with recipient/amount review and explicit import into the existing workspace. This is a separate branch from issued-asset PR #59; it does not add authenticated invoices, request payment tracking or issued-asset execution.
 - Privacy-conscious payment history with reliable error and retry states.
 - Fee sponsorship/no-XLM onboarding only after security, cost and network behavior review.
 - Developer examples and a versioned authenticated intent/status API, with durable idempotency, rate limits, access controls and observability.

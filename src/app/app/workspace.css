@@ -149,3 +149,9 @@
 .unsigned-preview__review button:disabled { cursor: not-allowed; opacity: .55; }
 .unsigned-preview .create-draft-button { width: 100%; }
 @media (max-width: 540px) { .recipient-readiness__details { grid-template-columns: 1fr; } .recipient-readiness { padding: 12px; } .unsigned-preview .recipient-readiness__heading { flex-wrap: wrap; } }
+.request-panel { margin: 22px 0; max-width: 780px; }
+.request-panel p { margin: 12px 0; line-height: 1.65; }
+.request-panel h2 { margin-bottom: 12px; font-size: 1.2rem; font-weight: 700; }
+.request-panel code, .request-panel dd { overflow-wrap: anywhere; }
+.request-panel dd { margin: 4px 0 16px; }
+.request-panel textarea { width: 100%; min-width: 0; padding: 12px; border: 1px solid #b9c8d9; border-radius: 8px; font: inherit; overflow-wrap: anywhere; }

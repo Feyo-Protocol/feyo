@@ -28,6 +28,8 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 
 ## Feature status
 
+**Development branch — Issue #60:** `/app/requests` creates reusable Testnet XLM payment links. Payers inspect the recipient and exact amount before importing them into the existing draft flow. This branch has no merchant authentication or invoice tracking, and its request journey has no recorded real-wallet transfer yet. See the [request walkthrough](src/app/docs/payment-requests/page.mdx). The separate issued-asset PR #59 remains a draft.
+
 | Area | Status | Scope |
 | --- | --- | --- |
 | Testnet workspace and wallet connection | Implemented | Public address access; unsupported networks rejected |

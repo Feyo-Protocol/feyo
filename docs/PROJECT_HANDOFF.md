@@ -1,8 +1,22 @@
 # Feyo — project continuity and engineering handoff
 
-**Snapshot:** 2026-12-05. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
+**Snapshot:** 2026-12-11. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
 > **IMPORTANT: State is date-scoped.** [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) merged on 2026-12-05 with passing merged-main CI and Vercel production deployment; a receipt for the previously verified native-XLM Testnet transfer was observed in production. This is one Testnet payment and one read-only receipt check, not Mainnet readiness or independent security review. The first Drips appeal was submitted on 2026-11-30 and remains pending in the last verified log; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
+
+## Agreed priorities (2026-12-07; retained on the separate request branch)
+
+1. Review and complete issued-asset Issue #58/PR #59, including a separate security review and a user-controlled live Testnet transfer. PR #59 remains draft; passing fixtures are not live proof.
+2. Build a merchant payment-request journey that lets the payer inspect an exact recipient, asset and amount and use the existing independently verified payment flow. On 2026-12-11 the maintainer asked to continue the next build; Issue #60 implements the native-XLM portion independently from PR #59 so its pending issued-asset gates remain intact.
+3. Keep a genuine contributor backlog from user friction and defects, review contributions promptly, and preserve attribution. No issue quotas or Program funding claims.
+4. Make README, app, CI, public Testnet evidence, demos and outside contributor work easy to verify. Keep the pending appeal status separate from product readiness; the Drips dashboard determines eligibility.
+
+## 2026-12-11 — Issue #60 Testnet XLM payment requests (development branch)
+
+- **Branch/base/state:** `feat/testnet-payment-requests` from `main` at `c7aac285173858018ebef4f4146c141405fd1296`, scoped in [Issue #60](https://github.com/Feyo-Protocol/feyo/issues/60). Changes are not merged or production deployed. The separate draft PR #59 at `ebc03d8` has passing CI per the prior session; it still needs separate review and live issued-asset evidence. No independent review or real wallet payment is claimed for the request journey.
+- **Implementation:** `src/lib/payments/request.ts` defines a bounded version-1 native-XLM/Testnet fragment format with exact amount/public-address validation and rejection of duplicate/unknown fields. `/app/requests` creates links, invalidates them on edit, handles clipboard failures and stale completions, and shows invalid links without payment controls. `Workspace` displays a full request and imports its values only after a deliberate click, leaving the form editable and preserving existing draft/review/sign/submit/verify controls. Fragment replacement remounts the workspace; internal section navigation preserves the request fragment. Documentation, roadmap and ADR-011 describe unauthenticated, reusable requests and absent invoice tracking.
+- **Validation in progress:** 160 deterministic tests passed with one opt-in live test skipped. The focused 13-browser-test run passed with system Chrome, including the mocked shared-request signing/submission/receipt/reload path. Initial unit execution picked up stale compiled PR #59 tests from `.test-build`; moved that generated directory aside and rebuilt before reporting the clean result. Local Node 24 checks were provisional; Node 22.23.3 lint/build and the final browser suite are being checked before push. No signature, network payment or bank payout was made.
+- **Limits and next step:** shareable URLs are editable and linkable, not authenticated merchant identities or unique invoices. Requests may be paid repeatedly; verify prior payments outside the request. No expiry, backend store, merchant status view, issued-asset requests, memos, public API, Mainnet or agent execution. Obtain review, CI and maintainer merge approval, then run the documented real wallet Testnet smoke check before stronger live-flow claims. Deployment is a separate observation. Do not use this work as a claim of Wave acceptance.
 
 ## 2026-12-05 — Issue #29 verified Testnet receipts merged and deployed
 
