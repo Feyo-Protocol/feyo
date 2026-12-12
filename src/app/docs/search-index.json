@@ -9,7 +9,7 @@
     "href": "/docs#start-here",
     "title": "Documentation",
     "section": "Start here",
-    "summary": "Getting started — understand the repository and current development workflow."
+    "summary": "Payment requests — create a link and inspect the payer journey."
   },
   {
     "href": "/docs#what-feyo-is-building",
@@ -213,7 +213,7 @@
     "href": "/docs/payment-requests",
     "title": "Testnet payment requests",
     "section": "",
-    "summary": "PR #61 adds a request creator for native XLM on Stellar Testnet. A merchant or tester enters a public recipient address and exact amount, then shares the generated link. The pa"
+    "summary": "PR #61 merged and deployed a request creator for native XLM on Stellar Testnet. A merchant or tester enters a public recipient address and exact amount, then shares the generat"
   },
   {
     "href": "/docs/payment-requests#create-and-use-a-request",
@@ -300,22 +300,22 @@
     "summary": "PR #31 completed Issue #28 and deployed a read-only transaction-hash interface against exact expected Testnet payment evidence, with bounded requests, cancellation and accessib"
   },
   {
-    "href": "/docs/roadmap#next-trustworthy-testnet-payment-preparation",
+    "href": "/docs/roadmap#delivered-testnet-payment-preparation",
     "title": "Roadmap",
-    "section": "Next: trustworthy Testnet payment preparation",
+    "section": "Delivered: Testnet payment preparation",
     "summary": "Delivered — Issue #24 (PR #40): multiple session-only drafts scoped to the connected account and network, with select, clear and confirmed clear-all."
   },
   {
-    "href": "/docs/roadmap#then-explicitly-authorized-testnet-transactions",
+    "href": "/docs/roadmap#delivered-explicitly-authorized-testnet-transactions",
     "title": "Roadmap",
-    "section": "Then: explicitly authorized Testnet transactions",
+    "section": "Delivered: explicitly authorized Testnet transactions",
     "summary": "Delivered — Issue #26 (PR #35): preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit re"
   },
   {
     "href": "/docs/roadmap#longer-term-stablecoins-developers-and-agents",
     "title": "Roadmap",
     "section": "Longer-term: stablecoins, developers and agents",
-    "summary": "Issue #60 adds reusable native-XLM Testnet payment requests, tracked in PR #61. Payers inspect and import the details into the existing workspace. See payment requests. There i"
+    "summary": "PR #61 merged and deployed reusable native-XLM Testnet payment requests on 2026-12-12. Payers inspect and import the details into the existing workspace. See payment requests. "
   },
   {
     "href": "/docs/roadmap#build-with-us",

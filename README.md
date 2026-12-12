@@ -8,6 +8,16 @@ Integrating payments requires clear authorization, precise asset and amount hand
 
 [Open the deployed Testnet workspace](https://feyo-silk.vercel.app/app) · [Read the product documentation](https://feyo-silk.vercel.app/docs) · [Inspect a Feyo-submitted Testnet payment](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908)
 
+## Try a payment request
+
+1. Open the [deployed request creator](https://feyo-silk.vercel.app/app/requests), enter a public Testnet recipient address and an exact XLM amount, then create a link. No wallet is needed for this step.
+2. Open the link in another tab. Check the full recipient and amount, then select **Use request details**. Opening or importing the link sends no funds.
+3. To continue, connect a dedicated funded Testnet wallet and create a local draft. Review the preview, approve signing in the wallet, submit separately and check the exact transaction hash. See the [walkthrough](src/app/docs/payment-requests/page.mdx).
+
+Requests are reusable and do not authenticate a merchant or track a unique invoice. Check earlier payments before paying again. For feedback, describe the step that was unclear and the expected result in a [bug report](https://github.com/Feyo-Protocol/feyo/issues/new?template=bug_report.yml); never include secrets or signed XDR.
+
+**Release evidence:** [issued-asset implementation #59](https://github.com/Feyo-Protocol/feyo/pull/59) and [payment requests #61](https://github.com/Feyo-Protocol/feyo/pull/61) merged on 2026-12-12. [Merged-main CI](https://github.com/Feyo-Protocol/feyo/actions/runs/48936625909) passed 165 deterministic tests and 62 browser tests. The deployed request creator/review/import flow was observed without signing or submitting; it is not a funded request-flow test. [Independent review and live Testnet validation](https://github.com/Feyo-Protocol/feyo/issues/63) remain open.
+
 ## What works today
 
 - Connect a wallet on Stellar Testnet, with account and network change handling and recoverable connection errors.
@@ -28,7 +38,7 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 
 ## Feature status
 
-**Payment requests — Issue #60 / PR #61:** `/app/requests` creates reusable Testnet XLM payment links. Payers inspect the recipient and exact amount before importing them into the existing draft flow. The request flow has no merchant authentication or invoice tracking, and its request journey has no recorded real-wallet transfer yet. See the [request walkthrough](src/app/docs/payment-requests/page.mdx). Issued-asset PR #59 merged on 2026-12-12; its live smoke test and independent security review remain outstanding.
+**Deployed payment requests — [PR #61](https://github.com/Feyo-Protocol/feyo/pull/61):** `/app/requests` creates reusable Testnet XLM payment links. Payers inspect the recipient and exact amount before importing them into the existing draft flow. The request flow has no merchant authentication or invoice tracking, and its request journey has no recorded real-wallet transfer yet. See the [request walkthrough](src/app/docs/payment-requests/page.mdx). Issued-asset PR #59 merged on 2026-12-12; its live smoke test and independent security review remain outstanding.
 
 | Area | Status | Scope |
 | --- | --- | --- |
@@ -99,7 +109,7 @@ Set `NEXT_PUBLIC_SITE_URL` to your **actual HTTPS origin** when deploying public
 
 If the variable is missing or invalid, the metadata base falls back to `http://localhost:3000` **only for local development** and `/robots.txt` disallows indexing. Preview deployments (`VERCEL_ENV=preview`) are also non-indexable. Once the actual HTTPS origin is configured, `/sitemap.xml` lists public landing and documentation pages; the Testnet-only `/app` workspace is excluded from the sitemap, blocked by robots, and marked `noindex`.
 
-The generated `/opengraph-image` is a lightweight branded social image that describes the Testnet balance viewer and local payment drafts; it does not advertise Mainnet settlement or bank payouts. Run `npm test` for offline SEO policy regression tests.
+The generated `/opengraph-image` describes Testnet payment requests, wallet approval and verified receipts, with an explicit test-asset boundary. Run `npm test` for offline SEO policy regression tests.
 
 ## Architecture and repository layout
 

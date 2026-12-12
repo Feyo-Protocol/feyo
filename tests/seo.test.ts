@@ -46,5 +46,8 @@ test("each main route has accurate, distinct metadata; /app is noindex", () => {
   assert.equal(workspaceMetadata.alternates?.canonical, "/app");
   assert.deepEqual(workspaceMetadata.robots, { index: false, follow: false });
   assert.equal(rootMetadata.twitter && "card" in rootMetadata.twitter ? rootMetadata.twitter.card : undefined, "summary_large_image");
-  assert.match(String(workspaceMetadata.description), /cannot sign, send, or settle/);
+  assert.match(String(workspaceMetadata.description), /Testnet/);
+  assert.match(String(workspaceMetadata.description), /wallet/);
+  assert.match(String(workspaceMetadata.description), /submit separately/);
+  assert.doesNotMatch(JSON.stringify([rootMetadata, landingMetadata, workspaceMetadata]), /cannot sign|no live transfers|No funds can be sent|read-only Testnet workspace/i);
 });
