@@ -1,0 +1,26 @@
+export const metadata = { title: "Testnet payment requests" }
+
+# Testnet payment requests
+
+PR #61 adds a [request creator](/app/requests) for native XLM on Stellar Testnet. A merchant or tester enters a public recipient address and exact amount, then shares the generated link. The payer sees the full address, asset, amount and network before choosing **Use request details** to copy them into the payment form. No wallet action happens when the link opens.
+
+This is a Testnet feature; test XLM has no monetary value. Issued-asset requests, Mainnet and invoice tracking are outside this version. Check PR #61 and the deployment state in the repository handoff for release status.
+
+## Create and use a request
+
+1. Open **Request payment** from the workspace navigation, or visit `/app/requests`.
+2. Enter the recipient's public G-address and a positive XLM amount with up to seven decimal places. Select **Create request link**. Editing either field removes the old link.
+3. Copy the link or open it to inspect the payer view. Anyone with it can read the recipient and amount.
+4. The payer confirms the recipient through a trusted channel, then selects **Use request details**. The form stays editable; changes create a payment with those edited details.
+5. Connect the payer's Testnet wallet, create a local draft, build a preview, review the exact fields, and approve signing in the wallet. Submit the saved envelope separately and check its original hash. Existing account, memo, expiry, retry and verification checks apply.
+6. A receipt appears only after independent matching Testnet transaction evidence. The request link itself never proves that a payment happened.
+
+## What the link means
+
+Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from being paid again, or provide order reconciliation. Before paying, confirm the address with the merchant and check your earlier transactions. A matching receipt is payment evidence, not proof that a unique invoice was fulfilled.
+
+Version 1 accepts only `v`, `network`, `asset`, `to` and `amount` in the URL fragment, with exactly one of each. Network must be `testnet` and asset must be `XLM`. Unknown fields, duplicate fields and oversized or malformed inputs fail closed. The fragment keeps the request payload out of the HTTP URL sent to the server, but browser history, clipboard access, screenshots and scripts running on the page can still reveal it. Never put secrets or customer information in a request.
+
+## Manual smoke check
+
+Create a request for a disposable funded Testnet recipient and a small amount. Open it in another tab; confirm the full recipient and exact amount. Verify that no signature prompt appears until you explicitly build and review a draft and select the wallet signing action. After any authorized transfer, compare Feyo's receipt with the exact public transaction operation. Record the branch, commit, wallet/browser versions and result; do not describe a fixture test as a real transfer.

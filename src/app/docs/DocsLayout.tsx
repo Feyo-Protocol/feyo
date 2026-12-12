@@ -11,6 +11,7 @@ const navigation = [
   { href: "/docs/architecture", label: "Architecture" },
   { href: "/docs/stellar", label: "Stellar" },
   { href: "/docs/payments", label: "Payment intents" },
+  { href: "/docs/payment-requests", label: "Payment requests" },
   { href: "/docs/issued-assets", label: "Issued assets" },
   { href: "/docs/api", label: "Developer API" },
   { href: "/docs/mcp", label: "MCP server" },
