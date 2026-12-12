@@ -12,6 +12,7 @@ const signer = Keypair.random(); // Ephemeral fixture; no real wallet or funded 
 const source = signer.publicKey();
 const destination = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
 const alternate = "GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3";
+const issuer = "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD";
 const now = new Date("2026-12-02T12:00:00.000Z");
 
 function horizon(sequence = "10"): typeof fetch {
@@ -84,6 +85,42 @@ test("approved signing passes exact Testnet context and returns a signed, unsubm
   const signed = TransactionBuilder.fromXDR(result.signedXdr, STELLAR_TESTNET_PASSPHRASE);
   assert.ok(signed instanceof Transaction);
   assert.equal(signed.signatures.length, 1);
+});
+
+test("issued-asset signing retains the exact issuer through the wallet approval boundary", async () => {
+  const asset = { type: "issued" as const, code: "TUSD", issuer };
+  const intent = createPaymentIntent({ intentId: "pi_issuedsign01", idempotencyKey: "issued-signing-key-01", createdAt: now.toISOString(),
+    destination, amount: "1", asset, network: "testnet" });
+  assert.ok(intent.ok);
+  const fetchImpl = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, sequence: "10", balances: [
+      { asset_type: "native", balance: "100" },
+      { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "10", limit: "100", is_authorized: true },
+    ] }));
+    if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [
+      { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "0", limit: "100", is_authorized: true },
+    ] }));
+    if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }));
+    throw Error(`Unexpected URL ${url}`);
+  }) as typeof fetch;
+  const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, { fetchImpl, now: () => now });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.error));
+  const reviewed = confirmUnsignedPaymentReview(built.preview, { acknowledged: true, now: () => now });
+  assert.ok(reviewed.ok);
+  const { adapter, getSignCalls } = wallet();
+  await adapter.connect();
+  const signed = await adapter.signReviewedPayment(reviewed.review, { approved: true, fetchImpl, now: () => now });
+  assert.ok(signed.ok, JSON.stringify(!signed.ok && signed));
+  assert.equal(getSignCalls(), 1);
+  const decoded = TransactionBuilder.fromXDR(signed.signedXdr, STELLAR_TESTNET_PASSPHRASE);
+  assert.ok(decoded instanceof Transaction);
+  const operation = decoded.operations[0];
+  assert.equal(operation.type, "payment");
+  if (operation.type === "payment") {
+    assert.equal(operation.asset.getCode(), "TUSD");
+    assert.equal(operation.asset.getIssuer(), issuer);
+  }
 });
 
 test("signing stops before the wallet prompt on stale sequence, expiry, account or network changes", async () => {

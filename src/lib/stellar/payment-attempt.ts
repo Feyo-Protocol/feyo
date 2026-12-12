@@ -1,10 +1,14 @@
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
+import type { PaymentAsset } from "../payments/intent";
+import { isValidStellarPublicKey } from "./address";
+import { recheckIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 import { readTestnetSourceSequence } from "./source-sequence";
 import {
   isReviewedUnsignedTestnetPayment,
   MAX_PREVIEW_FEE_STROOPS,
+  samePaymentAsset,
   type ReviewedUnsignedTestnetPayment,
 } from "./payment-preview";
 import {
@@ -20,7 +24,9 @@ const SUBMISSION_TIMEOUT_MS = 12_000;
 
 /** The signed envelope is a bearer authorization until its time bound expires. */
 export interface StoredTestnetPaymentAttempt {
-  version: 1;
+  version: 1 | 2;
+  /** Absent only in legacy v1 records, which always represent native XLM. */
+  asset?: PaymentAsset;
   attemptId: string;
   intentId: string;
   idempotencyKey: string;
@@ -66,9 +72,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function attemptAsset(attempt: StoredTestnetPaymentAttempt): PaymentAsset | null {
+  if (attempt.version === 1) return attempt.asset === undefined ? { type: "native", code: "XLM" } : null;
+  if (attempt.version !== 2 || !isRecord(attempt.asset)) return null;
+  if (attempt.asset.type === "native" && attempt.asset.code === "XLM") return { type: "native", code: "XLM" };
+  if (attempt.asset.type === "issued" && typeof attempt.asset.code === "string" &&
+    /^[A-Za-z0-9]{1,12}$/.test(attempt.asset.code) && isValidStellarPublicKey(attempt.asset.issuer)) {
+    return { type: "issued", code: attempt.asset.code, issuer: attempt.asset.issuer };
+  }
+  return null;
+}
+
+function fingerprint(attempt: StoredTestnetPaymentAttempt, asset: PaymentAsset): string {
+  const fields = [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
+    attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash];
+  if (attempt.version === 2) fields.push(asset.type, asset.code, asset.type === "issued" ? asset.issuer : "");
+  return fields.join("|");
+}
+
 function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
   try {
-    if (attempt.version !== 1 || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
+    const asset = attemptAsset(attempt);
+    if (!asset || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
       !HASH.test(attempt.transactionHash) || !INTEGER.test(attempt.amountStroops) ||
       !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < BigInt(100) || BigInt(attempt.feeStroops) > MAX_PREVIEW_FEE_STROOPS ||
       !INTEGER.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
@@ -81,14 +106,14 @@ function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
       hashHex(tx.hash()) !== attempt.transactionHash) return false;
     const operation = tx.operations[0];
     if (operation.type !== "payment" || operation.source !== undefined ||
-      operation.destination !== attempt.destination || !operation.asset.isNative()) return false;
+      operation.destination !== attempt.destination ||
+      !samePaymentAsset(operation.asset.isNative()
+        ? { type: "native", code: "XLM" }
+        : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" }, asset)) return false;
     const amount = parsePaymentAmount(operation.amount);
     if (!amount.ok || amount.value.minorUnits.toString() !== attempt.amountStroops) return false;
     if (!Keypair.fromPublicKey(attempt.source).verify(tx.hash(), tx.signatures[0].signature)) return false;
-    return attempt.intentFingerprint === [
-      attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
-      attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash,
-    ].join("|");
+    return attempt.intentFingerprint === fingerprint(attempt, asset);
   } catch {
     return false;
   }
@@ -145,11 +170,12 @@ function persistUnderLock(
       signed.signatures.length !== 1) throw new Error("Changed envelope");
     const transactionHash = hashHex(signed.hash());
     const attempt: StoredTestnetPaymentAttempt = {
-      version: 1,
+      version: 2,
+      asset: preview.asset,
       attemptId: crypto.randomUUID(),
       intentId: preview.intentId,
       idempotencyKey: preview.idempotencyKey,
-      intentFingerprint: [preview.intentId, preview.idempotencyKey, preview.source, preview.destination, preview.amountStroops, preview.feeStroops, preview.sequence, preview.minTime, preview.maxTime, transactionHash].join("|"),
+      intentFingerprint: "",
       source: preview.source,
       destination: preview.destination,
       amountStroops: preview.amountStroops,
@@ -162,6 +188,7 @@ function persistUnderLock(
       createdAt: now().toISOString(),
       broadcastRequested: false,
     };
+    attempt.intentFingerprint = fingerprint(attempt, preview.asset);
     if (!matchesEnvelope(attempt) || signed.fee !== preview.feeStroops ||
       signed.timeBounds?.minTime !== preview.minTime) throw new Error("Signed fields did not match review");
     if (!writeAttempt(storage, attempt)) {
@@ -202,13 +229,15 @@ export async function persistSignedTestnetPaymentAttempt(
 }
 
 function expected(attempt: StoredTestnetPaymentAttempt) {
+  const asset = attemptAsset(attempt);
+  if (!asset) throw new Error("Invalid stored asset");
   return {
     network: "testnet" as const,
     transactionHash: attempt.transactionHash,
     source: attempt.source,
     destination: attempt.destination,
     amountStroops: BigInt(attempt.amountStroops),
-    asset: { type: "native" as const, code: "XLM" as const },
+    asset,
   };
 }
 
@@ -358,6 +387,15 @@ async function submitUnderLock(
   }
   if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal))) {
     return { status: "blocked", message: "The destination may require a memo or could not be checked. Feyo cannot send a memo in this milestone, so nothing was submitted." };
+  }
+  const asset = attemptAsset(attempt);
+  if (!asset) return { status: "blocked", message: "The saved asset identity is invalid. Nothing was submitted." };
+  if (asset.type === "issued") {
+    const readiness = await recheckIssuedAssetPaymentAccounts(
+      attempt.source, attempt.destination, asset, attempt.amountStroops, attempt.feeStroops,
+      options.fetchImpl ?? globalThis.fetch, options.signal,
+    );
+    if (!readiness.ok) return { status: "blocked", message: `${readiness.message} Nothing was submitted.` };
   }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed before broadcast." };
   const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);

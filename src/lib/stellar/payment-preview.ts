@@ -5,8 +5,9 @@ import {
   Transaction,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import type { PaymentIntent } from "../payments/intent";
+import type { PaymentAsset, PaymentIntent } from "../payments/intent";
 import { parsePaymentAmount } from "../payments/money";
+import { assessIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 
@@ -48,6 +49,7 @@ export type UnsignedPaymentPreviewErrorCode =
   | "unfunded_source"
   | "unfunded_destination"
   | "insufficient_source_balance"
+  | "issued_asset_not_ready"
   | "fee_unavailable"
   | "fee_too_high"
   | "malformed_response"
@@ -66,7 +68,7 @@ export interface DecodedUnsignedTestnetPayment {
   networkPassphrase: string;
   source: string;
   destination: string;
-  asset: { type: "native"; code: "XLM" };
+  asset: PaymentAsset;
   /** Canonical decimal amount, e.g. "1.87". */
   amount: string;
   /** Exact integer amount in stroops as a decimal string. */
@@ -179,6 +181,11 @@ interface SourceAccountContext {
   nativeBalance: string;
 }
 
+export function samePaymentAsset(left: PaymentAsset, right: PaymentAsset): boolean {
+  return left.type === right.type && left.code === right.code &&
+    (left.type === "native" || (right.type === "issued" && left.issuer === right.issuer));
+}
+
 function parseSourceAccount(body: unknown, source: string): SourceAccountContext {
   const malformed = (details: string) =>
     new PreviewAbort(failure("malformed_response", `Horizon source account response could not be used: ${details}`));
@@ -278,7 +285,12 @@ export function decodeUnsignedTestnetPaymentXdr(
   if (operation.type !== "payment") return invalid("Preview operation must be a classic payment.");
   if (operation.source !== undefined) return invalid("Operation-level source accounts are not supported.");
   if (!isValidStellarPublicKey(operation.destination)) return invalid("Payment destination must be a G... public key.");
-  if (!operation.asset.isNative()) return invalid("Only native XLM payments are supported in this preview.");
+  const asset: PaymentAsset = operation.asset.isNative()
+    ? { type: "native", code: "XLM" }
+    : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" };
+  if (asset.type === "issued" && (!/^[A-Za-z0-9]{1,12}$/.test(asset.code) || !isValidStellarPublicKey(asset.issuer))) {
+    return invalid("The decoded issued asset has an invalid code or issuer.");
+  }
   const amount = parsePaymentAmount(operation.amount);
   if (!amount.ok) return invalid(`Payment amount could not be read exactly: ${amount.error.message}`);
   if (!tx.timeBounds || !/^\d+$/.test(tx.timeBounds.minTime) || !/^[1-9]\d*$/.test(tx.timeBounds.maxTime)) {
@@ -298,7 +310,7 @@ export function decodeUnsignedTestnetPaymentXdr(
       networkPassphrase: tx.networkPassphrase,
       source: tx.source,
       destination: operation.destination,
-      asset: { type: "native", code: "XLM" },
+      asset,
       amount: amount.value.value,
       amountStroops: amount.value.minorUnits.toString(),
       feeStroops: tx.fee,
@@ -330,8 +342,10 @@ export async function buildUnsignedTestnetPaymentPreview(
   if (intent.network !== "testnet") {
     return failure("unsupported_network", "Only Stellar Testnet previews are supported. Mainnet is out of scope. No Horizon request was made.");
   }
-  if (!isRecord(intent.asset) || intent.asset.type !== "native" || intent.asset.code !== "XLM") {
-    return failure("unsupported_asset", "Only native XLM previews are supported. Issued assets need a separate, reviewed milestone. No Horizon request was made.");
+  if (!isRecord(intent.asset) ||
+    !((intent.asset.type === "native" && intent.asset.code === "XLM") ||
+      (intent.asset.type === "issued" && typeof intent.asset.code === "string" && /^[A-Za-z0-9]{1,12}$/.test(intent.asset.code) && isValidStellarPublicKey(intent.asset.issuer)))) {
+    return failure("unsupported_asset", "Select native XLM or an issued asset with an exact code and valid issuer. No Horizon request was made.");
   }
   if (intent.status !== "draft") {
     return failure("invalid_request", "Only draft intents can be previewed. No Horizon request was made.");
@@ -345,6 +359,9 @@ export async function buildUnsignedTestnetPaymentPreview(
   }
   if (source === intent.destination) {
     return failure("same_source_and_destination", "Source and destination are the same account. No Horizon request was made.");
+  }
+  if (intent.asset.type === "issued" && (source === intent.asset.issuer || intent.destination === intent.asset.issuer)) {
+    return failure("unsupported_asset", "Issuer account payments require separate handling. Use distinct non-issuer source and destination accounts.");
   }
   // Re-derive stroops from the canonical decimal string; never trust a
   // caller-mutated bigint or a floating-point value.
@@ -405,7 +422,15 @@ export async function buildUnsignedTestnetPaymentPreview(
       parseDestinationAccount(destinationResponse.body, intent.destination);
       const fee = parseFeeStats(feeResponse.body);
 
-      if (amount.value.minorUnits + fee > decimalToStroops(account.nativeBalance)) {
+      if (intent.asset.type === "issued") {
+        const readiness = assessIssuedAssetPaymentAccounts(
+          sourceResponse.body, destinationResponse.body, source, intent.destination,
+          intent.asset, amount.value.minorUnits.toString(), fee.toString(),
+        );
+        if (!readiness.ok) return failure("issued_asset_not_ready", readiness.message);
+      }
+
+      if ((intent.asset.type === "native" ? amount.value.minorUnits : BigInt(0)) + fee > decimalToStroops(account.nativeBalance)) {
         return failure(
           "insufficient_source_balance",
           `The source account reports ${account.nativeBalance} XLM, which is less than the amount plus fee. Minimum reserve requirements also apply.`
@@ -426,7 +451,7 @@ export async function buildUnsignedTestnetPaymentPreview(
           .addOperation(
             Operation.payment({
               destination: intent.destination,
-              asset: Asset.native(),
+              asset: intent.asset.type === "native" ? Asset.native() : new Asset(intent.asset.code, intent.asset.issuer),
               amount: amount.value.value,
             })
           )
@@ -443,6 +468,7 @@ export async function buildUnsignedTestnetPaymentPreview(
       if (
         facts.source !== source ||
         facts.destination !== intent.destination ||
+        !samePaymentAsset(facts.asset, intent.asset) ||
         facts.amountStroops !== amount.value.minorUnits.toString() ||
         facts.feeStroops !== fee.toString() ||
         facts.sequence !== expectedSequence ||
@@ -531,6 +557,7 @@ export function confirmUnsignedPaymentReview(
     !decoded.ok ||
     decoded.value.source !== preview.source ||
     decoded.value.destination !== preview.destination ||
+    !samePaymentAsset(decoded.value.asset, preview.asset) ||
     decoded.value.amountStroops !== preview.amountStroops ||
     decoded.value.feeStroops !== preview.feeStroops ||
     decoded.value.sequence !== preview.sequence ||

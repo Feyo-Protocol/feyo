@@ -129,18 +129,31 @@ test("payment preview: rejects a destination that requires a memo", async () => 
   assert.equal(!result.ok && result.error.code, "memo_required");
 });
 
-test("payment preview: rejects issued assets and Mainnet without contacting Horizon", async () => {
+test("payment preview: builds an exact issued-asset payment and rejects Mainnet", async () => {
   const requested: string[] = [];
   const issued = await buildUnsignedTestnetPaymentPreview(
     SOURCE,
     intent({ asset: { type: "issued", code: "USDC", issuer: ISSUER } }),
-    options(horizon({}, requested))
+    options(horizon({
+      source: () => json(sourceAccount({ balances: [
+        { asset_type: "native", balance: "100" },
+        { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: ISSUER, balance: "10", limit: "100", is_authorized: true },
+      ] })),
+      destination: () => json({ account_id: DESTINATION, balances: [
+        { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: ISSUER, balance: "0", limit: "100", is_authorized: true },
+      ] }),
+    }, requested))
   );
-  assert.equal(!issued.ok && issued.error.code, "unsupported_asset");
+  assert.ok(issued.ok, JSON.stringify(!issued.ok && issued.error));
+  assert.deepEqual(issued.preview.asset, { type: "issued", code: "USDC", issuer: ISSUER });
+  const decoded = decodeUnsignedTestnetPaymentXdr(issued.preview.unsignedXdr);
+  assert.ok(decoded.ok);
+  assert.deepEqual(decoded.value.asset, issued.preview.asset);
 
+  const before = requested.length;
   const mainnet = await buildUnsignedTestnetPaymentPreview(SOURCE, intent({ network: "public" }), options(horizon({}, requested)));
   assert.equal(!mainnet.ok && mainnet.error.code, "unsupported_network");
-  assert.equal(requested.length, 0);
+  assert.equal(requested.length, before);
 });
 
 test("payment preview: rejects invalid, secret-key and same-account sources without contacting Horizon", async () => {
@@ -264,7 +277,7 @@ test("payment preview: rejects out-of-range validity windows", async () => {
   }
 });
 
-test("payment preview decoder: rejects signed, multi-operation, issued and unbounded envelopes", () => {
+test("payment preview decoder: rejects signed, multi-operation and unbounded envelopes while retaining issued-asset identity", () => {
   const source = Keypair.random();
   const account = () => new Account(source.publicKey(), "10");
   const payment = (asset = Asset.native()) => Operation.payment({ destination: DESTINATION, asset, amount: "1" });
@@ -279,7 +292,9 @@ test("payment preview decoder: rejects signed, multi-operation, issued and unbou
   signed.sign(source);
   assert.equal(decodeUnsignedTestnetPaymentXdr(signed.toXDR()).ok, false);
   assert.equal(decodeUnsignedTestnetPaymentXdr(build(undefined, [payment(), payment()]).toXDR()).ok, false);
-  assert.equal(decodeUnsignedTestnetPaymentXdr(build(undefined, [payment(new Asset("USDC", ISSUER))]).toXDR()).ok, false);
+  const issued = decodeUnsignedTestnetPaymentXdr(build(undefined, [payment(new Asset("USDC", ISSUER))]).toXDR());
+  assert.ok(issued.ok);
+  assert.deepEqual(issued.value.asset, { type: "issued", code: "USDC", issuer: ISSUER });
   // Unsigned envelope XDR does not encode a network passphrase, so a decoder
   // cannot distinguish networks; Testnet binding is enforced when building and
   // must be enforced again when a later milestone requests a signature.
