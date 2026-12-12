@@ -13,8 +13,8 @@ export default function Image() {
     }}>
       <div style={{ display: "flex", fontSize: 70, fontWeight: 800 }}>feyo<span style={{ color: "#63e0c2" }}>.</span></div>
       <div style={{ display: "flex", marginTop: 42, fontSize: 47, fontWeight: 700 }}>Stellar Testnet payments</div>
-      <div style={{ display: "flex", marginTop: 25, fontSize: 27, color: "#b9d7d5" }}>Read-only balances · Local drafts · Developer docs</div>
-      <div style={{ display: "flex", marginTop: 70, fontSize: 21, color: "#63e0c2" }}>EARLY-STAGE · NO LIVE PAYMENTS</div>
+      <div style={{ display: "flex", marginTop: 25, fontSize: 27, color: "#b9d7d5" }}>Payment requests · Wallet approval · Verified receipts</div>
+      <div style={{ display: "flex", marginTop: 70, fontSize: 21, color: "#63e0c2" }}>TESTNET ONLY · TEST ASSETS HAVE NO MONETARY VALUE</div>
     </div>,
     { ...size }
   );

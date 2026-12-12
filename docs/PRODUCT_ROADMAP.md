@@ -1,7 +1,7 @@
 # Feyo — living product and ecosystem roadmap
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
-**Last reviewed:** 2026-12-05.<br />
+**Last reviewed:** 2026-12-12.<br />
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
@@ -66,7 +66,7 @@ Feyo is built as a useful startup-grade product, **not a reward program demonstr
 
 - Well-defined supported issued assets, issuer/trustline identity and limits. Research verified Stellar USDC paths; never hard-code any arbitrary issued asset as USDC.
 - Payment requests/links, clear merchant and payer screens, careful memo handling, audit-friendly reconciliation and exports.
-- **In development — Issue #60:** reusable native-XLM Testnet request links with recipient/amount review and explicit import into the existing workspace. PR #61 integrates with the existing workspace while request links remain native-XLM only; it adds no authenticated invoices or request payment tracking.
+- **Merged and deployed — Issue #60 (PR #61):** reusable native-XLM Testnet request links with recipient/amount review and explicit import into the existing workspace. PR #61 integrates with the existing workspace while request links remain native-XLM only; it adds no authenticated invoices or request payment tracking.
 - Privacy-conscious payment history with reliable error and retry states.
 - Fee sponsorship/no-XLM onboarding only after security, cost and network behavior review.
 - Developer examples and a versioned authenticated intent/status API, with durable idempotency, rate limits, access controls and observability.
