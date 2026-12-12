@@ -3,6 +3,7 @@ import {
   decodeUnsignedTestnetPaymentXdr,
   isReviewedUnsignedTestnetPayment,
   isUnsignedPaymentPreviewExpired,
+  samePaymentAsset,
   type ReviewedUnsignedTestnetPayment,
 } from "../lib/stellar/payment-preview";
 import { readTestnetSourceSequence } from "../lib/stellar/source-sequence";
@@ -43,6 +44,7 @@ export async function signReviewedTestnetPayment(
   const now = options.now ?? (() => new Date());
   const decoded = decodeUnsignedTestnetPaymentXdr(preview.unsignedXdr);
   if (!decoded.ok || decoded.value.source !== preview.source || decoded.value.destination !== preview.destination ||
+    !samePaymentAsset(decoded.value.asset, preview.asset) ||
     decoded.value.amountStroops !== preview.amountStroops || decoded.value.feeStroops !== preview.feeStroops ||
     decoded.value.sequence !== preview.sequence || decoded.value.minTime !== preview.minTime ||
     decoded.value.maxTime !== preview.maxTime || preview.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE ||

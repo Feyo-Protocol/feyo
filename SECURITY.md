@@ -10,4 +10,4 @@ Do not include real private keys, credentials, or user data in a report.
 
 This project is early-stage. Reports involving payment authorization, key handling, transaction verification, provider integrations, dependency vulnerabilities, or documentation that could cause unsafe use are welcome.
 
-Feyo supports user-approved native-XLM transfers on Stellar Testnet only. It does not support Mainnet payments, issued-asset execution, or Nigerian bank payouts. Testnet assets have no monetary value; an independent security review remains outstanding.
+Feyo's current code supports user-approved native-XLM and exact issued-asset transfers on Stellar Testnet. Only native XLM has a recorded real-wallet transfer; issued assets have fixture coverage but no live-wallet payment evidence yet. It does not support Mainnet payments or Nigerian bank payouts. Testnet assets have no monetary value; an independent security review remains outstanding.

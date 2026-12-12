@@ -96,6 +96,19 @@ test("signed attempt persists exact hash before broadcast and blocks changed or 
   assert.equal(!wrongNetwork.ok && wrongNetwork.code, "invalid");
 });
 
+test("saved native-XLM v1 attempts remain readable after v2 asset binding", async () => {
+  const { attempt, store } = await signedFixture();
+  const legacy: StoredTestnetPaymentAttempt = { ...attempt, version: 1, asset: undefined,
+    intentFingerprint: [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination,
+      attempt.amountStroops, attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime,
+      attempt.transactionHash].join("|") };
+  delete legacy.asset;
+  store.setItem([...store.values.keys()][0], JSON.stringify(legacy));
+  const loaded = readTestnetPaymentAttempt(store, source);
+  assert.equal(loaded.status, "stored");
+  if (loaded.status === "stored") assert.equal(loaded.attempt.version, 1);
+});
+
 test("submission checks wallet and exact hash, then posts only the saved XDR", async () => {
   const { attempt, store, signedXdr } = await signedFixture();
   const posts: string[] = [];

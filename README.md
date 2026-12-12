@@ -1,10 +1,10 @@
 # Feyo
 
-Feyo is an independent, open-source Stellar payments project building non-custodial payment infrastructure for web applications, developers, and eventually AI agents. The current payment flow supports native XLM on **Stellar Testnet**; stablecoin execution is planned.
+Feyo is an independent, open-source Stellar payments project building non-custodial payment infrastructure for web applications, developers, and eventually AI agents. The current code supports native XLM and exact issued-asset payments on **Stellar Testnet**. Only the native-XLM path has a recorded real-wallet transfer; no specific issued asset is endorsed as a stablecoin.
 
-Integrating payments requires clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo makes those boundaries explicit in a Testnet workspace that can prepare, sign, submit, and independently verify a native-XLM payment.
+Integrating payments requires clear authorization, precise asset and amount handling, and trustworthy settlement status. Feyo makes those boundaries explicit in a Testnet workspace that can prepare, sign, submit, and independently verify a classic payment.
 
-**Current scope:** an early-stage Stellar Testnet application with account checks, local payment preparation, user-approved wallet signing and a separate, exact-envelope submission action with independent ledger verification. Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
+**Current scope:** an early-stage Stellar Testnet application with account checks, local payment preparation, user-approved wallet signing and a separate, exact-envelope submission action with independent ledger verification. The issued-asset path is fixture-tested and needs a real-wallet Testnet smoke test and security review. Mainnet settlement, a public payment API, MCP payment tools, and Nigerian bank payouts are **not implemented**.
 
 [Open the deployed Testnet workspace](https://feyo-silk.vercel.app/app) · [Read the product documentation](https://feyo-silk.vercel.app/docs) · [Inspect a Feyo-submitted Testnet payment](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908)
 
@@ -15,7 +15,7 @@ Integrating payments requires clear authorization, precise asset and amount hand
 - Validate payment drafts with exact decimal amounts, recipient addresses, and asset details; create and clear local drafts without signing or submission.
 - Independently verify a known Testnet transaction hash against the expected source, destination, exact amount, asset and issuer in the read-only workspace.
 - Inspect a destination account and exact issued-asset trustline through a non-blocking, read-only Testnet preflight; authorization and limit data are observations, not payment guarantees.
-- Review a native-XLM unsigned payment, explicitly sign it in Freighter, save the exact signed attempt locally, then deliberately submit that same Testnet envelope. Destinations advertising a required memo are refused because this milestone has no memo support. A signature or Horizon HTTP response is not verified settlement.
+- Review a native-XLM or exact issued-asset unsigned payment, explicitly sign it in Freighter, save the exact signed attempt locally, then deliberately submit that same Testnet envelope. Issued assets require exact code/issuer identity, authorized trustlines, source balance and destination capacity checks at preview and before submission. Destinations advertising a required memo are refused because this milestone has no memo support. A signature or Horizon HTTP response is not verified settlement.
 - Resume a saved attempt after reload, check its original transaction hash, and retry only the identical signed envelope when still valid. Verified status requires independently retrieved matching transaction and operation evidence.
 - View a local Testnet receipt only after independent payment verification. Copy a shareable text version with shortened displayed wallet addresses and an explicit warning that its full transaction hash remains linkable on-chain.
 - Browse responsive MDX documentation with navigation and search.
@@ -24,25 +24,25 @@ Wallet session state and drafts stay in memory and clear on page reload. A signe
 
 ### Evidence from the deployed flow
 
-On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, then separately submitted it through Feyo. [Stellar Testnet Horizon reports the transaction as successful](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908), and [its payment operation](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908/operations) matches the intended source, destination, and exact **0.1000000 XLM** amount. The user reported **Verified · Testnet** in Feyo. This is one real-wallet Testnet smoke test, with public ledger evidence; it does not establish issued-asset execution, broad failure-path coverage, an independent security review, or Mainnet readiness. The implementation is in [PR #50](https://github.com/Feyo-Protocol/feyo/pull/50); the [merged-main CI run](https://github.com/Feyo-Protocol/feyo/actions/runs/47326173348) passed.
+On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, then separately submitted it through Feyo. [Stellar Testnet Horizon reports the transaction as successful](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908), and [its payment operation](https://horizon-testnet.stellar.org/transactions/848ce36bcad62fe88cb9f25dd078a1789b43673b4f4c38e5828f034095f55908/operations) matches the intended source, destination, and exact **0.1000000 XLM** amount. The user reported **Verified · Testnet** in Feyo. This is one real-wallet Testnet smoke test, with public ledger evidence; it does not establish an issued-asset transfer, broad failure-path coverage, an independent security review, or Mainnet readiness. The implementation is in [PR #50](https://github.com/Feyo-Protocol/feyo/pull/50); the [merged-main CI run](https://github.com/Feyo-Protocol/feyo/actions/runs/47326173348) passed.
 
 ## Feature status
 
-**Development branch — Issue #60:** `/app/requests` creates reusable Testnet XLM payment links. Payers inspect the recipient and exact amount before importing them into the existing draft flow. This branch has no merchant authentication or invoice tracking, and its request journey has no recorded real-wallet transfer yet. See the [request walkthrough](src/app/docs/payment-requests/page.mdx). The separate issued-asset PR #59 remains a draft.
+**Payment requests — Issue #60 / PR #61:** `/app/requests` creates reusable Testnet XLM payment links. Payers inspect the recipient and exact amount before importing them into the existing draft flow. The request flow has no merchant authentication or invoice tracking, and its request journey has no recorded real-wallet transfer yet. See the [request walkthrough](src/app/docs/payment-requests/page.mdx). Issued-asset PR #59 merged on 2026-12-12; its live smoke test and independent security review remain outstanding.
 
 | Area | Status | Scope |
 | --- | --- | --- |
 | Testnet workspace and wallet connection | Implemented | Public address access; unsupported networks rejected |
 | Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); drafts themselves never send funds |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
-| Unsigned XLM payment preview | Implemented | Deployed (PR #35): builds and decodes an unsigned native-XLM Testnet transaction for explicit review |
-| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed native-XLM Testnet envelope |
-| Controlled Testnet submission | Deployed; native-XLM smoke test passed | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
+| Unsigned payment preview | Implemented | Native XLM deployed (PR #35); Issue #58 adds exact issued-asset code/issuer and trustline checks |
+| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed Testnet envelope |
+| Controlled Testnet submission | Native XLM deployed and smoke-tested; issued asset fixture-tested | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | Verified Testnet receipts | Implemented | Local evidence-backed receipt and user-controlled redacted copy; no server storage or proof of off-chain delivery |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
-| Stellar transaction lifecycle | In progress | Native-XLM preparation, signing, submission, verification, and local verified receipts are implemented; issued-asset execution remains unimplemented |
+| Stellar transaction lifecycle | In progress | Native-XLM lifecycle has live Testnet evidence; issued-asset lifecycle has fixture coverage, with no real-wallet transfer yet |
 | Public payment API and MCP payment tools | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
@@ -103,7 +103,7 @@ The generated `/opengraph-image` is a lightweight branded social image that desc
 
 ## Architecture and repository layout
 
-The application uses Next.js App Router, React, TypeScript, Tailwind CSS, and MDX. The browser workspace connects through an isolated wallet adapter for public account and network access, fetches account data from Testnet Horizon, validates drafts locally, and submits a reviewed native-XLM envelope directly to Testnet Horizon after wallet authorization. There is no deployed payment backend in this repository.
+The application uses Next.js App Router, React, TypeScript, Tailwind CSS, and MDX. The browser workspace connects through an isolated wallet adapter for public account and network access, fetches account data from Testnet Horizon, validates drafts locally, and submits a reviewed classic-payment envelope directly to Testnet Horizon after wallet authorization. There is no deployed payment backend in this repository. See the [issued-asset walkthrough and in-repository integration example](src/app/docs/issued-assets/page.mdx).
 
 ```text
 src/app/app/           Testnet workspace UI
