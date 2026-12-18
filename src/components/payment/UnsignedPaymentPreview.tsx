@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
 import type { PaymentAsset } from "@/lib/payments/intent";
 import { isVerifiedTestnetPaymentEvidence } from "@/lib/stellar/payment-verification";
+import { parseStellarDestination } from "@/lib/stellar/address";
 import { AssetDomainCheck } from "./AssetDomainCheck";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
 import {
@@ -286,7 +287,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
             <div><dt>Amount</dt><dd>{state.preview.amount} {state.preview.asset.code} <small>({state.preview.amountStroops} {state.preview.asset.type === "native" ? "stroops" : "asset units at 7 decimal places"})</small></dd></div>
             {state.preview.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{state.preview.asset.issuer}</code><AssetDomainCheck key={`${state.preview.asset.code}:${state.preview.asset.issuer}`} code={state.preview.asset.code} issuer={state.preview.asset.issuer} /></dd></div>}
             <div><dt>Source</dt><dd><code>{state.preview.source}</code></dd></div>
-            <div><dt>Destination</dt><dd><code>{state.preview.destination}</code></dd></div>
+            <div><dt>Destination</dt><dd><code>{state.preview.destination}</code>{parseStellarDestination(state.preview.destination)?.muxedId !== undefined && <small>Muxed destination · base account <code>{parseStellarDestination(state.preview.destination)?.baseAddress}</code> · recipient ID <code>{parseStellarDestination(state.preview.destination)?.muxedId}</code></small>}</dd></div>
             <div><dt>Maximum network fee bid</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
             <div><dt>Sequence</dt><dd>{state.preview.sequence}</dd></div>
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>

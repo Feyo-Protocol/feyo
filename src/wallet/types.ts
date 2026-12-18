@@ -82,4 +82,8 @@ export interface WalletAdapter {
     review: import("../lib/stellar/payment-preview").ReviewedUnsignedTestnetPayment,
     options: import("./payment-signing").SigningOptions
   ): Promise<import("./payment-signing").SigningResult>;
+  signReviewedBatch(
+    review: import("../lib/payments/batch").ReviewedUnsignedTestnetPaymentBatch,
+    options: import("./payment-signing").SigningOptions
+  ): Promise<import("./payment-signing").SigningResult>;
 }

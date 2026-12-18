@@ -1,4 +1,4 @@
-import { isValidStellarPublicKey } from "../stellar/address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
 import {
   isVerifiedTestnetPaymentEvidence,
   type VerifiedTestnetPaymentEvidence,
@@ -330,12 +330,12 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
     issues.push(assetResult.issue);
   }
 
-  const destination = isValidStellarPublicKey(raw.destination) ? raw.destination : undefined;
+  const destination = isValidStellarDestinationAddress(raw.destination) ? raw.destination : undefined;
   if (destination === undefined) {
     issues.push({
       field: "destination",
       code: "invalid_destination",
-      message: "Destination must be a valid Stellar public key (G..., 56 characters).",
+      message: "Destination must be a valid Stellar G... or muxed M... payment address.",
     });
   }
 

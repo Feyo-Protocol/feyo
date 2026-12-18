@@ -86,6 +86,18 @@ if (!result.ok) {
 
 Serialized intents are versioned, keep the amount as a decimal string, and are fully re-validated when deserialized.
 
+## Website checkout kit
+
+The framework-free `@feyo/testnet-checkout-kit` package (`packages/checkout`) creates reusable request links and watches incoming Testnet records for **possible matches**. It never holds keys or signs. Use the [checkout store example](/examples/checkout) to see a fixture-driven status flow. A matching amount and asset is not an invoice settlement; verify the exact transaction and operation before fulfilling an order.
+
+## CSV batch payouts
+
+Open [Batch payouts](/app/batch) to upload a CSV (or view the [fixture-only batch example](/examples/batch) to see CSV review and per-row result rendering without signing). with the exact header `recipient,amount,asset`. The asset field is `XLM` or `CODE:G_ISSUER`; issuer identity is never inferred from an asset code. CSV supports quoted fields, escaped quotes, a UTF-8 byte-order mark and common line endings. Blank lines are ignored. The transaction is limited to 100 rows and the entire batch is refused if any row is invalid; row numbers identify every reported problem.
+
+Feyo checks that each destination exists on Testnet, every issued-asset recipient has the exact trustline, and the payer has enough combined balance plus the full per-operation fee. Repeated recipients remain separate rows and are marked in the review. The unsigned envelope is decoded again and compared in row order before signing. After signing, the saved version-4 attempt is checked against every reviewed operation; any changed, missing or extra operation is refused. The ledger verifier allocates each expected row to a distinct operation, including identical payments.
+
+A successful batch is atomic at the transaction level, but Feyo still checks each recipient operation. The result is not proof of off-chain delivery. Testnet only; no Mainnet, memos, account creation or splitting batches over 100 rows. A signed attempt is saved before broadcast; if the result is pending or uncertain, resolve that exact attempt rather than signing a replacement. Existing single-payment attempt versions remain readable.
+
 ## Boundaries
 
 The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can build a native-XLM or exact issued-asset preview, request an explicit wallet signature, and submit the saved envelope after another click (see [Issued assets](/docs/issued-assets)). A preview, draft, signature, or verification lookup alone cannot move funds.

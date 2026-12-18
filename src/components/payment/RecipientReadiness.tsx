@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PaymentAsset } from "@/lib/payments/intent";
-import { isValidStellarPublicKey } from "@/lib/stellar/address";
+import { parseStellarDestination } from "@/lib/stellar/address";
 import {
   inspectTestnetRecipientReadiness,
   type TestnetRecipientReadinessResult,
@@ -42,15 +42,18 @@ export function RecipientReadiness({
   const [state, setState] = useState<RecipientReadinessViewState | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const address = destination.trim();
+  const parsedDestination = parseStellarDestination(address);
+  const destinationIsValid = parsedDestination !== null;
+  const accountAddress = parsedDestination?.baseAddress ?? address;
   const assetKey = asset.type === "native" ? "native:XLM" : `issued:${asset.code}:${asset.issuer}`;
 
   useEffect(() => {
-    if (!isValidStellarPublicKey(address)) return;
+    if (!destinationIsValid) return;
 
     const controller = new AbortController();
     let current = true;
 
-    void inspectTestnetRecipientReadiness(address, asset, {
+    void inspectTestnetRecipientReadiness(accountAddress, asset, {
       signal: controller.signal,
     })
       .then((result) => {
@@ -64,7 +67,7 @@ export function RecipientReadiness({
         setState({
           status: "unknown",
           network: "testnet",
-          address,
+          address: accountAddress,
           message: error instanceof Error
             ? `Recipient readiness lookup failed: ${error.message}`
             : "Recipient readiness lookup failed unexpectedly.",
@@ -75,10 +78,10 @@ export function RecipientReadiness({
       current = false;
       controller.abort();
     };
-  }, [address, asset, assetKey, contextKey, retryCount]);
+  }, [address, accountAddress, asset, assetKey, contextKey, destinationIsValid, retryCount]);
 
   const canRetry = state !== null && state.status !== "cancelled";
-  const requestIsValid = isValidStellarPublicKey(address);
+  const requestIsValid = destinationIsValid;
 
   return (
     <section className="recipient-readiness" aria-labelledby="recipient-readiness-title">
@@ -98,9 +101,13 @@ export function RecipientReadiness({
         )}
       </div>
 
+      {parsedDestination?.muxedId !== undefined && (
+        <p className="recipient-readiness__message">Muxed destination <code>{parsedDestination.address}</code> represents base account <code>{parsedDestination.baseAddress}</code> with recipient ID <code>{parsedDestination.muxedId}</code>. Horizon readiness is checked against the base account; the payment retains the full M-address.</p>
+      )}
+
       {!requestIsValid ? (
         <p className="recipient-readiness__message" role="status">
-          Enter a valid Stellar public address to inspect its Testnet account and selected asset trustline. No request is made for an invalid address.
+          Enter a valid Stellar G... or M... payment address to inspect its Testnet account and selected asset trustline. No request is made for an invalid address.
         </p>
       ) : state === null ? (
         <p className="recipient-readiness__message" role="status" aria-live="polite">

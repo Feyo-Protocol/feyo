@@ -1,4 +1,4 @@
-import { isValidStellarPublicKey } from "../stellar/address";
+import { isValidStellarDestinationAddress } from "../stellar/address";
 
 export type Contact = { label: string; address: string };
 export const contactKey = "feyo.testnet.contacts.v1";
@@ -22,7 +22,7 @@ export function validContacts(list: unknown): list is Contact[] {
       !entry ||
       Object.keys(entry).length !== 2 ||
       !validLabel(entry.label) ||
-      !isValidStellarPublicKey(entry.address) ||
+      !isValidStellarDestinationAddress(entry.address) ||
       seen.has(entry.address)
     )
       return false;
@@ -45,7 +45,7 @@ export function parseContacts(raw: string | null): Contact[] {
 
 export function lookalikes(contacts: Contact[], address: string) {
   if (
-    !isValidStellarPublicKey(address) ||
+    !isValidStellarDestinationAddress(address) ||
     contacts.some((c) => c.address === address)
   )
     return [];

@@ -2,7 +2,7 @@ import { signerLimit } from "./signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { recheckIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 import { readTestnetSourceSequence } from "./source-sequence";
@@ -25,7 +25,7 @@ const SUBMISSION_TIMEOUT_MS = 12_000;
 
 /** The signed envelope is a bearer authorization until its time bound expires. */
 export interface StoredTestnetPaymentAttempt {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   /** Absent only in legacy v1 records, which always represent native XLM. */
   asset?: PaymentAsset;
   attemptId: string;
@@ -75,7 +75,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function attemptAsset(attempt: StoredTestnetPaymentAttempt): PaymentAsset | null {
   if (attempt.version === 1) return attempt.asset === undefined ? { type: "native", code: "XLM" } : null;
-  if (attempt.version !== 2 || !isRecord(attempt.asset)) return null;
+  if ((attempt.version !== 2 && attempt.version !== 3) || !isRecord(attempt.asset)) return null;
   if (attempt.asset.type === "native" && attempt.asset.code === "XLM") return { type: "native", code: "XLM" };
   if (attempt.asset.type === "issued" && typeof attempt.asset.code === "string" &&
     /^[A-Za-z0-9]{1,12}$/.test(attempt.asset.code) && isValidStellarPublicKey(attempt.asset.issuer)) {
@@ -87,14 +87,15 @@ function attemptAsset(attempt: StoredTestnetPaymentAttempt): PaymentAsset | null
 function fingerprint(attempt: StoredTestnetPaymentAttempt, asset: PaymentAsset): string {
   const fields = [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
     attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash];
-  if (attempt.version === 2) fields.push(asset.type, asset.code, asset.type === "issued" ? asset.issuer : "");
+  if (attempt.version >= 2) fields.push(asset.type, asset.code, asset.type === "issued" ? asset.issuer : "");
   return fields.join("|");
 }
 
 function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
   try {
     const asset = attemptAsset(attempt);
-    if (!asset || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
+    const destination = parseStellarDestination(attempt.destination);
+    if (!asset || !destination || (attempt.version === 3) !== (destination.muxedId !== undefined) || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
       !HASH.test(attempt.transactionHash) || !INTEGER.test(attempt.amountStroops) ||
       !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < BigInt(100) || BigInt(attempt.feeStroops) > MAX_PREVIEW_FEE_STROOPS ||
       !INTEGER.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
@@ -171,7 +172,7 @@ function persistUnderLock(
       signed.signatures.length !== 1) throw new Error("Changed envelope");
     const transactionHash = hashHex(signed.hash());
     const attempt: StoredTestnetPaymentAttempt = {
-      version: 2,
+      version: parseStellarDestination(preview.destination)?.muxedId === undefined ? 2 : 3,
       asset: preview.asset,
       attemptId: crypto.randomUUID(),
       intentId: preview.intentId,
@@ -298,17 +299,20 @@ async function destinationAllowsNoMemo(
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
 ): Promise<boolean> {
+  const parsedDestination = parseStellarDestination(destination);
+  if (!parsedDestination) return false;
+  const accountAddress = parsedDestination.baseAddress;
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const work = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(destination)}`, {
+    const work = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(accountAddress)}`, {
       method: "GET", headers: { Accept: "application/json" }, signal: controller.signal,
     }).then(async (response) => {
       if (!response.ok) return false;
       const body: unknown = await response.json();
-      if (!isRecord(body) || body.account_id !== destination) return false;
+      if (!isRecord(body) || body.account_id !== accountAddress) return false;
       if (body.data !== undefined && !isRecord(body.data)) return false;
       const memoRequired = isRecord(body.data) ? body.data["config.memo_required"] : undefined;
       return memoRequired === undefined || (typeof memoRequired === "string" && memoRequired !== "MQ==");
@@ -394,7 +398,7 @@ async function submitUnderLock(
   if (!asset) return { status: "blocked", message: "The saved asset identity is invalid. Nothing was submitted." };
   if (asset.type === "issued") {
     const readiness = await recheckIssuedAssetPaymentAccounts(
-      attempt.source, attempt.destination, asset, attempt.amountStroops, attempt.feeStroops,
+      attempt.source, parseStellarDestination(attempt.destination)?.baseAddress ?? attempt.destination, asset, attempt.amountStroops, attempt.feeStroops,
       options.fetchImpl ?? globalThis.fetch, options.signal,
     );
     if (!readiness.ok) return { status: "blocked", message: `${readiness.message} Nothing was submitted.` };
