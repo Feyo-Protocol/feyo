@@ -1,5 +1,18 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Aabidah-06 path quote integration (#92, preliminary)
+
+- The first path-payment module strictly queries only Testnet Horizon
+  `/paths/strict-receive`, validates both native/issued asset identities
+  and route membership in the payer's held assets, and computes an exact
+  integer-stroop maximum from a user-set slippage limit capped at 5%.
+  Quotes expire in 30 seconds. Fixture tests cover two route kinds,
+  malformed route data, missing routes and expiry.
+- This is **not yet a complete path-payment implementation**. Signing,
+  saving attempts, verified independent settlement and browser review still
+  need implementation and acceptance tests before closing #92.
+- No live routes, wallet signature or Testnet transfer were performed.
+
 ## 2026-12-18 — Aabidah-06 test anchor integration (#93)
 
 - Added `src/lib/anchors/sep10.ts`, `sep24-info.ts` and
