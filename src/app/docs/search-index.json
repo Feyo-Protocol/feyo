@@ -186,6 +186,12 @@
     "summary": "Use a dedicated Freighter wallet on Stellar Testnet, funded with test XLM. A second Testnet account will receive the payment."
   },
   {
+    "href": "/docs/issued-assets#check-the-issuers-published-domain-sep-1",
+    "title": "Issued assets on Testnet",
+    "section": "Check the issuer's published domain (SEP-1)",
+    "summary": "For a selected issued asset, the workspace and the unsigned payment preview offer an optional Check issuer domain button. Nothing is fetched until you select it. Feyo then:"
+  },
+  {
     "href": "/docs/issued-assets#small-in-repository-integration-example",
     "title": "Issued assets on Testnet",
     "section": "Small in-repository integration example",
@@ -228,10 +234,22 @@
     "summary": "Open Request payment from the workspace navigation, or visit /app/requests."
   },
   {
+    "href": "/docs/payment-requests#see-incoming-payments",
+    "title": "Testnet payment requests",
+    "section": "See incoming payments",
+    "summary": "With a wallet connected, the workspace shows an Incoming Testnet payments panel. Select Load recent payments to read classic payments received by the connected account from Tes"
+  },
+  {
     "href": "/docs/payment-requests#what-the-link-means",
     "title": "Testnet payment requests",
     "section": "What the link means",
     "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from bein"
+  },
+  {
+    "href": "/docs/payment-requests#link-format",
+    "title": "Testnet payment requests",
+    "section": "Link format",
+    "summary": "Version 1 (native XLM) accepts only v, network, asset, to and amount in the URL fragment, with exactly one of each. Network must be testnet and asset must be XLM. Existing vers"
   },
   {
     "href": "/docs/payment-requests#manual-smoke-check",
@@ -286,6 +304,18 @@
     "title": "Payment intents",
     "section": "Boundaries",
     "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can bui"
+  },
+  {
+    "href": "/docs/payments#single-signature-accounts",
+    "title": "Payment intents",
+    "section": "Single-signature accounts",
+    "summary": "Feyo collects one Freighter signature from the source account’s own key. Its weight must be at least one and meet the medium threshold. Feyo checks signer data before preview, "
+  },
+  {
+    "href": "/docs/payments#saved-recipients",
+    "title": "Payment intents",
+    "section": "Saved recipients",
+    "summary": "Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may"
   },
   {
     "href": "/docs/payments#receipt-links",

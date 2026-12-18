@@ -1,0 +1,31 @@
+{
+  "name": "@feyo/testnet-payment-verifier",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "Read-only verification of one exact Stellar Testnet classic payment against Horizon. Never signs or submits.",
+  "license": "Apache-2.0",
+  "main": "./dist/packages/verifier/index.js",
+  "types": "./dist/packages/verifier/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/packages/verifier/index.d.ts",
+      "default": "./dist/packages/verifier/index.js"
+    }
+  },
+  "files": [
+    "dist/packages/verifier/index.js",
+    "dist/packages/verifier/index.d.ts",
+    "dist/src/lib/**/*.js",
+    "dist/src/lib/**/*.d.ts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.3.0"
+  }
+}

@@ -43,7 +43,7 @@ The native-XLM path has one funded Testnet transaction with independently matche
 
 ## Longer-term: stablecoins, developers and agents
 
-PR #61 merged and deployed reusable native-XLM Testnet payment requests on 2026-12-12. Payers inspect and import the details into the existing workspace. See [payment requests](/docs/payment-requests). There is no invoice tracking, merchant authentication or live request-flow transfer evidence.
+PR #61 merged and deployed reusable native-XLM Testnet payment requests on 2026-12-12. Payers inspect and import the details into the existing workspace. See [payment requests](/docs/payment-requests). PR #88 also implements version 2 requests with exact issued-asset code and issuer, plus a read-only incoming-payment comparison panel. This does not add invoice tracking, merchant authentication or real-wallet request-flow transfer evidence.
 
 - Verified identity for supported Stellar stablecoins, payment requests, merchant flows and reconciliation. An arbitrary Testnet asset code is not proof of official stablecoin identity.
 - Developer APIs, typed client examples, access control, idempotency and signed status notifications.

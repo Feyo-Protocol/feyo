@@ -48,7 +48,7 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 | Account balances and payment drafts | Implemented | Read-only balances; validated session-only drafts with select and clear (PR #40); drafts themselves never send funds |
 | Recipient account and asset readiness | Implemented | Deployed read-only Testnet account/trustline preflight (PR #33); observations, not payment guarantees |
 | Unsigned payment preview | Implemented | Native XLM deployed (PR #35); Issue #58 adds exact issued-asset code/issuer and trustline checks |
-| Wallet signing authorization | Implemented | Explicit Freighter approval of a reviewed Testnet envelope |
+| Wallet signing authorization | Implemented; second wallet experimental | Explicit approval of a reviewed Testnet envelope; real Scopuly extension validation remains open |
 | Controlled Testnet submission | Native XLM deployed and smoke-tested; issued asset tested with a temporary Testnet signer | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | Verified Testnet receipts | Implemented | Local evidence-backed receipt and user-controlled redacted copy; no server storage or proof of off-chain delivery |

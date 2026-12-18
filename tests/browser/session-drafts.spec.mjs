@@ -65,7 +65,7 @@ async function mockHorizon(page, { recipientStatus = 200 } = {}) {
       status: 200,
       contentType: 'application/json',
       headers: { 'Latest-Ledger': '123456' },
-      body: JSON.stringify({ account_id: account, sequence: '1000', balances: [{ asset_type: 'native', balance: '50.0000000' }] }),
+      body: JSON.stringify({ account_id: account, thresholds: { med_threshold: 1 }, signers: [{ key: account, type: "ed25519_public_key", weight: 1 }], sequence: '1000', balances: [{ asset_type: 'native', balance: '50.0000000' }] }),
     });
   });
   return submissions;

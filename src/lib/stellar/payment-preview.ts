@@ -1,3 +1,4 @@
+import { paymentSignerError, signerLimit } from "./signers";
 import {
   Account,
   Asset,
@@ -42,6 +43,7 @@ export type UnsignedPaymentPreviewErrorCode =
   | "invalid_request"
   | "unsupported_asset"
   | "unsupported_network"
+  | "insufficient_signer_weight"
   | "invalid_source"
   | "invalid_destination"
   | "same_source_and_destination"
@@ -419,6 +421,8 @@ export async function buildUnsignedTestnetPaymentPreview(
       }
 
       const account = parseSourceAccount(sourceResponse.body, source);
+      const signerError = paymentSignerError(sourceResponse.body, source);
+      if (signerError) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
       parseDestinationAccount(destinationResponse.body, intent.destination);
       const fee = parseFeeStats(feeResponse.body);
 

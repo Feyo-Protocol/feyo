@@ -37,7 +37,7 @@ async function signedFixture(store = storage()) {
     now: () => now,
     fetchImpl: (async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
       if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
       if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
       throw Error(`Unexpected URL ${url}`);
@@ -66,7 +66,7 @@ function horizon(attempt: StoredTestnetPaymentAttempt, behavior: "missing" | "ve
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 123, successful: behavior === "verified", created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-      return new Response(JSON.stringify({ account_id: source, sequence: "10" }), { status: 200 });
+      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
       return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
@@ -186,7 +186,7 @@ test("a changed source sequence prevents broadcast after the hash is absent", as
     withLock: async (_name, work) => work(),
     fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-        return new Response(JSON.stringify({ account_id: source, sequence: "11" }), { status: 200 });
+        return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "11" }), { status: 200 });
       }
       return ordinary(input, init);
     }) as typeof fetch,
@@ -251,7 +251,7 @@ test("a POST that ignores abort still ends at a bounded uncertain state", async 
         return new Promise<Response>(() => undefined);
       }
       if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-        return new Response(JSON.stringify({ account_id: source, sequence: "10" }), { status: 200 });
+        return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
       }
       if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
         return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
@@ -262,5 +262,24 @@ test("a POST that ignores abort still ends at a bounded uncertain state", async 
   });
   assert.equal(result.status, "pending");
   assert.equal(posts, 1);
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
+});
+
+test("a disabled signer prevents broadcast after the hash is absent", async () => {
+  const { attempt, store } = await signedFixture();
+  const posts: string[] = [];
+  const ordinary = horizon(attempt, "missing", posts);
+  const outcome = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, now: () => now,
+    withLock: async (_name, work) => work(),
+    fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
+        return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 0 }], sequence: "10" }), { status: 200 });
+      }
+      return ordinary(input, init);
+    }) as typeof fetch,
+  });
+  assert.equal(outcome.status, "blocked");
+  assert.equal(posts.length, 0);
   assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
 });

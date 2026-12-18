@@ -1,9 +1,10 @@
+import { paymentSignerError, signerLimit } from "./signers";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
 
 export type SourceSequenceResult =
   | { ok: true; sequence: string }
-  | { ok: false; code: "invalid_source" | "unavailable" | "cancelled" };
+  | { ok: false; code: "invalid_source" | "signer_limit" | "unavailable" | "cancelled" };
 
 /** Fresh, bounded Testnet read before asking a wallet to sign a preview. */
 export async function readTestnetSourceSequence(
@@ -31,6 +32,8 @@ export async function readTestnetSourceSequence(
         !("sequence" in body) || typeof body.sequence !== "string" || !/^(?:0|[1-9]\d{0,18})$/.test(body.sequence)) {
         return { ok: false, code: "unavailable" };
       }
+      const error = paymentSignerError(body, source);
+      if (error) return { ok: false, code: error === signerLimit ? "signer_limit" : "unavailable" };
       return { ok: true, sequence: body.sequence };
     })();
     const deadline = new Promise<SourceSequenceResult>((resolve) => {

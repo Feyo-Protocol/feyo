@@ -20,6 +20,8 @@ jobs:
       - run: npm run docs:search:check
       - name: Unit and component regression tests
         run: npm test
+      - name: Verifier package build and outside-repo install test
+        run: npm run verifier:test
       - name: Install standalone MCP dependencies
         run: npm ci --prefix packages/mcp-server
       - name: MCP client and read-only boundary tests

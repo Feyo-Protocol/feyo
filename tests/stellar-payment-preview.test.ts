@@ -47,6 +47,7 @@ interface HorizonFixture {
 
 const sourceAccount = (overrides: Record<string, unknown> = {}) => ({
   account_id: SOURCE,
+  thresholds: { med_threshold: 1 }, signers: [{ key: SOURCE, type: "ed25519_public_key", weight: 1 }],
   sequence: "4294967296",
   balances: [{ asset_type: "native", balance: "100.0000000" }],
   ...overrides,

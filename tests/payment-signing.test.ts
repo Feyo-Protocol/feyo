@@ -20,7 +20,7 @@ function horizon(sequence = "10"): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-      return new Response(JSON.stringify({ account_id: source, sequence, balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence, balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
       return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
@@ -95,7 +95,7 @@ test("issued-asset signing retains the exact issuer through the wallet approval 
   assert.ok(intent.ok);
   const fetchImpl = (async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, sequence: "10", balances: [
+    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [
       { asset_type: "native", balance: "100" },
       { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "10", limit: "100", is_authorized: true },
     ] }));
@@ -217,7 +217,7 @@ test("a sequence change during the wallet prompt discards the returned signature
   const result = await changing.adapter.signReviewedPayment(await reviewed(), {
     approved: true,
     fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, sequence }), { status: 200 });
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence }), { status: 200 });
       return horizon()(input, init);
     }) as typeof fetch,
     now: () => now,

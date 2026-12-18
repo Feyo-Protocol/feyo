@@ -1,3 +1,4 @@
+import { signerLimit } from "../lib/stellar/signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
   decodeUnsignedTestnetPaymentXdr,
@@ -90,6 +91,7 @@ export async function signReviewedTestnetPayment(
   const before = await checkWallet();
   if (before) return before;
   const sequence = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+  if (!sequence.ok && sequence.code === "signer_limit") return fail("horizon_unavailable", signerLimit);
   if (!sequence.ok) return fail(sequence.code === "cancelled" ? "cancelled" : "horizon_unavailable", "Could not confirm the current Testnet source sequence.");
   if (sequence.sequence !== preview.sourceAccountSequence) return fail("sequence_changed", "The source account sequence changed. Build a fresh preview.");
   if (isUnsignedPaymentPreviewExpired(preview, now())) return fail("stale_preview", "The reviewed payment expired. Build a fresh preview.");
