@@ -1,5 +1,5 @@
 /**
- * Strongly-typed adapter contract for Freighter wallet connection on Stellar Testnet.
+ * Strongly-typed adapter contract for wallet connections on Stellar Testnet.
  * Public account access and explicit, reviewed Testnet signing only.
  */
 
@@ -43,10 +43,10 @@ export interface WalletState {
 }
 
 /**
- * Pluggable provider interface mapping to @stellar/freighter-api methods.
+ * Narrow provider boundary. No submission or secret-key methods.
  * Facilitates dependency injection for mocked-provider testing and SSR safety.
  */
-export interface FreighterProviderApi {
+export interface WalletProvider {
   isConnected: () => Promise<{ isConnected: boolean; error?: unknown }>;
   isAllowed?: () => Promise<{ isAllowed: boolean; error?: unknown }>;
   requestAccess: () => Promise<{ address: string; error?: unknown }>;
@@ -64,4 +64,22 @@ export interface FreighterProviderApi {
     signerAddress: string;
     error?: { code: number; message: string };
   }>;
+}
+
+export type FreighterProviderApi = WalletProvider;
+export type WalletName = "Freighter" | "Scopuly";
+
+export interface WalletAdapter {
+  readonly name: WalletName;
+  readonly capabilities: { readonly signTransaction: boolean; readonly submit: false; readonly multisig: false };
+  available(): Promise<boolean>;
+  getState(): WalletState;
+  connect(): Promise<WalletState>;
+  refresh(): Promise<WalletState>;
+  disconnect(): WalletState;
+  confirmActiveTestnetAccount(source: string): Promise<boolean>;
+  signReviewedPayment(
+    review: import("../lib/stellar/payment-preview").ReviewedUnsignedTestnetPayment,
+    options: import("./payment-signing").SigningOptions
+  ): Promise<import("./payment-signing").SigningResult>;
 }

@@ -23,10 +23,10 @@ import {
   type UnsignedTestnetPaymentPreview,
   samePaymentAsset,
 } from "@/lib/stellar/payment-preview";
-import type { FreighterAdapter } from "@/wallet/freighter-adapter";
+import type { WalletAdapter } from "@/wallet/types";
 
 interface UnsignedPaymentPreviewProps {
-  walletAdapter: FreighterAdapter;
+  walletAdapter: WalletAdapter;
   /** Connected public source address; undefined when no wallet is connected. */
   source: string | undefined;
   /** Validated local draft intent; undefined until a draft exists. */
@@ -318,13 +318,13 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
               </button>
             </div>
           ) : state.status === "signed" ? (
-            <p className="recipient-readiness__caveat" role="status">Freighter signed this Testnet envelope after your approval. The signed attempt was saved locally for deliberate submission and exact-hash recovery.</p>
+            <p className="recipient-readiness__caveat" role="status">{walletAdapter.name} signed this Testnet envelope after your approval. The signed attempt was saved locally for deliberate submission and exact-hash recovery.</p>
           ) : (
             <div className="unsigned-preview__review">
-              <p className="recipient-readiness__caveat">Review recorded at {state.review.reviewedAt}. Freighter will ask you to approve this exact Testnet payment. Signing does not submit it or move funds.</p>
+              <p className="recipient-readiness__caveat">Review recorded at {state.review.reviewedAt}. {walletAdapter.name} will ask you to approve this exact Testnet payment. Signing does not submit it or move funds.</p>
               {state.status === "reviewed" && state.signError && <p className="field-error" role="alert">{state.signError}</p>}
               <button className="recipient-readiness__retry" type="button" disabled={state.status === "signing" || attempt.status !== "empty"} onClick={() => void sign()}>
-                {state.status === "signing" ? "Waiting for Freighter…" : "Sign in Freighter"}
+                {state.status === "signing" ? `Waiting for ${walletAdapter.name}…` : `Sign in ${walletAdapter.name}`}
               </button>
             </div>
           )}
@@ -363,7 +363,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
       )}
 
       <p className="recipient-readiness__footnote">
-        Feyo requests a signature only after you confirm review and choose Sign in Freighter. Submission requires a separate click. It never requests a private key. Account, fee and settlement evidence come from public Testnet Horizon.
+        Feyo requests a signature only after you confirm review and choose Sign in {walletAdapter.name}. Submission requires a separate click. It never requests a private key. Account, fee and settlement evidence come from public Testnet Horizon.
       </p>
     </section>
   );

@@ -376,7 +376,7 @@ async function submitUnderLock(
     stored.attempt.transactionHash !== attempt.transactionHash || stored.attempt.signedXdr !== attempt.signedXdr) {
     return { status: "blocked", message: "The saved attempt changed or is unavailable. Nothing was submitted." };
   }
-  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed. Nothing was submitted." };
+  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed. Nothing was submitted." };
   if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before a network request." };
   const existing = await reconcileTestnetPaymentAttempt(attempt, options);
   if (existing.status !== "pending") return existing;
@@ -397,7 +397,7 @@ async function submitUnderLock(
     );
     if (!readiness.ok) return { status: "blocked", message: `${readiness.message} Nothing was submitted.` };
   }
-  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active Freighter account or network changed before broadcast." };
+  if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed before broadcast." };
   const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);
   if (reloaded.status !== "stored" || reloaded.attempt.attemptId !== attempt.attemptId ||
     reloaded.attempt.signedXdr !== attempt.signedXdr) {
