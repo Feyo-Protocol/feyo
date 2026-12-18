@@ -89,6 +89,9 @@ export function pathPreviewMatches(preview: PathPreview): boolean {
   const decoded = decodeUnsignedPathXdr(preview.unsignedXdr);
   return !!decoded && decoded.source === preview.source &&
     decoded.destination === preview.destination &&
+    preview.kind === "strict_receive_path" &&
+    preview.signed === false && preview.submitted === false &&
+    decoded.transaction.networkPassphrase === STELLAR_TESTNET_PASSPHRASE &&
     sameAsset(decoded.sourceAsset,preview.quote.sourceAsset) &&
     sameAsset(decoded.destinationAsset,preview.quote.destinationAsset) &&
     decoded.sendMax === preview.quote.sendMax &&
@@ -99,6 +102,10 @@ export function pathPreviewMatches(preview: PathPreview): boolean {
     decoded.transaction.sequence === preview.sequence &&
     decoded.transaction.timeBounds?.minTime === preview.minTime &&
     decoded.transaction.timeBounds?.maxTime === preview.maxTime &&
+    reviewStrictReceiveQuote(preview.quote, preview.quote.slippageBps, preview.quote.quotedAt).ok &&
+    preview.quote.expiresAt === preview.quote.quotedAt + 30_000 &&
+    preview.createdAt >= preview.quote.quotedAt &&
+    preview.createdAt < preview.quote.expiresAt &&
     preview.sourceAccountSequence !== undefined &&
     integer.test(preview.sourceAccountSequence) &&
     BigInt(preview.sourceAccountSequence)+1n === BigInt(preview.sequence);
