@@ -1,4 +1,5 @@
 "use client";
+import { BackupSettings } from "../../components/payment/BackupSettings";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +25,7 @@ import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
 import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
 
-type BalanceState = { address: string; balances: StellarAssetBalance[] } | { address: string; error: StellarBalanceError } | null;
+type BalanceState = { address: string; balances: StellarAssetBalance[]; rpcLedger?: number } | { address: string; error: StellarBalanceError } | null;
 
 const NATIVE_KEY = "native:XLM";
 const assetKeyOf = (asset: PaymentAsset) => asset.type === "native" ? NATIVE_KEY : `issued:${asset.code}:${asset.issuer}`;
@@ -80,7 +81,7 @@ function WalletSession({provider,select,paymentRequest}:{
     const controller = new AbortController();
     void fetchTestnetAccountBalances(activeAddress, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted || !requestGuard.isCurrent(currentRequest, activeAddress)) return;
-      if (result.ok) setBalanceState({ address: activeAddress, balances: result.value.balances });
+      if (result.ok) setBalanceState({ address: activeAddress, balances: result.value.balances, rpcLedger: result.value.rpcLedger });
       else setBalanceState({ address: activeAddress, error: result.error });
     });
     return () => {
@@ -239,7 +240,7 @@ function WalletSession({provider,select,paymentRequest}:{
         <section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
           <div className="card-heading"><div><p className="card-kicker">02 / PORTFOLIO</p><h2 id="balances-title">Testnet balances</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? "Loading…" : "↻ Refresh"}</button></div>
           {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>Connect a Testnet account</strong><p>Your public XLM and issued asset balances will appear here.</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p><button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong></article>)}</div>}
-          <p className="data-source-note">Source: Stellar Testnet Horizon · public data only</p>
+          <p className="data-source-note">{balanceState && "balances" in balanceState && balanceState.rpcLedger ? `Data from Stellar RPC · ledger ${balanceState.rpcLedger} · native balance only (issued assets unavailable)` : "Source: Stellar Testnet Horizon · public data only"}</p>
         </section>
 
         <ClaimableBalances key={verificationContextKey} address={activeAddress} walletAdapter={walletAdapter} />
@@ -283,6 +284,7 @@ function WalletSession({provider,select,paymentRequest}:{
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
         {activeAddress && <IncomingPayments key={verificationContextKey} account={activeAddress} onVerify={openInVerify} />}
         <PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} />
+        <BackupSettings />
       </div>
       <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>

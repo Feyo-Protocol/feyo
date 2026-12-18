@@ -72,6 +72,12 @@
     "summary": "The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned"
   },
   {
+    "href": "/docs/architecture#local-encrypted-backup",
+    "title": "Architecture",
+    "section": "Local encrypted backup",
+    "summary": "In the contributor branch for issue #100, the workspace offers a password-encrypted export of saved recipients and local signed payment and claim attempts. Session drafts are n"
+  },
+  {
     "href": "/docs/contributing",
     "title": "Contributing",
     "section": "",

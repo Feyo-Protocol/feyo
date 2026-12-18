@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
+import { Keypair, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 
 const walletAddress = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const alternateWallet = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
@@ -380,4 +380,22 @@ test('switching wallets clears the draft and preview even for the same Testnet a
   await expect(page.getByRole('button',{name:'Connect Scopuly'})).toBeVisible();
   await selector.selectOption('Freighter');
   await expect(page.getByRole('button',{name:'Connect Freighter'})).toBeVisible();
+});
+
+test('Horizon outage shows explicitly limited RPC native balance and ledger', async ({ page }) => {
+  await installMockFreighter(page);
+  await page.route('https://horizon-testnet.stellar.org/**', route => route.fulfill({ status: 503, json: {} }));
+  const key = Keypair.fromPublicKey(walletAddress);
+  const ledgerKey = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key.xdrPublicKey() }));
+  const entry = xdr.LedgerEntryData.account(new xdr.AccountEntry({
+    accountId: key.xdrPublicKey(), balance: BigInt(500000000), seqNum: BigInt(1000), numSubEntries: 0,
+    inflationDest: null, flags: 0, homeDomain: "", thresholds: Uint8Array.of(1, 1, 1, 1), signers: [], ext: xdr.AccountEntryExt.v0(),
+  }));
+  await page.route('https://soroban-testnet.stellar.org/**', route => route.fulfill({ json: {
+    jsonrpc: '2.0', id: 1, result: { latestLedger: 123456, entries: [{ key: ledgerKey.toXDR('base64'), xdr: entry.toXDR('base64'), lastModifiedLedgerSeq: 123455 }] }
+  } }));
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.locator('#balances')).toContainText('Data from Stellar RPC · ledger 123456 · native balance only');
+  await expect(page.locator('#balances')).toContainText('50.0000000');
 });

@@ -1,5 +1,16 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Contributor branch issues #97–100 (work in progress)
+
+- Branch `Mariam1906:feat/issues-97-100`, upstream base `3600dfff31f3547ee9e849191eb6a18b7edc044a`. No PR, merge or deployment is claimed.
+- #100: local password-encrypted backup UI and Web Crypto service, existing recipient/payment/claim validators, restore preview and confirmation, per-account submission locks, protection of unresolved attempts. Session-only drafts are not saved. No cloud storage or recovery. Restore checks for changed records and attempts rollback on storage failure; catastrophic browser storage failure is not transactional.
+- #97: standalone signature policy/combination helper, exact hashes, weight, duplicate rejection and canonical order. Still needs shared-account preview, package/wallet UI, durable multisig attempts and fresh broadcast guard.
+- #98: standalone SAC construction and simulation validation with exact asset contract, authorization and fee checks. Still needs contract destinations in drafts, wallet UI, versioned attempts, event verification and genuine live Testnet evidence. No live transfer performed.
+- #99: RPC XDR account and explicit trustline decoding, native balance fallback with ledger and incomplete-portfolio label. RPC cannot enumerate unknown trustlines. Still needs full preview/readiness/fee fallback, additional signer variants and recorded network fixtures.
+- Validation so far on exact Node 22.23.3: 235 offline test passes, one opt-in live skip; lint, docs link/search checks, production build and Next type generation/typecheck passed. Prior full pinned Chromium run passed 97 tests (before latest RPC fallback); focused final-head browser checks follow.
+- Next: complete payment integration, then rerun tests and supply full acceptance evidence. Keep #97–99 open until their criteria are proven. No dependencies added.
+
+
 
 ## 2026-12-18 — Maintainer review of PR #108
 
