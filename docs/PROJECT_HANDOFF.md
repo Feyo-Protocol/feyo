@@ -1,5 +1,19 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Aabidah-06 strict-receive signing and recovery (#92)
+
+- Dedicated XDR decoder, unsigned builder and wallet signing checks for the
+  exact quoted source, destination, asset path, sendMax, fee, sequence and
+  validity window. Signing never automatically submits.
+- Added v3 signed path-attempt storage and exact-hash ledger reconciliation;
+  actual source debit must remain below reviewed sendMax, and the recipient's
+  received asset amount must match exactly. A 404 is inconclusive. A later
+  closed Testnet ledger and second 404 are required to mark expired.
+- The existing v1/v2 ordinary payment attempt protocol is unchanged except
+  for checking for unresolved v3 attempts under the same source lock.
+- UI, browser and integration checks are still outstanding. No live Testnet
+  path payment was performed.
+
 ## 2026-12-18 — Aabidah-06 path quote integration (#92, preliminary)
 
 - The first path-payment module strictly queries only Testnet Horizon

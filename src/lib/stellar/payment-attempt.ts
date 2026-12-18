@@ -6,6 +6,7 @@ import { isValidStellarPublicKey } from "./address";
 import { recheckIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 import { readTestnetSourceSequence } from "./source-sequence";
+import { pathAttemptStorageKey } from "./path-attempt";
 import {
   isReviewedUnsignedTestnetPayment,
   MAX_PREVIEW_FEE_STROOPS,
@@ -159,6 +160,12 @@ function persistUnderLock(
     return { ok: false, code: "invalid", message: "An in-session reviewed payment is required." };
   }
   const preview = review.preview;
+  try {
+    if (storage.getItem(pathAttemptStorageKey(preview.source)) !== null)
+      return { ok: false, code: "existing_attempt", message: "Resolve the path payment first." };
+  } catch {
+    return { ok: false, code: "storage_unavailable", message: "Cannot check outstanding path attempts." };
+  }
   const existing = readTestnetPaymentAttempt(storage, preview.source);
   if (existing.status === "invalid") return { ok: false, code: "storage_unavailable", message: existing.message };
   if (existing.status === "stored") return { ok: false, code: "existing_attempt", message: "Resolve the stored attempt for this account before signing another payment." };
@@ -371,6 +378,12 @@ async function submitUnderLock(
   const timeoutMs = options.submissionTimeoutMs ?? SUBMISSION_TIMEOUT_MS;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) {
     return { status: "blocked", message: "Submission timeout was invalid. Nothing was submitted." };
+  }
+  try {
+    if (options.storage.getItem(pathAttemptStorageKey(attempt.source)) !== null)
+      return { status: "blocked", message: "A path payment is unresolved. Nothing was sent." };
+  } catch {
+    return { status: "blocked", message: "Cannot check existing path payment; nothing sent." };
   }
   const stored = readTestnetPaymentAttempt(options.storage, attempt.source);
   if (stored.status !== "stored" || stored.attempt.attemptId !== attempt.attemptId ||

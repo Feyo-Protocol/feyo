@@ -11,7 +11,7 @@ import type { WalletProvider, WalletState } from "../../wallet/types";
 type Rec = Record<string,unknown>;
 function object(x: unknown): x is Rec { return !!x && typeof x === "object" && !Array.isArray(x); }
 const integer = /^(0|[1-9]\d{0,18})$/;
-const hash = (tx: Transaction) => Buffer.from(tx.hash()).toString("hex");
+const hash = (tx: Transaction) => Array.from(tx.hash(), byte => byte.toString(16).padStart(2,"0")).join("");
 function asAsset(asset: PaymentAsset) {
   return asset.type === "native" ? Asset.native() : new Asset(asset.code, asset.issuer);
 }
