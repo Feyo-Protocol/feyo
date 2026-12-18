@@ -14,9 +14,12 @@ import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, M
 import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
 import type { WalletState } from "@/wallet/types";
-import type { TestnetPaymentRequest } from "@/lib/payments/request";
+import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
 
 type BalanceState = { address: string; balances: StellarAssetBalance[] } | { address: string; error: StellarBalanceError } | null;
+
+const NATIVE_KEY = "native:XLM";
+const assetKeyOf = (asset: PaymentAsset) => asset.type === "native" ? NATIVE_KEY : `issued:${asset.code}:${asset.issuer}`;
 
 function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-5)}`;
@@ -30,7 +33,9 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
   const balanceRequest = useRef(new LatestBalanceRequest());
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
-  const [assetKey, setAssetKey] = useState("native:XLM");
+  const [assetKey, setAssetKey] = useState(NATIVE_KEY);
+  // Set only when the payer imports an issued-asset request; the asset is then rechecked on every wallet change.
+  const [requestedAssetKey, setRequestedAssetKey] = useState<string | null>(null);
   const [issues, setIssues] = useState<PaymentValidationIssue[]>([]);
   // Session-only drafts (#24): memory only, bound to the wallet scope below.
   const [draftList, setDraftList] = useState(() => emptyDraftList(draftScopeKey({ status: "idle" })));
@@ -81,22 +86,40 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
     if (state.status !== "connected" || state.account?.address !== balanceRequest.current.getCurrentAddress() || state.account?.network.networkPassphrase !== wallet.account?.network.networkPassphrase) {
       setBalanceState(null);
       balanceRequest.current.invalidate();
-      setAssetKey("native:XLM");
+      // Never fall back to XLM for an imported issued-asset request.
+      setAssetKey(requestedAssetKey ?? NATIVE_KEY);
     }
     // Disconnect, account or network change drops the previous scope's drafts from memory.
     const nextScope = draftScopeKey({ status: state.status, address: state.account?.address, networkPassphrase: state.account?.network.networkPassphrase });
     setDraftList((list) => (list.scopeKey === nextScope ? list : emptyDraftList(nextScope)));
     if (nextScope !== draftScope) setDraftFeedback("");
     setWallet(state);
-  }, [wallet.account?.network.networkPassphrase, draftScope]);
+  }, [wallet.account?.network.networkPassphrase, draftScope, requestedAssetKey]);
 
-  function selectedAsset(): PaymentAsset {
-    return assets.find((asset) => asset.type === "native" ? assetKey === "native:XLM" : assetKey === `issued:${asset.code}:${asset.issuer}`) ?? { type: "native", code: "XLM" };
+  const requestAsset = paymentRequest && isIssuedRequestAsset(paymentRequest.asset) ? paymentRequest.asset : null;
+  const requestAssetKey = requestAsset ? assetKeyOf({ type: "issued", ...requestAsset }) : null;
+  const heldRequestAsset = !!requestAssetKey && assets.some((asset) => assetKeyOf(asset) === requestAssetKey);
+  const sameCodeOtherIssuer = !!requestAsset && assets.some((asset) => asset.type === "issued" && asset.code === requestAsset.code && asset.issuer !== requestAsset.issuer);
+  const requestAssetMessage = !requestAsset ? "" : !activeAddress
+    ? "Connect a Testnet wallet to check whether it holds this exact asset."
+    : balanceLoading ? "Checking whether the connected wallet holds this exact asset…"
+    : heldRequestAsset ? `The connected wallet holds ${requestAsset.code} from this exact issuer.`
+    : balances === null ? "Could not read this wallet's balances, so the requested asset cannot be selected."
+    : sameCodeOtherIssuer ? `The connected wallet holds ${requestAsset.code} from a different issuer. That is a different asset and will not be used. This wallet needs a trustline to the requested issuer.`
+    : `The connected wallet does not hold ${requestAsset.code} from this issuer. It needs a trustline to the requested issuer and a balance before it can pay.`;
+
+  /** The selected asset, or null when the selection (such as a requested issued asset) is not held by this wallet. */
+  function selectedAsset(): PaymentAsset | null {
+    return assets.find((asset) => assetKeyOf(asset) === assetKey) ?? null;
   }
 
   function saveDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const asset = selectedAsset();
+    if (!asset) {
+      setIssues([{ field: "asset", code: "invalid_asset", message: "The selected asset is not held by the connected wallet. Choose an asset this wallet holds." }]);
+      return;
+    }
     const result = createPaymentIntent({
       intentId: createPaymentIntentId(),
       idempotencyKey: globalThis.crypto.randomUUID(),
@@ -134,7 +157,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
   }
 
   const fieldError = (field: string) => issues.find((issue) => issue.field === field)?.message;
-  const currentAsset = selectedAsset();
+  const currentAsset: PaymentAsset = selectedAsset() ?? (requestAsset && assetKey === requestAssetKey ? { type: "issued", ...requestAsset } : { type: "native", code: "XLM" });
 
   return (
     <main className="workspace-shell">
@@ -164,9 +187,11 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
 
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
-        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code></dd><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></dl>
+        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code></dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}</dl>
+        {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}
+        {requestAsset && <p>The same code from another issuer is a different asset. Compare the full issuer with the sender; Feyo does not say whether an issuer is trustworthy.</p>}
         <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
-        <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey("native:XLM"); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
+        <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
       <div className="workspace-grid">
@@ -187,7 +212,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
           <p className="form-intro">This validates details and creates a local draft. It cannot authorize or send funds.</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
             <label htmlFor="recipient">Recipient public address</label><input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G…" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => setRecipient(e.target.value)} />{fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar public key beginning with G</span>}
-            <div className="form-row"><div><label htmlFor="asset">Asset</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = asset.type === "native" ? "native:XLM" : `issued:${asset.code}:${asset.issuer}`; return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}</div><div><label htmlFor="amount">Exact amount</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">Up to 7 decimal places</span>}</div></div>
+            <div className="form-row"><div><label htmlFor="asset">Asset</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = assetKeyOf(asset); return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}{requestAsset && requestAssetKey === assetKey && !heldRequestAsset && <option value={requestAssetKey} disabled>{`${requestAsset.code} · ${shortAddress(requestAsset.issuer)} · not in this wallet`}</option>}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}</div><div><label htmlFor="amount">Exact amount</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">Up to 7 decimal places</span>}</div></div>
             {fieldError("asset") && <p className="field-error" role="alert">{fieldError("asset")}</p>}
             <RecipientReadiness
               key={`${verificationContextKey}|${recipient}|${assetKey}`}

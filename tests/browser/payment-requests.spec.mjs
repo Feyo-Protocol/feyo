@@ -88,3 +88,115 @@ test('copy reports clipboard success and denial without stale success after edit
   await expect(page.getByRole('status')).toBeEmpty();
   await expect(page.getByLabel('Shareable request link')).toHaveCount(0);
 });
+
+// Issued-asset (version 2) requests (#72).
+const issuer = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+const otherIssuer = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
+const payerWithAsset = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
+const payerWithLookalike = 'GDMTVHLWJTHSUDMZVVMXXH6VJHA2ZV3HNG5LYNAZ6RTWB7GISM6PGTUV';
+const issuedFragment = `#v=2&network=testnet&code=USDC&issuer=${issuer}&to=${recipient}&amount=25.5`;
+
+async function payerWallet(page, address) {
+  await page.addInitScript(({ address }) => {
+    window.freighter = true;
+    window.__feyoMockWallet = { address, connected: true };
+    window.addEventListener('message', (event) => {
+      const request = event.data;
+      if (event.source !== window || request?.source !== 'FREIGHTER_EXTERNAL_MSG_REQUEST') return;
+      const wallet = window.__feyoMockWallet;
+      let response = {};
+      if (request.type === 'REQUEST_ACCESS' || request.type === 'REQUEST_PUBLIC_KEY') response = { publicKey: wallet.connected ? wallet.address : '' };
+      else if (request.type === 'REQUEST_CONNECTION_STATUS') response = { isConnected: wallet.connected };
+      else if (request.type === 'REQUEST_ALLOWED_STATUS') response = { isAllowed: wallet.connected };
+      else if (request.type === 'REQUEST_NETWORK_DETAILS') response = { networkDetails: { network: 'TESTNET', networkUrl: 'https://horizon-testnet.stellar.org', networkPassphrase: 'Test SDF Network ; September 2015' } };
+      window.postMessage({ source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE', messagedId: request.messageId, ...response }, window.location.origin);
+    });
+  }, { address });
+  const sent = [];
+  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() !== 'GET' || path.startsWith('/transactions')) { sent.push(`${request.method()} ${path}`); await route.abort(); return; }
+    const account = path.split('/').pop();
+    const issued = account === payerWithAsset ? [{ asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuer, balance: '100.0000000' }]
+      : account === payerWithLookalike ? [{ asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: otherIssuer, balance: '100.0000000' }] : [];
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, sequence: '1000', balances: [...issued, { asset_type: 'native', balance: '50.0000000' }] }) });
+  });
+  return sent;
+}
+
+test('requester creates an issued-asset link that opens with the code and full issuer', async ({ page }) => {
+  await page.route('https://horizon-testnet.stellar.org/**', route => route.fulfill({ status: 404, body: '{}' }));
+  await page.goto('/app/requests');
+  await page.getByLabel('Recipient public address').fill(recipient);
+  await page.getByLabel('Issued asset').check();
+  await page.getByLabel('Exact asset code').fill('USDC');
+  await page.getByLabel('Full asset issuer address').fill(issuer.slice(0, -1));
+  await page.getByLabel('Exact amount in the issued asset').fill('25.5');
+  await page.getByRole('button', { name: 'Create request link' }).click();
+  await expect(page.getByRole('status')).toContainText('issuer');
+  await expect(page.getByLabel('Shareable request link')).toHaveCount(0);
+  await page.getByLabel('Full asset issuer address').fill(issuer);
+  await page.getByRole('button', { name: 'Create request link' }).click();
+  await expect(page.getByLabel('Shareable request link')).toHaveValue(new RegExp(`/app/requests#v=2&network=testnet&code=USDC&issuer=${issuer}&to=${recipient}&amount=25.5$`));
+  await page.getByRole('link', { name: 'Open request for review' }).click();
+  const panel = page.locator('.request-panel');
+  await expect(panel).toContainText('25.5 USDC · Issued asset');
+  await expect(panel.locator('code', { hasText: issuer })).toHaveText(issuer);
+  await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
+  await expect(page.locator('#amount')).toHaveValue('');
+});
+
+test('a wallet holding the exact asset gets it selected; opening the link alone never drafts or signs', async ({ page }) => {
+  const sent = await payerWallet(page, payerWithAsset);
+  await page.goto('/app/requests' + issuedFragment);
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.locator('.request-asset-status')).toHaveText(`The connected wallet holds USDC from this exact issuer.`);
+  await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
+  await page.getByRole('button', { name: 'Use request details' }).click();
+  await expect(page.locator('#asset')).toHaveValue(`issued:USDC:${issuer}`);
+  await expect(page.locator('#amount')).toHaveValue('25.5');
+  await expect(page.locator('.issuer-full code')).toHaveText(issuer);
+  await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
+  expect(sent).toEqual([]);
+});
+
+test('same code from a different issuer is never selected and the payer is told why', async ({ page }) => {
+  const sent = await payerWallet(page, payerWithLookalike);
+  await page.goto('/app/requests' + issuedFragment);
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await expect(page.locator('.request-asset-status')).toContainText('holds USDC from a different issuer. That is a different asset');
+  await page.getByRole('button', { name: 'Use request details' }).click();
+  await expect(page.locator('#asset')).toHaveValue(`issued:USDC:${issuer}`);
+  await expect(page.locator('#asset option:checked')).toHaveText(/not in this wallet/);
+  await page.getByRole('button', { name: /Create local draft/ }).click();
+  await expect(page.locator('#draft [role="alert"]')).toContainText('not held by the connected wallet');
+  await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
+  expect(sent).toEqual([]);
+});
+
+test('switching accounts with a request open rechecks the exact asset and never falls back to XLM', async ({ page }) => {
+  await payerWallet(page, payerWithAsset);
+  await page.goto('/app/requests' + issuedFragment);
+  await page.getByRole('button', { name: 'Connect Freighter' }).click();
+  await page.getByRole('button', { name: 'Use request details' }).click();
+  await expect(page.locator('#asset')).toHaveValue(`issued:USDC:${issuer}`);
+  await expect(page.locator('#asset option:checked')).not.toHaveText(/not in this wallet/);
+
+  await page.evaluate((address) => Object.assign(window.__feyoMockWallet, { address }), payerWithLookalike);
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(payerWithLookalike, { timeout: 10_000 });
+  await expect(page.locator('.request-asset-status')).toContainText('from a different issuer');
+  await expect(page.locator('#asset')).toHaveValue(`issued:USDC:${issuer}`);
+  await expect(page.locator('#asset option:checked')).toHaveText(/not in this wallet/);
+
+  await page.evaluate((address) => Object.assign(window.__feyoMockWallet, { address }), payerWithAsset);
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(payerWithAsset, { timeout: 10_000 });
+  await expect(page.locator('.request-asset-status')).toHaveText('The connected wallet holds USDC from this exact issuer.');
+  await expect(page.locator('#asset option:checked')).not.toHaveText(/not in this wallet/);
+});
+
+test('version 1 XLM links still open as before', async ({ page }) => {
+  await page.goto('/app/requests' + fragment);
+  await expect(page.locator('.request-panel')).toContainText('1.8700001 XLM · Native asset');
+  await expect(page.locator('.request-asset-status')).toHaveCount(0);
+});

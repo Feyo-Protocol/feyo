@@ -154,4 +154,9 @@
 .request-panel h2 { margin-bottom: 12px; font-size: 1.2rem; font-weight: 700; }
 .request-panel code, .request-panel dd { overflow-wrap: anywhere; }
 .request-panel dd { margin: 4px 0 16px; }
+.request-asset-choice { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.request-asset-choice legend { margin-bottom: 6px; font-weight: 600; }
+.request-asset-choice label { display: inline-flex; align-items: center; gap: 6px; }
+.draft-form .request-asset-choice input { width: auto; min-height: 0; }
+.request-asset-status { padding: 12px; border: 1px solid #b9c8d9; border-radius: 8px; }
 .request-panel textarea { width: 100%; min-width: 0; padding: 12px; border: 1px solid #b9c8d9; border-radius: 8px; font: inherit; overflow-wrap: anywhere; }

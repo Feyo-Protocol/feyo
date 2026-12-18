@@ -228,6 +228,12 @@
     "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from bein"
   },
   {
+    "href": "/docs/payment-requests#link-format",
+    "title": "Testnet payment requests",
+    "section": "Link format",
+    "summary": "Version 1 (native XLM) accepts only v, network, asset, to and amount in the URL fragment, with exactly one of each. Network must be testnet and asset must be XLM. Existing vers"
+  },
+  {
     "href": "/docs/payment-requests#manual-smoke-check",
     "title": "Testnet payment requests",
     "section": "Manual smoke check",

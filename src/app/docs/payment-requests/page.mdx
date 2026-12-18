@@ -4,14 +4,15 @@ export const metadata = { title: "Testnet payment requests" }
 
 PR #61 merged and deployed a [request creator](/app/requests) for native XLM on Stellar Testnet. A merchant or tester enters a public recipient address and exact amount, then shares the generated link. The payer sees the full address, asset, amount and network before choosing **Use request details** to copy them into the payment form. No wallet action happens when the link opens.
 
-This is a Testnet feature; test XLM has no monetary value. Issued-asset requests, Mainnet and invoice tracking are outside this version. The production creator/review/import journey was checked on 2026-12-12 without wallet signing or submission. A funded real-wallet request-flow test remains outstanding.
+This is a Testnet feature; test assets have no monetary value. Requests can name native XLM (version 1 links) or one exact issued asset by code and issuer (version 2 links). Creating trustlines, Mainnet and invoice tracking are outside this version. The production creator/review/import journey was checked on 2026-12-12 without wallet signing or submission. A funded real-wallet request-flow test remains outstanding.
 
 ## Create and use a request
 
 1. Open **Request payment** from the workspace navigation, or visit `/app/requests`.
-2. Enter the recipient's public G-address and a positive XLM amount with up to seven decimal places. Select **Create request link**. Editing either field removes the old link.
+2. Enter the recipient's public G-address, choose **XLM (native)** or **Issued asset**, and enter a positive amount with up to seven decimal places. For an issued asset, enter the exact, case-sensitive asset code and the full issuer G-address. Select **Create request link**. Editing any field removes the old link.
 3. Copy the link or open it to inspect the payer view. Anyone with it can read the recipient and amount.
 4. The payer confirms the recipient through a trusted channel, then selects **Use request details**. The form stays editable; changes create a payment with those edited details.
+   For an issued-asset request, the payer sees the code and the **full issuer** address. The asset is selected only when the connected wallet holds that exact code and issuer. Otherwise Feyo explains what is missing (no connected wallet, no trustline, or the same code from a different issuer) and refuses to create a draft with an asset the wallet does not hold. The check runs again whenever the wallet connects, disconnects or switches account, and Feyo never falls back to XLM.
 5. Connect the payer's Testnet wallet, create a local draft, build a preview, review the exact fields, and approve signing in the wallet. Submit the saved envelope separately and check its original hash. Existing account, memo, expiry, retry and verification checks apply.
 6. A receipt appears only after independent matching Testnet transaction evidence. The request link itself never proves that a payment happened.
 
@@ -19,7 +20,13 @@ This is a Testnet feature; test XLM has no monetary value. Issued-asset requests
 
 Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from being paid again, or provide order reconciliation. Before paying, confirm the address with the merchant and check your earlier transactions. A matching receipt is payment evidence, not proof that a unique invoice was fulfilled.
 
-Version 1 accepts only `v`, `network`, `asset`, `to` and `amount` in the URL fragment, with exactly one of each. Network must be `testnet` and asset must be `XLM`. Unknown fields, duplicate fields and oversized or malformed inputs fail closed. The fragment keeps the request payload out of the HTTP URL sent to the server, but browser history, clipboard access, screenshots and scripts running on the page can still reveal it. Never put secrets or customer information in a request.
+## Link format
+
+Version 1 (native XLM) accepts only `v`, `network`, `asset`, `to` and `amount` in the URL fragment, with exactly one of each. Network must be `testnet` and asset must be `XLM`. Existing version 1 links keep working, and XLM requests are still created as version 1.
+
+Version 2 (issued asset) accepts only `v=2`, `network`, `code`, `issuer`, `to` and `amount`, with exactly one of each and no empty segments, for example `#v=2&network=testnet&code=USDC&issuer=G…&to=G…&amount=25.5`. The code is 1 to 12 ASCII letters or digits and is case-sensitive. An issued code of `XLM` is refused because it would look like the native asset. The issuer must be a valid G-address.
+
+Links are untrusted input. Unknown versions, unknown, missing or duplicate fields, invalid codes or issuers, invalid amounts and links longer than 512 characters fail closed; Feyo never repairs a link. A code that matches a well-known token name says nothing about the issuer, and Feyo does not label any token as official. The fragment keeps the request payload out of the HTTP URL sent to the server, but browser history, clipboard access, screenshots and scripts running on the page can still reveal it. Never put secrets or customer information in a request.
 
 ## Manual smoke check
 
