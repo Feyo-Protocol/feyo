@@ -6,6 +6,7 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { IncomingPayments } from "@/components/payment/IncomingPayments";
+import { ClaimableBalances } from "@/components/payment/ClaimableBalances";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
@@ -205,9 +206,9 @@ function WalletSession({provider,select,paymentRequest}:{
         <Link className="workspace-brand" href="/"><span>f</span> feyo</Link>
         <nav aria-label="Workspace navigation">
           <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a>
-          <Link href="/app/requests">Request payment</Link><Link href="/docs/stellar">Docs</Link>
+          <Link href="/app/requests">Request payment</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/docs/stellar">Docs</Link>
         </nav>
-        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/docs/stellar">Docs</Link></div></details>
+        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/docs/stellar">Docs</Link></div></details>
         <span className="network-pill"><i /> Stellar Testnet</span>
       </header>
 
@@ -239,6 +240,8 @@ function WalletSession({provider,select,paymentRequest}:{
           {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>Connect a Testnet account</strong><p>Your public XLM and issued asset balances will appear here.</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p><button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong></article>)}</div>}
           <p className="data-source-note">Source: Stellar Testnet Horizon · public data only</p>
         </section>
+
+        <ClaimableBalances address={activeAddress} />
 
         <section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>

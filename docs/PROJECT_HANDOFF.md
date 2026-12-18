@@ -1,6 +1,17 @@
 # Feyo — project continuity and engineering handoff
 
 
+## 2026-12-18 — Contributor branch for Wave 12 issues #90, #91, #104, #106 (incomplete)
+
+- **Branch:** `adebimpeabdulkabir6-boop:feat/90-91-104-106-stellar-safety`, based on `Feyo-Protocol/feyo@7d63661a0d53ae3a77c73ec7c7ee748b65a8a798`. Work is pushed to contributor fork, NOT merged or deployed.
+- **#90:** A local-only XDR inspector under `/app/inspect` and `src/lib/stellar/transaction-inspector.ts` decodes standard envelopes, flags specific risks, and displays classic operation descriptions. Unit and browser tests were added. Full real-fixture coverage and running the exact pinned browser suite are outstanding.
+- **#91:** `src/lib/stellar/claimable-balances.ts` and the workspace panel read claimable balances from Testnet Horizon, validate issuer/account/paging, and evaluate nested predicates. **No signing or claim submission is implemented.** Do not mark this issue closed; link signing to a separately reviewed attempt identity and exact-hash confirmation before enabling.
+- **#104:** Only `docs/SMART_WALLET_APPROVAL_PROPOSAL.md` was added. Candidate `stellar/smart-account-kit` needs maintainer approval and a compatible SDK upgrade, deployment/fee payer authorization, WebAuthn tests and real Testnet verification. A GitHub API issue-comment attempt was rejected with HTTP 403; the proposal has NOT been posted or approved. No smart wallet has been created.
+- **#106:** `src/lib/stellar/statement.ts` provides exact stroop calculations, reconciliation differences, unknown-effect safeguards and formula-safe CSV helpers, with unit tests. Real Horizon effect/transaction paging, historical opening/closing balances, full effect parsing and statement UI are NOT implemented.
+- **Validation:** GitHub API accepted branch commits, but no full `npm ci`, lint, docs search check, TypeScript, build, Playwright or GitHub CI has been executed for this branch. The development environment cannot reach GitHub or the npm registry over Git, and does not have the project's installed dependencies. No live wallet signing or Testnet submissions were attempted.
+- **Next actions:** (1) get written #104 architecture/dependency approval; (2) implement and independently test secure #91 signing, persisted attempts and exact-hash submission recovery; (3) complete #106 effect/transaction accounting and historical snapshots; (4) finish #90 real XDR fixtures; (5) run Node 22.23.3/pinned Chromium checks and compare latest upstream; (6) only then create a single PR with `Closes #90`, `Closes #91`, `Closes #104`, `Closes #106`. Until then do not describe any issue as closeable.
+
+
 ## 2026-12-18 — Final combined maintainer validation before PR #89 merge
 
 - PR #88 merged as `3367b33c45d467cedebfb53f1676e15fa6021dc0` after all local checks (184 unit passes, one opt-in live skip; 7 verifier tests; 76 pinned-browser tests) and green revised-head CI. Its merged-main CI also passed.

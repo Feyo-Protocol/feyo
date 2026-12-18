@@ -154,3 +154,5 @@ To test the wallet connection locally with Freighter:
 ## Safety notes
 
 Network, asset issuer, destination, and amount must be treated as security-sensitive inputs. Any future integration needs test coverage for malformed addresses, wrong-network assets, authorization scope, duplicate requests, and failed or pending transactions.
+
+Feyo also has a [read-only XDR inspector](/app/inspect) for reviewing transaction envelopes before signing them elsewhere. It is an informational work-in-progress, not a wallet security guarantee, and Mainnet payments remain unsupported.
