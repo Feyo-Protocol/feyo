@@ -166,3 +166,18 @@
 .asset-domain-check p { margin: 0; }
 .asset-domain-check__intro { color: var(--muted); }
 .asset-domain-check .refresh-button { justify-self: start; }
+/* Incoming payments (#71): read-only list, a row is never a receipt. */
+.incoming-payments { grid-column: 1 / -1; display: grid; gap: 12px; }
+.incoming-payments code { overflow-wrap: anywhere; }
+.incoming-filter { display: grid; gap: 6px; margin: 0; padding: 12px; border: 1px solid #dce4ed; border-radius: 8px; }
+.incoming-filter legend { padding: 0 4px; font-size: .72rem; font-weight: 750; }
+.incoming-filter label { font-size: .68rem; font-weight: 700; }
+.incoming-filter input, .incoming-filter select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #dce3eb; border-radius: 8px; font: inherit; font-size: .76rem; }
+.incoming-status p { margin: 4px 0; font-size: .74rem; line-height: 1.5; }
+.incoming-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.incoming-list li { display: grid; gap: 6px; padding: 12px; border: 1px solid #dce4ed; border-radius: 8px; font-size: .72rem; overflow-wrap: anywhere; }
+.incoming-list dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
+.incoming-list dd { margin: 0; min-width: 0; }
+.incoming-match { margin: 0; font-weight: 750; }
+.incoming-match::before { content: "= "; }
+.incoming-list .refresh-button, .incoming-payments > .refresh-button { justify-self: start; }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
+import { IncomingPayments } from "@/components/payment/IncomingPayments";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
@@ -15,6 +16,8 @@ import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, M
 import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
 import type { WalletState } from "@/wallet/types";
+import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
+import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
 import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
 
 type BalanceState = { address: string; balances: StellarAssetBalance[] } | { address: string; error: StellarBalanceError } | null;
@@ -41,6 +44,8 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
   // Session-only drafts (#24): memory only, bound to the wallet scope below.
   const [draftList, setDraftList] = useState(() => emptyDraftList(draftScopeKey({ status: "idle" })));
   const [draftFeedback, setDraftFeedback] = useState("");
+  // Details copied from a listed incoming payment into Verify; the user still runs the check.
+  const [verifyPrefill, setVerifyPrefill] = useState<{ id: number; form: TestnetPaymentVerificationFormInput } | null>(null);
 
   const activeAddress = wallet.status === "connected" ? wallet.account?.address : undefined;
   const verificationContextKey = [
@@ -152,6 +157,22 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
     if (target) setDraftFeedback(`${target.amount.value} ${target.asset.code} draft cleared. ${next.drafts.length} local draft${next.drafts.length === 1 ? "" : "s"} remaining.`);
   }
 
+  function openInVerify(payment: IncomingPayment) {
+    setVerifyPrefill((previous) => ({
+      id: (previous?.id ?? 0) + 1,
+      form: {
+        transactionHash: payment.transactionHash,
+        source: payment.from,
+        destination: payment.to,
+        amount: payment.amount,
+        assetType: payment.asset.type,
+        assetCode: payment.asset.type === "issued" ? payment.asset.code : "",
+        issuer: payment.asset.type === "issued" ? payment.asset.issuer : "",
+      },
+    }));
+    requestAnimationFrame(() => document.getElementById("verification-hash")?.focus());
+  }
+
   function clearAllDrafts() {
     setDraftList(clearDrafts(draftScope));
     setDraftFeedback("All local drafts cleared.");
@@ -243,7 +264,8 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
         </section>
 
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
-        <PaymentVerification key={verificationContextKey} />
+        {activeAddress && <IncomingPayments key={verificationContextKey} account={activeAddress} onVerify={openInVerify} />}
+        <PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} />
       </div>
       <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>

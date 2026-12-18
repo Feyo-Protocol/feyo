@@ -228,6 +228,12 @@
     "summary": "Open Request payment from the workspace navigation, or visit /app/requests."
   },
   {
+    "href": "/docs/payment-requests#see-incoming-payments",
+    "title": "Testnet payment requests",
+    "section": "See incoming payments",
+    "summary": "With a wallet connected, the workspace shows an Incoming Testnet payments panel. Select Load recent payments to read classic payments received by the connected account from Tes"
+  },
+  {
     "href": "/docs/payment-requests#what-the-link-means",
     "title": "Testnet payment requests",
     "section": "What the link means",

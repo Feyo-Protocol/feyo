@@ -44,8 +44,12 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
   return issues.find((issue) => issue.field === field)?.message;
 }
 
-export function PaymentVerification() {
-  const [form, setForm] = useState(emptyForm);
+/**
+ * `initialForm` only pre-fills the expected details (for example from a listed incoming payment).
+ * It never produces a result: the user still runs the independent exact-hash check.
+ */
+export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaymentVerificationFormInput } = {}) {
+  const [form, setForm] = useState(initialForm ?? emptyForm);
   const [issues, setIssues] = useState<VerificationInputIssue[]>([]);
   const [result, setResult] = useState<TestnetPaymentVerificationResult | null>(null);
   const [checking, setChecking] = useState(false);

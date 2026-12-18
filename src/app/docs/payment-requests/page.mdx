@@ -16,6 +16,14 @@ This is a Testnet feature; test assets have no monetary value. Requests can name
 5. Connect the payer's Testnet wallet, create a local draft, build a preview, review the exact fields, and approve signing in the wallet. Submit the saved envelope separately and check its original hash. Existing account, memo, expiry, retry and verification checks apply.
 6. A receipt appears only after independent matching Testnet transaction evidence. The request link itself never proves that a payment happened.
 
+## See incoming payments
+
+With a wallet connected, the workspace shows an **Incoming Testnet payments** panel. Select **Load recent payments** to read classic payments received by the connected account from Testnet Horizon, newest first. **Load more** continues with older records using Horizon's cursor, so payments that arrive in between do not cause duplicates or gaps; **Refresh** starts again from the newest. Each row shows the exact amount, asset code and full issuer, sender, time, transaction hash and operation ID.
+
+Only successful incoming `payment` operations are listed. Outgoing payments, path payments, account creation, failed and other operations are left out and counted, and records that cannot be read strictly are counted as "could not be read" without hiding the valid ones. Switching account or network clears the list, and a response for the previous account is ignored. Unfunded accounts, rate limiting and an unavailable Horizon are shown as separate messages.
+
+To compare with a request, choose the asset (XLM, or an issued asset with its exact code and full issuer) and the exact amount. Rows that match are marked **Matches this amount and asset**. The same code from another issuer never matches. A request link has no unique reference, so a match does not show that a particular request or invoice was paid, and every matching payment is shown. A row is not a receipt: **Open in Verify** copies its details into the Verify form, and only that independent exact-hash check can produce payment evidence.
+
 ## What the link means
 
 Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from being paid again, or provide order reconciliation. Before paying, confirm the address with the merchant and check your earlier transactions. A matching receipt is payment evidence, not proof that a unique invoice was fulfilled.
