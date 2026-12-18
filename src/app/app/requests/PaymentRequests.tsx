@@ -47,8 +47,9 @@ export default function PaymentRequests() {
 
   if (fragment === null) return <main className="workspace-shell"><p role="status">Loading payment request…</p></main>;
   if (fragment) {
+    const agentProposed = new URLSearchParams(window.location.search).get("source") === "agent";
     const parsed = parsePaymentRequestFragment(fragment);
-    if (parsed.ok) return <Workspace key={fragment} paymentRequest={parsed.request} />;
+    if (parsed.ok) return <Workspace key={fragment} paymentRequest={parsed.request} agentProposed={agentProposed} />;
     return <main className="workspace-shell"><section className="workspace-card request-panel"><h1>Cannot open payment request</h1><p role="alert">{parsed.message}</p><Link href="/app/requests">Create a new request</Link><p><Link href="/app">Open workspace</Link></p></section></main>;
   }
 

@@ -127,3 +127,17 @@ A wallet choice must preserve the same signing checks. Freighter and the experim
 A receipt fragment is an untrusted claim. A fresh verifier result is required before showing evidence. Both account addresses remain visible in browser history and to anyone receiving the link. The local MCP process imports the existing read-only modules and restricts requests to Testnet Horizon. Its SDK stays outside the application.
 
 Only the opt-in payment harness provisions ephemeral Testnet signers. It reports public hashes and outcomes. Automated ledger checks cannot establish extension compatibility or replace independent review.
+
+
+### ADR-015 — Local agent proposals remain untrusted human-review links (2026-12-18; proposed in #94)
+
+**Context:** Agents may prepare a Testnet payment request but must never receive
+wallet signing or submission capabilities. **Decision:** The standalone local
+MCP process enables proposals only with a strict operator-supplied on-disk
+policy (recipient allowlist and exact per-asset maximum); any proposal is
+audited before returning a link, with no secrets or agent notes in the log.
+The links reuse existing unauthenticated request formats, with a visible
+agent-origin cue, and remain non-authoritative. No change to wallet signing
+boundaries. **Validation:** SDK-client MCP tests cover acceptance, policy
+failure, malformed fields and secrets. Real wallet execution is outside scope.
+**Status:** Contribution branch, not merged or deployed.

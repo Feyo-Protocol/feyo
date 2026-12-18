@@ -1,5 +1,26 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Aabidah-06 contribution, wave issue #94 (on combined #92–#95 branch)
+
+- Branch `Aabidah-06:feat/wave-12-issues-92-95` is based on upstream
+  `7d63661a0d53ae3a77c73ec7c7ee748b65a8a798`. This entry documents
+  work being contributed, not merged or deployed.
+- Implemented a policy-gated standalone MCP proposal tool: exact-decimal
+  validation, public recipient and asset allowlists, per-asset maximums,
+  mandatory append-only audit before link delivery, and existing untrusted
+  payment-request URLs with a visible agent warning.
+- No wallet SDK, signing API, transaction building or broadcasting is imported
+  by the proposal module. The agent note is plain text and never logged.
+- Added official SDK-client tests for valid/denied/disabled proposals; full
+  Node 22.23.3 CI, browser checks and manual wallet validation have NOT yet
+  been observed. Do not claim them passed.
+- Issue #94 implementation requires review; issues #92, #93 and #95 still
+  require substantial separate implementations before this single branch can
+  honestly claim to close all four. Next: implement and verify those scopes,
+  run all repo checks and obtain CI on the final exact head.
+
+
+
 
 ## 2026-12-18 — Final combined maintainer validation before PR #89 merge
 

@@ -31,14 +31,14 @@ function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-5)}`;
 }
 
-export default function Workspace({ paymentRequest }: { paymentRequest?: TestnetPaymentRequest }) {
+export default function Workspace({ paymentRequest, agentProposed = false }: { paymentRequest?: TestnetPaymentRequest; agentProposed?: boolean }) {
   const [provider, setProvider] = useState<WalletName>("Freighter");
   // A fresh subtree also invalidates pending reads when wallets share an address.
-  return <WalletSession key={provider} provider={provider} select={setProvider} paymentRequest={paymentRequest} />;
+  return <WalletSession key={provider} provider={provider} select={setProvider} paymentRequest={paymentRequest} agentProposed={agentProposed} />;
 }
 
-function WalletSession({provider,select,paymentRequest}:{
-  provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest;
+function WalletSession({provider,select,paymentRequest,agentProposed}:{
+  provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest; agentProposed: boolean;
 }) {
   const [walletAdapter] = useState(() => provider === "Scopuly" ? new ScopulyAdapter() : new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
@@ -219,6 +219,7 @@ function WalletSession({provider,select,paymentRequest}:{
 
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
+        {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}
         <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code></dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}</dl>
         <RecipientWarning address={paymentRequest.destination} />
         {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}

@@ -15,6 +15,19 @@ The local server in `packages/mcp-server` uses the official TypeScript SDK over 
 
 Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-second deadline limits stalled reads.
 
+## Local, policy-gated proposals
+
+`propose_testnet_payment` offers a human-review link only when the local
+MCP operator supplies a valid `FEYO_MCP_PROPOSAL_POLICY` JSON file. It
+requires allowed recipients and exact per-asset maximum amounts. No policy
+means disabled. Valid and rejected requests are appended to a local audit
+log (no secret keys or agent notes). Agent-created links display a warning.
+An agent cannot sign, broadcast, inspect a wallet's private keys, or
+approve a transfer. The human must inspect all details and separately
+authorize any transaction in their own wallet. Read the
+[MCP package README](https://github.com/Feyo-Protocol/feyo/tree/main/packages/mcp-server)
+for the local policy schema and operational cautions.
+
 ## Planned capabilities
 
 A hosted service and agent payment authorization remain outside this local server. No tool can build, sign or submit a payment.
