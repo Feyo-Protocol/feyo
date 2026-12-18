@@ -13,13 +13,14 @@ const base = {
   signingKey: server.publicKey(),
 };
 const toml = `WEB_AUTH_ENDPOINT = "${base.webAuthEndpoint}"\nSIGNING_KEY = "${base.signingKey}"\nTRANSFER_SERVER_SEP0024 = "${base.transferServer}"`;
-const now = 1_800_000_000;
+const now = Math.floor(Date.now() / 1000);
+const nonce = Buffer.from(Uint8Array.from({length:48},(_,i)=>i+1)).toString("base64");
 function challenge(opts: { amount?: boolean; account?: string; time?: number; sequence?: string; extra?: boolean } = {}) {
   const tx = new TransactionBuilder(new Account(server.publicKey(), opts.sequence ?? "-1"), {
     fee:"100", networkPassphrase: STELLAR_TESTNET_PASSPHRASE,
     timebounds: { minTime: (opts.time ?? now) - 60, maxTime: (opts.time ?? now) + 120 },
   }).addOperation(Operation.manageData({
-    name:"testanchor.stellar.org auth", value:"random challenge", source:opts.account ?? client.publicKey(),
+    name:"testanchor.stellar.org auth", value:nonce, source:opts.account ?? client.publicKey(),
   }));
   if (opts.amount) tx.addOperation(Operation.payment({
     destination: client.publicKey(), asset: Asset.native(), amount:"1",

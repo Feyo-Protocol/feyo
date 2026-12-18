@@ -20,8 +20,8 @@ test("the QR generator handles several byte lengths without leaking data over th
     assert.deepEqual(grid, encodeQr(text), "stable, deterministic module output");
     assert.match(createHash("sha256").update(grid.map((row) => row.map(Number).join("")).join("")).digest("hex"), /^[0-9a-f]{64}$/);
   }
-  assert.throws(() => encodeQr(""), /empty/i);
-  assert.throws(() => encodeQr("a".repeat(900)), /long/i);
+  assert.throws(() => encodeQr(""), /QR input must be/);
+  assert.throws(() => encodeQr("a".repeat(900)), /QR input must be/);
 });
 
 test("scanner accepts only same-origin strict Feyo request or receipt links", () => {

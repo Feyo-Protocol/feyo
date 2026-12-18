@@ -38,7 +38,7 @@ test("stdio entry point exposes four read-only tools and one disabled policy-gat
   try {
     assert.deepEqual(
       (await client.listTools()).tools.map((t) => t.name).sort(),
-      tools,
+      [...tools].sort(),
     );
   } finally {
     await client.close();

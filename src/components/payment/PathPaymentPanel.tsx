@@ -55,7 +55,7 @@ export function PathPaymentPanel({
     pending.current?.abort();
     seq.current++;
     setRoutes([]);setChosen(null);setQuote(null);setPreview(null);
-    setAck(false);setNotice("");
+    setAck(false);setNotice("");setBusy("idle");
   };
   useEffect(()=>{
     let active=true;

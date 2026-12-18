@@ -87,12 +87,12 @@ export function validateAnchorChallenge(
     // time bounds and challenge op semantics. Extra strict checks below
     // prevent passing any payment or mixed-operation envelope to a wallet.
     const parsed = WebAuth.readChallengeTx(
-      challenge, endpoints.signingKey, STELLAR_TESTNET_PASSPHRASE, DOMAIN,
+      challenge, endpoints.signingKey, STELLAR_TESTNET_PASSPHRASE, DOMAIN, DOMAIN,
     );
     const tx = parsed.tx;
     if (!(tx instanceof Transaction) || tx.sequence !== "0" || tx.operations.length < 1 ||
       tx.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE ||
-      !tx.timeBounds || tx.signatures.length < 1 ||
+      !tx.timeBounds || tx.signatures.length !== 1 ||
       !Keypair.fromPublicKey(endpoints.signingKey).verify(tx.hash(), tx.signatures[0].signature))
       return reject("Challenge network, server signature or sequence is invalid.");
     const start = Number(tx.timeBounds.minTime), end = Number(tx.timeBounds.maxTime);
@@ -207,6 +207,8 @@ export async function signInTestAnchor(
           typeof parsed.exp === "number" && Number.isFinite(parsed.exp)) expiresAt = parsed.exp;
       } catch { /* JWT metadata is informational; the anchor validates the token. */ }
     }
+    if (!await confirmWallet(provider, account, getWalletState) || options.signal?.aborted)
+      return failed("wallet_changed", "Account or network changed during token exchange.");
     return { ok: true, token: body.token, ...(expiresAt === undefined ? {} : { expiresAt }) };
   } catch {
     return failed("service_unavailable", "The test anchor sign-in exchange was not completed.");
