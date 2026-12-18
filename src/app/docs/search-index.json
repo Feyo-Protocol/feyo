@@ -201,19 +201,25 @@
     "href": "/docs/mcp",
     "title": "MCP server",
     "section": "",
-    "summary": "Feyo plans to expose carefully scoped payment workflows through an MCP server so AI agents can work with payment intents without receiving unrestricted access to funds."
+    "summary": "The local server in packages/mcp-server uses the official TypeScript SDK over standard input and output. Install the root dependencies first. Run npm ci, npm run build and npm "
   },
   {
-    "href": "/docs/mcp#planned-tool-categories",
+    "href": "/docs/mcp#read-only-testnet-tools",
     "title": "MCP server",
-    "section": "Planned tool categories",
-    "summary": "Create or inspect a payment intent."
+    "section": "Read-only Testnet tools",
+    "summary": "verifytestnetpayment compares the hash, source, destination, exact amount and asset with Testnet Horizon. Only verified confirms a match. An unavailable or missing transaction "
   },
   {
     "href": "/docs/mcp#permission-first",
     "title": "MCP server",
     "section": "Permission first",
-    "summary": "An agent should be able to explain what it is asking to do before any value moves. Tool design will therefore separate proposing a payment from authorizing and executing it, wi"
+    "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
+  },
+  {
+    "href": "/docs/mcp#planned-capabilities",
+    "title": "MCP server",
+    "section": "Planned capabilities",
+    "summary": "A hosted service and agent payment authorization remain outside this local server. No tool can build, sign or submit a payment."
   },
   {
     "href": "/docs/payment-requests",
@@ -310,6 +316,12 @@
     "title": "Payment intents",
     "section": "Saved recipients",
     "summary": "Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may"
+  },
+  {
+    "href": "/docs/payments#receipt-links",
+    "title": "Payment intents",
+    "section": "Receipt links",
+    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
   },
   {
     "href": "/docs/roadmap",

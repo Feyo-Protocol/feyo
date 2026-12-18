@@ -1,3 +1,4 @@
+import { ScopulyAdapter } from "../src/wallet/scopuly-adapter";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
@@ -245,3 +246,65 @@ test("source sequence read fails closed on malformed evidence and an ignored abo
   assert.equal(!invalid.ok && invalid.code, "invalid_source");
   assert.equal(requested, false);
 });
+
+for (const name of ["Freighter", "Scopuly"] as const) {
+  test(name + " requires the current account, exact passphrase and unchanged approved transaction", async () => {
+    let address = source;
+    let networkPassphrase = STELLAR_TESTNET_PASSPHRASE as string;
+    let mode = "accept";
+    let prompts = 0;
+    const provider = {
+      isScopuly: true,
+      isConnected: async () => ({ isConnected: true }),
+      requestAccess: async () => ({ address: source }),
+      getAddress: async () => ({ address }),
+      getNetwork: async () => ({ network: "TESTNET", networkPassphrase }),
+      signTransaction: async (xdr: string) => {
+        prompts++;
+        if (mode === "throw_decline") throw { code: -4, message: "declined" };
+        if (mode === "decline") return { signedTxXdr: "", signerAddress: "", error: { code: -4, message: "declined" } };
+        const tx = TransactionBuilder.fromXDR(xdr, STELLAR_TESTNET_PASSPHRASE);
+        assert.ok(tx instanceof Transaction);
+        const signed = mode === "alter"
+          ? new TransactionBuilder(new Account(source, "10"), {
+              fee: tx.fee, networkPassphrase: STELLAR_TESTNET_PASSPHRASE, timebounds: tx.timeBounds,
+            }).addOperation(Operation.payment({ destination: alternate, asset: Asset.native(), amount: "2" })).build()
+          : tx;
+        signed.sign(signer);
+        return { signedTxXdr: signed.toXDR(), signerAddress: source };
+      },
+    };
+    const adapter = name === "Freighter" ? new FreighterAdapter(provider) : new ScopulyAdapter(() => provider);
+    assert.equal(await adapter.available(), true);
+    networkPassphrase = "";
+    assert.equal((await adapter.connect()).status, "error");
+    networkPassphrase = STELLAR_TESTNET_PASSPHRASE;
+    assert.equal((await adapter.connect()).status, "connected");
+    const review = await reviewed();
+    const sign = () => adapter.signReviewedPayment(review, { approved: true, fetchImpl: horizon(), now: () => now });
+    address = alternate;
+    const wrongAccount = await sign();
+    assert.equal(!wrongAccount.ok && wrongAccount.code, "account_changed");
+    address = source;
+    networkPassphrase = "test";
+    const wrongNetwork = await sign();
+    assert.equal(!wrongNetwork.ok && wrongNetwork.code, "wrong_network");
+    assert.equal(prompts, 0);
+    networkPassphrase = STELLAR_TESTNET_PASSPHRASE;
+    mode = "decline";
+    const rejected = await sign();
+    assert.equal(!rejected.ok && rejected.code, "user_rejected");
+    if (name === "Scopuly") {
+      mode = "throw_decline";
+      const rejectedPromise = await sign();
+      assert.equal(!rejectedPromise.ok && rejectedPromise.code, "user_rejected");
+    }
+    mode = "alter";
+    const altered = await sign();
+    assert.equal(!altered.ok && altered.code, "invalid_signature");
+    mode = "accept";
+    assert.ok((await sign()).ok);
+    adapter.disconnect();
+    assert.equal(await adapter.confirmActiveTestnetAccount(source), false);
+  });
+}

@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { FreighterProviderApi, WalletState } from "../../wallet/types";
+import type { WalletProvider, WalletState, WalletAdapter, WalletName } from "../../wallet/types";
 import { FreighterAdapter, defaultFreighterProvider } from "../../wallet/freighter-adapter";
 
 export interface WalletConnectionProps {
-  adapter?: FreighterAdapter;
-  customProvider?: FreighterProviderApi;
+  adapter?: WalletAdapter;
+  onSelectWallet?: (wallet: WalletName) => void;
+  customProvider?: WalletProvider;
   onStateChange?: (state: WalletState) => void;
 }
 
 export function createWalletConnectHandler(
-  adapter: Pick<FreighterAdapter, "connect">,
+  adapter: Pick<WalletAdapter, "connect">,
   setState: (state: WalletState) => void,
   onStateChange?: (state: WalletState) => void,
   clearNotice?: () => void
@@ -31,7 +32,7 @@ export function createWalletConnectHandler(
         account: null,
         error: {
           code: "unknown",
-          message: "An unexpected error occurred while connecting to Freighter.",
+          message: "An unexpected error occurred while connecting to the wallet.",
           details: unexpected instanceof Error ? unexpected.message : String(unexpected),
         },
       };
@@ -43,13 +44,13 @@ export function createWalletConnectHandler(
 
 export function WalletConnection({
   adapter: providedAdapter,
+  onSelectWallet,
   customProvider,
   onStateChange,
 }: WalletConnectionProps): React.JSX.Element {
-  const [internalAdapter] = useState(
-    () => new FreighterAdapter(customProvider ?? defaultFreighterProvider)
+  const [adapter] = useState(
+    () => providedAdapter ?? new FreighterAdapter(customProvider ?? defaultFreighterProvider)
   );
-  const adapter = providedAdapter ?? internalAdapter;
   const [walletState, setWalletState] = useState<WalletState>(adapter.getState());
   const [copied, setCopied] = useState<boolean>(false);
   const [disconnectedNotice, setDisconnectedNotice] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export function WalletConnection({
     setWalletState(nextState);
     setCopied(false);
     setDisconnectedNotice(
-      "Local session disconnected. Note: Freighter extension permissions remain managed in your browser extension."
+      `Local session disconnected. ${adapter.name} extension permissions remain managed in your browser extension.`
     );
     onStateChange?.(nextState);
   };
@@ -104,7 +105,7 @@ export function WalletConnection({
   const { status, account, error } = walletState;
 
   return (
-    <section className="wallet-connection" aria-label="Freighter Wallet Connection">
+    <section className="wallet-connection" aria-label={`${adapter.name} Wallet Connection`}>
       <div className="wallet-connection-header">
         <h2 className="wallet-connection-title">Stellar Testnet Wallet</h2>
         <span
@@ -119,11 +120,22 @@ export function WalletConnection({
         </span>
       </div>
 
+      {onSelectWallet && (
+        <label>Wallet provider{" "}
+          <select value={adapter.name} disabled={status === "connecting"} onChange={e => {
+            adapter.disconnect();
+            onSelectWallet(e.target.value === "Scopuly" ? "Scopuly" : "Freighter");
+          }}>
+            <option>Freighter</option>
+            <option>Scopuly</option>
+          </select>
+        </label>
+      )}
       <div className="wallet-connection-body">
         {status === "idle" && (
           <>
             <p className="wallet-description">
-              Connect your Freighter browser extension on <strong>Stellar Testnet</strong> to
+              Connect your {adapter.name} browser extension on <strong>Stellar Testnet</strong> to
               interact with Feyo. No transaction is initiated and secret keys are never accessed
               or stored.
             </p>
@@ -140,7 +152,7 @@ export function WalletConnection({
                 className="wallet-button wallet-button-primary"
                 onClick={handleConnect}
               >
-                Connect Freighter
+                Connect {adapter.name}
               </button>
             </div>
           </>
@@ -149,7 +161,7 @@ export function WalletConnection({
         {status === "connecting" && (
           <>
             <p className="wallet-description" aria-live="polite">
-              Requesting authorization from Freighter... Please approve the access prompt in your
+              Requesting authorization from {adapter.name}... Please approve the access prompt in your
               browser extension.
             </p>
             <div className="wallet-actions">
@@ -174,7 +186,7 @@ export function WalletConnection({
               data-testid="wallet-error-alert"
             >
               <strong>
-                {error.code === "not_installed" && "Freighter Not Found"}
+                {error.code === "not_installed" && `${adapter.name} Not Found`}
                 {error.code === "user_rejected" && "Connection Rejected"}
                 {error.code === "unsupported_network" && "Unsupported Network"}
                 {error.code === "connection_lost" && "Connection Lost"}
@@ -194,12 +206,12 @@ export function WalletConnection({
               </button>
               {error.code === "not_installed" && (
                 <a
-                  href="https://freighter.app"
+                  href={adapter.name === "Freighter" ? "https://freighter.app" : "https://extension.scopuly.com/"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="wallet-button wallet-button-secondary"
                 >
-                  Install Freighter ↗
+                  Install {adapter.name} ↗
                 </a>
               )}
             </div>
@@ -226,7 +238,7 @@ export function WalletConnection({
 
             <p className="wallet-notice">
               Stellar Testnet assets have no real monetary value. Secret keys remain strictly
-              isolated within your hardware or Freighter extension.
+              isolated within your hardware or {adapter.name} extension.
             </p>
 
             <div className="wallet-actions">

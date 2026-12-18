@@ -6,6 +6,8 @@ Feyo is an independent open-source Stellar payments project. We are building it 
 
 Our priority is straightforward: **correct payments, explicit authorization, independent verification, and a good developer experience.** Work is delivered through focused GitHub issues and reviewed pull requests.
 
+The current contribution adds a local [read-only MCP server](/docs/mcp), receipt rechecks, wallet selection and automated Testnet payments. Deployment and a real Scopuly check remain pending.
+
 ## What is in the deployed foundation
 
 - Responsive landing page, MDX developer documentation and search.
@@ -31,7 +33,7 @@ PR #31 completed Issue #28 and deployed a read-only transaction-hash interface a
 
 ## Delivered: explicitly authorized Testnet transactions
 
-1. **Delivered — Issue #26 (PR #35):** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issue #58 extends this to exact issued assets with issuer and trustline checks; its live smoke test remains outstanding.
+1. **Delivered — Issue #26 (PR #35):** preview a bounded unsigned native-XLM Testnet payment with amount, destination, fee, sequence and expiry decoded from the XDR and an explicit review step. Issue #58 extends this to exact issued assets with issuer and trustline checks; a real-wallet smoke test remains outstanding.
 2. **Implemented — Issue #27:** ask the connected wallet for explicit user authorization and a signature after rechecking the account, Testnet passphrase and source sequence. Signing alone is not submission.
 3. **Merged, deployed and smoke-tested — Issue #49 (PR #50):** save the exact signed envelope, intent identity and hash in the browser before a separate submission action. Check the original hash before any retry, and retry only the same signed envelope while valid. One funded native-XLM Testnet transfer matched independent ledger evidence on 2026-12-04.
 4. Independently verify the exact transaction and payment operation from network evidence.
@@ -41,7 +43,7 @@ The native-XLM path has one funded Testnet transaction with independently matche
 
 ## Longer-term: stablecoins, developers and agents
 
-PR #61 merged and deployed reusable native-XLM Testnet payment requests on 2026-12-12. Payers inspect and import the details into the existing workspace. See [payment requests](/docs/payment-requests). There is no invoice tracking, merchant authentication or live request-flow transfer evidence.
+PR #61 merged and deployed reusable native-XLM Testnet payment requests on 2026-12-12. Payers inspect and import the details into the existing workspace. See [payment requests](/docs/payment-requests). PR #88 also implements version 2 requests with exact issued-asset code and issuer, plus a read-only incoming-payment comparison panel. This does not add invoice tracking, merchant authentication or real-wallet request-flow transfer evidence.
 
 - Verified identity for supported Stellar stablecoins, payment requests, merchant flows and reconciliation. An arbitrary Testnet asset code is not proof of official stablecoin identity.
 - Developer APIs, typed client examples, access control, idempotency and signed status notifications.

@@ -353,3 +353,31 @@ test('insufficient own key weight stops preview before wallet approval', async (
   await expect(page.locator('.unsigned-preview')).toContainText('more signatures than Feyo can collect');
   expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
 });
+
+
+test('switching wallets clears the draft and preview even for the same Testnet address', async ({ page }) => {
+  await installMockFreighter(page);
+  await mockHorizon(page);
+  await page.addInitScript(({address, passphrase}) => {
+    window.scopuly = {
+      isScopuly: true,
+      requestAccess: async () => ({address}),
+      getAddress: async () => ({address}),
+      getNetwork: async () => ({network:'TESTNET', networkPassphrase:passphrase}),
+      signTransaction: async () => ({error:{code:-4,message:'declined'}}),
+    };
+  }, {address:walletAddress, passphrase:testnetPassphrase});
+  await createDraft(page);
+  await page.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(page.getByText('Unsigned payment of 1.8700001 XLM')).toBeVisible();
+  const selector = page.getByLabel('Wallet provider');
+  await selector.selectOption('Scopuly');
+  await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
+  await expect(page.getByText('Unsigned payment of 1.8700001 XLM')).toHaveCount(0);
+  await page.getByRole('button',{name:'Connect Scopuly'}).click();
+  await expect(page.getByTestId('wallet-public-address')).toHaveText(walletAddress);
+  await page.getByRole('button',{name:'Disconnect',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Connect Scopuly'})).toBeVisible();
+  await selector.selectOption('Freighter');
+  await expect(page.getByRole('button',{name:'Connect Freighter'})).toBeVisible();
+});

@@ -2,18 +2,19 @@ export const metadata = { title: "MCP server" }
 
 # MCP server
 
-Feyo plans to expose carefully scoped payment workflows through an MCP server so AI agents can work with payment intents without receiving unrestricted access to funds.
+The local server in `packages/mcp-server` uses the official TypeScript SDK over standard input and output. Install the root dependencies first. Run `npm ci`, `npm run build` and `npm start` inside that package. Its README includes a Claude Desktop configuration.
 
-## Planned tool categories
+## Read-only Testnet tools
 
-- Create or inspect a payment intent.
-- Request authorization within a configured policy.
-- Check a payment's verification status.
-
-The exact tool names, schemas, transport, and authentication model are not final.
+- `verify_testnet_payment` compares the hash, source, destination, exact amount and asset with Testnet Horizon. Only `verified` confirms a match. An unavailable or missing transaction is inconclusive.
+- `check_testnet_recipient` inspects the public account or an exact trustline.
+- `get_testnet_balances` reads public balances with issuer identity.
+- `validate_payment_draft` validates details locally without storing anything.
 
 ## Permission first
 
-An agent should be able to explain what it is asking to do before any value moves. Tool design will therefore separate proposing a payment from authorizing and executing it, with auditable inputs and outputs.
+Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-second deadline limits stalled reads.
 
-> No Feyo MCP server or payment tool is currently exposed by this repository. This page documents direction only.
+## Planned capabilities
+
+A hosted service and agent payment authorization remain outside this local server. No tool can build, sign or submit a payment.

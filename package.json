@@ -19,7 +19,8 @@
     "verifier:build": "tsc -p packages/verifier/tsconfig.json",
     "verifier:test": "npm run verifier:build && node --test packages/verifier/test/package.test.mjs",
     "test:browser": "playwright test --config playwright.config.mjs",
-    "test:browser:install": "playwright install chromium"
+    "test:browser:install": "playwright install chromium",
+    "test:live:payments": "tsc -p tsconfig.test.json && node scripts/live-payments.mjs"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

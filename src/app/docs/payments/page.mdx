@@ -99,3 +99,10 @@ Feyo collects one Freighter signature from the source account’s own key. Its w
 Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may see these notes. Clearing site data removes them. A label does not prove identity.
 
 Feyo warns when an unsaved address matches the first four characters (including the common G prefix, so three more characters must match) and last four characters of a saved address. This covers the ends people often check, including in request links. Compare the full address with the recipient through a trusted channel even when there is no warning.
+
+
+## Receipt links
+
+Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. After the hash sign, version 1 contains `v=1`, `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`. Issued assets require `code` and `issuer`. Use one of each field, plain ASCII, ampersand separators and a maximum of 512 characters including the hash sign.
+
+The fragment stays out of the HTTP request to Feyo. Both full addresses remain visible to anyone with the link and may appear in browser history. No status, timestamp or ledger number travels in it. Anyone can change a claim. Choose **Check payment** for a new Testnet Horizon lookup. A matching payment cannot establish wallet ownership or delivery of goods.

@@ -16,7 +16,8 @@ import type { PaymentStatusData } from "@/components/payment/status-model";
 import { addDraft, clearDrafts, draftScopeKey, draftsForScope, emptyDraftList, MAX_SESSION_DRAFTS, removeDraft, selectDraft, selectedDraft } from "@/lib/payments/drafts";
 import { createPaymentIntent, createPaymentIntentId, type PaymentAsset, type PaymentValidationIssue } from "@/lib/payments/intent";
 import { fetchTestnetAccountBalances, LatestBalanceRequest, type StellarAssetBalance, type StellarBalanceError } from "@/lib/stellar/account-balances";
-import type { WalletState } from "@/wallet/types";
+import { ScopulyAdapter } from "@/wallet/scopuly-adapter";
+import type { WalletName, WalletState } from "@/wallet/types";
 import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
 import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
@@ -31,7 +32,15 @@ function shortAddress(address: string): string {
 }
 
 export default function Workspace({ paymentRequest }: { paymentRequest?: TestnetPaymentRequest }) {
-  const [walletAdapter] = useState(() => new FreighterAdapter());
+  const [provider, setProvider] = useState<WalletName>("Freighter");
+  // A fresh subtree also invalidates pending reads when wallets share an address.
+  return <WalletSession key={provider} provider={provider} select={setProvider} paymentRequest={paymentRequest} />;
+}
+
+function WalletSession({provider,select,paymentRequest}:{
+  provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest;
+}) {
+  const [walletAdapter] = useState(() => provider === "Scopuly" ? new ScopulyAdapter() : new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
   const [balanceState, setBalanceState] = useState<BalanceState>(null);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -204,7 +213,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
 
       <section className="workspace-heading" id="overview">
         <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> Explicit submission</p><h1>Payments, prepared with care.</h1>
-          <p>Read public balances, check a recipient, review an XLM payment, sign it in Freighter, then deliberately submit the saved envelope and verify its exact hash on Testnet.</p></div>
+          <p>Read public balances, check a recipient, review an XLM payment, sign it in your wallet, then deliberately submit the saved envelope and verify its exact hash on Testnet.</p></div>
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
@@ -221,7 +230,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
       <div className="workspace-grid">
         <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">Connect your wallet</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? "Connected" : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? "Wrong network" : wallet.status === "error" ? "Connection issue" : wallet.status === "connecting" ? "Connecting" : "Disconnected"}</span></div>
-          <WalletConnection adapter={walletAdapter} onStateChange={handleWalletState} />
+          <WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} />
           {wallet.status === "connected" && wallet.account && <p className="connected-account"><span>ACTIVE ACCOUNT</span><code title={wallet.account.address}>{shortAddress(wallet.account.address)}</code></p>}
         </section>
 

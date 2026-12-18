@@ -510,3 +510,47 @@ for (const width of [320, 375, 768, 1280]) {
     });
   }
 }
+
+test('a copied receipt needs a fresh check and clears on fragment changes at 390px', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  let calls=0;
+  let unavailable=false;
+  await page.route('https://horizon-testnet.stellar.org/**',async route=>{
+    calls++;
+    if(unavailable)return route.fulfill({status:503,json:{}});
+    await route.fulfill({json:route.request().url().includes('/operations')?
+      {_embedded:{records:[operationBody()]}}:transactionBody()});
+  });
+  await page.goto('/app');
+  await fillVerificationForm(page);
+  await page.getByRole('button',{name:'Verify expected payment'}).click();
+  await page.getByRole('button',{name:'Copy receipt link'}).press('Enter');
+  await expect(page.getByTestId('receipt-copy-feedback')).toContainText('Receipt link copied');
+  const link=await page.evaluate(()=>navigator.clipboard.readText());
+  expect(link).toContain('/app/receipt#v=1');
+  const before=calls;
+  await page.goto(link);
+  const receipt=page.getByTestId('verified-receipt');
+  await expect(page.getByText('Claimed, not checked')).toBeVisible();
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content',/noindex/);
+  expect(calls).toBe(before);
+  await expect(receipt).toHaveCount(0);
+  unavailable=true;
+  const check=page.getByRole('button',{name:'Check payment'});
+  await check.press('Enter');
+  await expect(page.getByText(/Could not check with Horizon/)).toBeVisible();
+  await expect(receipt).toHaveCount(0);
+  unavailable=false;
+  await page.getByRole('button',{name:'Retry'}).press('Enter');
+  await expect(receipt).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto(link.replace('amount=12.5','amount=12.6'));
+  await expect(receipt).toHaveCount(0);
+  await check.press('Enter');
+  await expect(page.getByText(/Payment mismatch/)).toBeVisible();
+  await expect(receipt).toHaveCount(0);
+  await page.goto(link+'&status=verified');
+  await expect(page.getByText('Invalid receipt link')).toBeVisible();
+  await expect(receipt).toHaveCount(0);
+});

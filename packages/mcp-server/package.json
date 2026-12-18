@@ -1,0 +1,11 @@
+{
+  "name": "@feyo/mcp-server",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/packages/mcp-server/main.js",
+    "test": "npm run build && node --test dist/packages/mcp-server/server.test.js"
+  },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.32.3" }
+}

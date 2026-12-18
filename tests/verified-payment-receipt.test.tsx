@@ -113,3 +113,21 @@ test("drafts, copied evidence, forged receipts and mismatched payments cannot cr
   assert.equal(createVerifiedTestnetReceipt(mismatch), null);
   assert.equal(renderToStaticMarkup(<VerifiedPaymentReceipt evidence={mismatch} />), "");
 });
+
+test("receipt links round trip trusted payments and reject extra, malformed or ambiguous fields",async()=>{
+  const {receiptFragment,parseReceiptFragment}=await import("../src/lib/payments/receipt-link");
+  for(const issued of [false,true]){
+    const verified=await resultFor({issued});
+    assert.ok(verified.status==="verified");
+    const receipt=createVerifiedTestnetReceipt(verified.evidence);
+    assert.ok(receipt);
+    const fragment=receiptFragment(receipt);
+    assert.ok(fragment);
+    assert.equal(receiptFragment({...receipt}),null);
+    const claim=parseReceiptFragment(fragment);
+    assert.deepEqual(claim?.expected.asset,receipt.asset);
+    assert.equal(claim?.expected.amountStroops,BigInt(125000000));
+    assert.equal(claim?.expected.transactionHash,HASH);
+    for(const invalid of [fragment+"&status=verified",fragment+"&v=1",fragment.replace("v=1&",""),fragment.replace("v=1","v=2"),fragment.replace("amount=12.5","amount=%ZZ"),fragment+"a".repeat(513),fragment.replace(SOURCE,"bad"),fragment+"&ledger=1",fragment+"&issuer="+ISSUER])assert.equal(parseReceiptFragment(invalid),null);
+  }
+});

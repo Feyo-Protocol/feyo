@@ -1,5 +1,24 @@
 # Feyo — project continuity and engineering handoff
 
+
+## 2026-12-18 — Final combined maintainer validation before PR #89 merge
+
+- PR #88 merged as `3367b33c45d467cedebfb53f1676e15fa6021dc0` after all local checks (184 unit passes, one opt-in live skip; 7 verifier tests; 76 pinned-browser tests) and green revised-head CI. Its merged-main CI also passed.
+- PR #87 merged as `6ca3b030e04c3c1321c22fc49a50b1b696646ff5` after all local checks (195 unit passes, one opt-in live skip; 7 verifier tests; 85 pinned-browser tests) and green revised-head CI/Docs Search at `fbf23086b1df698fa154347cd8ce0edc77d0c02d`. Real Freighter connection under production CSP remains deferred by explicit maintainer authorization, not passed.
+- PR #89 implementation head `8f18599cdd45747ca5fe7583cebee2e538df5951` includes both reviewed contributions. On exact Node 22.23.3, npm ci, lint, docs links/search, npm test (199 passed, one opt-in live skipped), verifier tests (7), standalone MCP install and SDK-client tests (2), Next typegen, TypeScript, production build, all 87 browser tests, and git diff --check passed. Browser evidence uses pinned Playwright 1.56.1 / Chromium 141.0.7390.37 revision 1194 in supported Debian 12, not a system-browser substitute.
+- Logs are retained locally under `/home/ali/Desktop/feyo-pr-reviews-2026-12-18/merge-logs/89-integrated/`; earlier PR runs use `88-fixed` and `87-integrated`. Browser/network responses are deterministic fixtures. Only the previously published public hashes were read from live Horizon; this review performed no wallet signing, live harness funding or transfer.
+- This follow-up incorporates merged main and records completed validation; its new GitHub CI must pass before merge. PR #89 is not yet claimed merged or deployed here. Keep issue #79 open until a real Scopuly Testnet extension check is recorded. Next action: require green CI on the final head, merge #89, then verify merged-main CI and deployment status independently.
+
+## 2026-12-18 — Maintainer review of PR #89
+
+- Reviewed contributor head `ff00fb9` against `8a69568`, including issues #79–#82, wallet/signing and receipt boundaries, the standalone MCP package and manual-only live workflow. Maintainer authorized merging reviewed contributions; this local branch preserves contributor history.
+- Added the standalone MCP install/client tests to required CI, so the root build cannot silently omit that package's security checks. Adapted Scopuly's documented rejected-promise error shape to the shared signing result without echoing raw provider messages; contract assertions cover a declined promise as well as result-object rejection. The official provider API confirms the active-account/network and sign-only methods used here.
+- The standalone MCP tests passed 2/2 with a real SDK client and fixture fetch. The PR's public native-XLM hash `fd94780823b706f2e77a37f35ebb13fb7b46e8384180a497e36e8bf1c76aa247` and issued FEYO hash `7bd870bbed9ba5f576783b1c1719bb74c3c26aafdd1320e41eda34e60d9aab94` were independently read from Testnet Horizon: both successful, each a classic 1.0000000 payment with matching hash and successful operation. This read-only observation does not repeat the harness or establish real-extension signing.
+- Real Scopuly extension validation remains unperformed. Keep #79 open for that manual acceptance evidence even if its experimental implementation merges; #80–#82 can close after complete combined checks and CI. No live script, signing, funding or submission was invoked by this review.
+- PR #88 merged at `3367b33` after revised-head green CI and 76 local pinned-browser tests. Local integration now includes its corrections and PR #87’s conflict/metadata-policy safeguards.
+- Combined unit tests now pass 199 tests with one opt-in live test skipped; no test assertions were weakened when reconciling existing Freighter and multi-wallet fixtures. Receipt, signer, exact-issuer and saved-attempt checks are retained.
+- Next: finish combined Node 22.23.3 checks and supported pinned-browser tests, then merge only the tested head after green CI. Record merge/deployment separately.
+
 ## 2026-12-18 — Maintainer review corrections for PR #87
 
 - Maintainer authorized merging reviewed PRs and explicitly deferred the real Freighter production-CSP check until later. That manual check is not performed or passed; mocked wallet tests remain the available compatibility evidence. Merge/issue completion is authorized with this documented deferral, subject to code fixes and green CI.
@@ -56,6 +75,12 @@ The fork branch `phemysam1:feat/payment-safety` starts at upstream `8a69568`. Th
 - **Package:** `@feyo/testnet-payment-verifier`, `private: true`, version `0.0.0-development` (no publishing, no release version chosen). CommonJS with declarations; `@stellar/stellar-sdk` ^17.3.0 is a peer dependency. Public API: `prepareTestnetPaymentVerification`, `verifyTestnetPaymentWithTimeout`, `createTestnetHorizonVerificationClient`, `isVerifiedTestnetPaymentEvidence`, `DEFAULT_VERIFICATION_TIMEOUT_MS` and result/evidence types. README documents install, a Node example, every result status, the limits of a result, and the in-memory `WeakSet` trust rule.
 - **Test:** `npm run verifier:test` builds, `npm pack`s, installs the tarball offline in an OS temp folder (peer SDK symlinked from this checkout, no registry or Stellar network), checks the exact packed file list and absence of React/Next/wallet/signing code, runs verified/failed/not found/mismatched/unavailable/malformed through the package entry with a mocked fetch, checks that copied, JSON and other-installed-copy evidence is not trusted, runs the README example as ESM, and type-checks a TypeScript consumer. CI runs it before `next typegen`.
 - **Validation (local, Node 22.23.5):** `verifier:test` 7 passed; `npm test` 165 passed, 1 opt-in live skipped (unchanged); lint, `next typegen` + `tsc --noEmit`, docs checks and production build passed; browser suite 62 passed with the preinstalled Chromium via `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. PR CI must confirm.
+
+## 2026-12-18 — Proposed Testnet tools (#79–82)
+
+- Branch `Aduunbarin/feyo:feat/testnet-tools` starts at upstream `8a69568`. Implementation through `bda8626` adds wallet selection with shared signing checks, a standalone read-only MCP server, receipt links checked against fresh ledger evidence, and an opt-in payment harness with a manual workflow.
+- Local Node 22.23.3 checks passed for lint, types, docs links and search, 169 deterministic tests (one opt-in skipped), two MCP client tests, production build and 64 Chromium tests. Wallet providers were mocked. A separate live Testnet run with ephemeral signers verified [XLM](https://horizon-testnet.stellar.org/transactions/3e208f995b338e7f109d5af3eb69a7ecc836c78306dc2351d8d336c346c5ff21) and [issued FEYO](https://horizon-testnet.stellar.org/transactions/b4e13c558ca4d989417291d1b26a224070837db3d72fa187b4ff87b13b65d68e) and refused all four negative cases. Testnet resets may remove these records.
+- Next, follow the [manual wallet check](../src/wallet/README.md) with a real Scopuly extension before claiming compatibility. Confirm Testnet availability and signer metadata. Review the account reset boundary and remember that shared links reveal both addresses. Check upstream CI separately. No independent audit, merge or deployment is claimed.
 
 ## 2026-12-12 — Deployed release observation and public-claims correction (Issue #62)
 

@@ -118,3 +118,12 @@ Decode the outer envelope for the Testnet hash, then compare the effective opera
 The browser policy in SECURITY.md permits these two Testnet APIs. Local labels are untrusted notes and never enter a transaction. Signer eligibility is recalculated from fresh account reads so a saved envelope can be retained without broadcasting after a threshold change. These checks cannot prevent changes after the last read.
 
 The PR #87/#88 integration shares an explicit metadata-origin list between CSP and the optional SEP-1 checker. Initially only the public Stellar Testnet reference anchor (`https://testanchor.stellar.org`) is enabled. Other domains are reported as unavailable before fetching; this is not an asset verdict. Adding a metadata origin requires code review and production policy/browser tests. This preserves a narrow connection policy rather than allowing arbitrary HTTPS destinations from pages that can access browser-local signed attempts.
+
+
+## ADR-014 — Keep Testnet authorization separate from read-only checks (2026-12-18, proposed in #79–82)
+
+A wallet choice must preserve the same signing checks. Freighter and the experimental injected Scopuly provider share one Testnet adapter contract. Selecting another wallet remounts the session even if both expose the same account. Missing account or network evidence blocks signing. Neither wallet adapter submits payments.
+
+A receipt fragment is an untrusted claim. A fresh verifier result is required before showing evidence. Both account addresses remain visible in browser history and to anyone receiving the link. The local MCP process imports the existing read-only modules and restricts requests to Testnet Horizon. Its SDK stays outside the application.
+
+Only the opt-in payment harness provisions ephemeral Testnet signers. It reports public hashes and outcomes. Automated ledger checks cannot establish extension compatibility or replace independent review.
