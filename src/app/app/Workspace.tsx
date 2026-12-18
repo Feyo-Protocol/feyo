@@ -7,6 +7,7 @@ import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { IncomingPayments } from "@/components/payment/IncomingPayments";
 import { TestAnchorPanel } from "@/components/payment/TestAnchorPanel";
+import { PathPaymentPanel } from "@/components/payment/PathPaymentPanel";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
@@ -278,6 +279,8 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
           )}
         </section>
 
+        <PathPaymentPanel key={verificationContextKey} walletAdapter={walletAdapter}
+          source={activeAddress} balances={balances} />
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
         {activeAddress && <IncomingPayments key={verificationContextKey} account={activeAddress} onVerify={openInVerify} />}
         <PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} />

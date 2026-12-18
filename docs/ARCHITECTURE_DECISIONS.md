@@ -170,3 +170,21 @@ it is dropped on account change, disconnect and unmount. SEP-24 `/info` is
 a separate read-only operation; never initiate deposits or withdrawals.
 **Status:** unmerged contribution. Mocked tests and a real wallet smoke test
 are separate gates.
+
+
+### ADR-018 — Strict-receive paths use a separate saved v3 payment lifecycle (2026-12-18; proposed #92)
+
+**Context:** Route quotes change in seconds, and a strict-receive payment
+must guarantee the destination receives exactly its requested asset amount
+while debiting no more than a capped source maximum. **Decision:** Path
+search uses canonical Testnet Horizon and exact issuer identities. The
+unsigned builder validates 30-second quote freshness, exact stroop
+amounts, source balance, destination trustline, time bounds, signer
+threshold and fee limits. Its decoder verifies every signed field.
+A dedicated wallet method signs only reviewed, strict-receive XDR and
+never submits. Storage version 3 and the pre-existing per-source Web Lock
+coordinate with version 1/2 classic payment attempts; never replace or
+erase an unresolved envelope. Reconciliation requires exact-hash successful
+path operation evidence; insufficient or unavailable data stays pending.
+An expiry needs another closed ledger and second hash lookup. **Status:**
+not merged/deployed; security review and exact-head test suite are required.

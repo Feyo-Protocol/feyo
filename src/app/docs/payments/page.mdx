@@ -115,3 +115,39 @@ URL. The QR itself does **not** certify a transaction or a merchant. A
 person scanning it must choose **Check payment** and obtain independent
 matching Testnet Horizon evidence. Browser camera scanning on the request
 screen accepts the same strictly parsed receipt URL, not arbitrary websites.
+
+
+## Strict-receive Testnet path payments (#92)
+
+The path payment panel in the Testnet workspace searches Horizon
+`/paths/strict-receive` for routes from assets owned by the connected
+wallet. The destination receives the exact chosen asset and amount. Every
+issued asset is distinguished by its exact issuer. Each path quote expires
+after 30 seconds. The payer can choose an integer slippage allowance in
+basis points up to 500 (5%); a ceil-rounded maximum debit is computed in
+seven-decimal Stellar units without floating point. These quotes are only
+estimates: available liquidity may change.
+
+After choosing a quote, Feyo reads fresh source/destination/fee data and
+builds exactly one **unsigned** `pathPaymentStrictReceive` operation. It
+decodes XDR and verifies the source, recipient, send asset, send maximum,
+destination asset, destination amount, intermediate assets, fee, sequence
+and expiry. Review and signing are separate clicks; the wallet checks the
+active Testnet account and source sequence again before signing.
+
+The signed attempt uses isolated v3 browser storage and the same per-source
+Web Lock as ordinary payments, preventing overlapping unresolved attempts.
+Submission is a third explicit action and broadcasts only the exact saved
+signed envelope. A timeout or missing hash remains uncertain. Recovery
+compares the **exact transaction hash**, verifies its successful
+`path_payment_strict_receive` operation and its actual debit (which must
+not exceed the reviewed maximum) and exact recipient amount/asset. A
+transaction recorded as failed is not settlement. An expired attempt
+requires a later closed ledger plus an additional absent-hash lookup.
+A user may clear only a resolved verified, failed or expired attempt.
+Legacy classic-payment attempt formats are preserved.
+
+**Limits:** Path quotes can become stale and network liquidity may move.
+Feyo does not sponsor fees, bypass account reserves or promise settlement.
+No Mainnet support. A live Testnet transfer and mobile/browser testing
+remain manual acceptance gates.
