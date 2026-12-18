@@ -5,6 +5,8 @@
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
+**Proposed 2026-12-18 (#83–#86).** The payment safety branch adds optional Testnet RPC comparison, single-key checks, browser protection headers and local recipient warnings. Release depends on review and real Freighter validation. See [the handoff](PROJECT_HANDOFF.md).
+
 ## North star
 
 Feyo is an **independent, open-source, non-custodial Stellar payment product**. It aims to make payments understandable, explicitly authorized, reliably executed, and independently verified for people, merchants, developers and eventually permission-limited AI agents.

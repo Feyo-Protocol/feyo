@@ -1,5 +1,16 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Testnet payment safeguards (#83–#86)
+
+The fork branch `phemysam1:feat/payment-safety` starts at upstream `8a69568`. Implementation through `5938e20` was pushed for a single PR. Review, upstream CI, merge and deployment are unconfirmed. The earlier snapshot below describes the baseline.
+
+- `src/lib/stellar/rpc-cross-check.ts` and PaymentVerification add an optional second read. See ADR-012 for history, conflicts and the unchanged Horizon receipt boundary.
+- `src/lib/stellar/signers.ts` protects preview, signing and submission. The source account must authorize a payment with its own key alone. A blocked broadcast leaves the saved attempt intact.
+- `src/proxy.ts`, Next config and the root layout apply a fresh CSP nonce with dynamically rendered HTML. Check hosting performance and cache behavior before release.
+- `src/lib/payments/contacts.ts` and Recipients add local-only notes and lookalike warnings to the draft and request review. No new dependencies, wallet permissions or submission endpoints.
+- Node 22.23.3 locally passed lint, both docs checks, type generation, TypeScript, production build and whitespace checks. Offline tests passed 174 with the opt-in live test skipped. Pinned Playwright Chromium passed all 69 production tests. [Agreement](payment-safety/confirmed.png), [conflict](payment-safety/conflict.png), [signer limit](payment-safety/signer.png) and [recipient warning](payment-safety/contacts.png) are fixture screenshots.
+- Next, verify a real Freighter Testnet connection under the production CSP and attach redacted evidence to the PR. Browser wallet tests used a mock. No real signing or submission was performed.
+
 **Snapshot:** 2026-12-12. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
 > **IMPORTANT: State is date-scoped.** [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) merged on 2026-12-05 with passing merged-main CI and Vercel production deployment; a receipt for the previously verified native-XLM Testnet transfer was observed in production. [PR #57](https://github.com/Feyo-Protocol/feyo/pull/57) merged the documentation handoff at `c7aac28`; merged-main CI and Vercel deployment passed. PR #59 merged the issued-asset implementation on 2026-12-12; real-wallet issued-asset evidence and independent security review remain outstanding. PR #61 contains the combined request integration; its GitHub record supplies the final merge/deployment status. The first Drips appeal was submitted on 2026-11-30 and remains pending in the last verified log; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.
