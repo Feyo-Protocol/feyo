@@ -154,3 +154,19 @@ frames, and stop camera tracks on all exits. **Risk:** QR links disclose
 public account details to anyone who scans them; a receipt URL is a claim,
 not proof. **Status:** unmerged contribution, pending browser testing and
 manual real-phone scan evidence.
+
+
+### ADR-017 — SEP-10 challenge signatures are not payment signatures (2026-12-18; proposed #93)
+
+**Context:** Test anchor authentication signs a server-originated challenge,
+which is untrusted input. **Decision:** Only the fixed
+`https://testanchor.stellar.org` domain is allowed. The dedicated SEP-10
+boundary requires the official SDK's server signature, network, sequence and
+manageData checks, plus explicit source/account/time bound validation.
+Only after all checks may the connected wallet sign a challenge. The
+payment signing module continues to refuse all non-payment transactions.
+Token exchange returns an ephemeral credential held only in component memory;
+it is dropped on account change, disconnect and unmount. SEP-24 `/info` is
+a separate read-only operation; never initiate deposits or withdrawals.
+**Status:** unmerged contribution. Mocked tests and a real wallet smoke test
+are separate gates.

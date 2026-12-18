@@ -1,5 +1,17 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Aabidah-06 test anchor integration (#93)
+
+- Added `src/lib/anchors/sep10.ts`, `sep24-info.ts` and
+  `TestAnchorPanel.tsx`: fixed test anchor origin, SEP-10 challenge validation
+  with the official SDK, an explicit wallet challenge signature separate from
+  payment signing, in-memory token and read-only SEP-24 information.
+- Wallet adapter checks account/network before and after user approval.
+  Panel unmounts on disconnect and account changes to drop its token.
+- Branch is not merged/deployed; full fixture suite and a real wallet/anchor
+  test have not been observed. Safety review is required before merging.
+- Do not claim deposits or withdrawals work; all are explicitly outside scope.
+
 ## 2026-12-18 — Aabidah-06 QR request/receipt work (#95)
 
 - Adds offline QR v1/v2 request and receipt rendering, a click-activated

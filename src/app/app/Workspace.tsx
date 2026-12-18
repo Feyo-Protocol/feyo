@@ -6,6 +6,7 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { IncomingPayments } from "@/components/payment/IncomingPayments";
+import { TestAnchorPanel } from "@/components/payment/TestAnchorPanel";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
@@ -228,6 +229,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
         <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
+      <TestAnchorPanel key={verificationContextKey} adapter={walletAdapter} account={activeAddress} />
       <div className="workspace-grid">
         <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">Connect your wallet</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? "Connected" : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? "Wrong network" : wallet.status === "error" ? "Connection issue" : wallet.status === "connecting" ? "Connecting" : "Disconnected"}</span></div>

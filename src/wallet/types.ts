@@ -78,6 +78,10 @@ export interface WalletAdapter {
   refresh(): Promise<WalletState>;
   disconnect(): WalletState;
   confirmActiveTestnetAccount(source: string): Promise<boolean>;
+  signTestAnchorChallenge(
+    account: string,
+    options?: import("../lib/anchors/sep10").AnchorSignInOptions,
+  ): Promise<import("../lib/anchors/sep10").AnchorAuthResult>;
   signReviewedPayment(
     review: import("../lib/stellar/payment-preview").ReviewedUnsignedTestnetPayment,
     options: import("./payment-signing").SigningOptions

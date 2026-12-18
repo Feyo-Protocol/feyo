@@ -5,6 +5,7 @@ import {
 } from "../lib/stellar/network";
 import type { ReviewedUnsignedTestnetPayment } from "../lib/stellar/payment-preview";
 import { signReviewedTestnetPayment, type SigningOptions, type SigningResult } from "./payment-signing";
+import { signInTestAnchor, type AnchorSignInOptions, type AnchorAuthResult } from "../lib/anchors/sep10";
 import {
   type WalletProvider, type WalletAdapter, type WalletName,
   type WalletAccount,
@@ -258,6 +259,11 @@ export class TestnetWallet implements WalletAdapter {
       if (this.state === session) return this.disconnect();
     }
     return this.state;
+  }
+
+  /** Separate SEP-10-only challenge signing; never passes through the payment signer. */
+  public signTestAnchorChallenge(account: string, options: AnchorSignInOptions = {}): Promise<AnchorAuthResult> {
+    return signInTestAnchor(account, this.provider, () => this.state, options);
   }
 
   /** Authorize one reviewed Testnet envelope in the wallet; never submit it. */

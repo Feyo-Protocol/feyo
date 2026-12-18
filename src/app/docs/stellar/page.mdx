@@ -154,3 +154,19 @@ To test the wallet connection locally with Freighter:
 ## Safety notes
 
 Network, asset issuer, destination, and amount must be treated as security-sensitive inputs. Any future integration needs test coverage for malformed addresses, wrong-network assets, authorization scope, duplicate requests, and failed or pending transactions.
+
+
+## Stellar Development Foundation test anchor sign-in (SEP-10 and SEP-24) (#93)
+
+On the Feyo Testnet workspace, the test anchor panel displays public SEP-24
+deposit and withdrawal information read from `https://testanchor.stellar.org`
+without initiating transactions. A connected Testnet wallet may explicitly
+choose **Sign in to test anchor**. Feyo fetches the anchor's `stellar.toml`,
+validates its signing key and web authentication endpoint and checks the entire
+SEP-10 challenge (server signature, sequence zero, manageData-only operations,
+required client account, time bounds and Testnet) before showing the wallet
+prompt. A payment transaction cannot pass the challenge validator.
+Wallet account/network changes invalidate the flow and discard the in-memory
+token. Feyo does not store or log tokens, sign a payment, or start transfers
+through this interface. Real wallet and test-anchor smoke validation remains
+a separate acceptance gate.
