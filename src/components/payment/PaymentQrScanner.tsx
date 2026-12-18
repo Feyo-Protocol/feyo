@@ -15,7 +15,7 @@ export function PaymentQrScanner() {
   const busyRef = useRef(false);
   const [active, setActive] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [supported, setSupported] = useState<boolean | null>(null);
+
 
   const stop = useCallback(() => {
     sequenceRef.current++;
@@ -27,11 +27,7 @@ export function PaymentQrScanner() {
     busyRef.current = false;
     setActive(false);
   }, []);
-  useEffect(() => {
-    const detector = (globalThis as typeof globalThis & { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
-    setSupported(typeof detector === "function" && !!navigator.mediaDevices?.getUserMedia);
-    return () => stop();
-  }, [stop]);
+  useEffect(() => () => stop(), [stop]);
 
   async function start() {
     const DetectorClass = (globalThis as typeof globalThis & { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
@@ -90,9 +86,7 @@ export function PaymentQrScanner() {
     <video ref={videoRef} muted aria-label="Live QR camera preview"
       style={{ display: active ? "block" : "none", width: "100%", maxWidth: 350 }} />
     {active ? <button type="button" className="refresh-button" onClick={() => { stop(); setFeedback("Camera stopped."); }}>Stop camera</button>
-      : <button type="button" className="refresh-button" onClick={start} disabled={supported === null}>Scan</button>}
-    <p role="status">{feedback || (supported === false
-      ? "Camera scanning is unsupported here. Your phone's camera app can read Feyo QR codes."
-      : "")}</p>
+      : <button type="button" className="refresh-button" onClick={start}>Scan</button>}
+    {feedback && <p role="status">{feedback}</p>}
   </section>;
 }

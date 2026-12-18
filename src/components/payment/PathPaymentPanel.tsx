@@ -58,10 +58,16 @@ export function PathPaymentPanel({
     setAck(false);setNotice("");setBusy("idle");
   };
   useEffect(()=>{
-    let active=true;
-    try {if(source&&active)setAttempt(readPathAttempt(window.localStorage,source));}
-    catch {if(active)setAttempt({status:"invalid",reason:"Local storage unavailable."});}
-    return ()=>{active=false;pending.current?.abort();seq.current++;};
+    // Deferred to avoid a synchronous state update in an effect.
+    const refresh = () => {
+      if (!source) return;
+      const storage = store();
+      setAttempt(storage
+        ? readPathAttempt(storage, source)
+        : {status:"invalid",reason:"Local storage unavailable."});
+    };
+    queueMicrotask(refresh);
+    return ()=>{pending.current?.abort();seq.current++;};
   },[source]);
   async function search() {
     if(!source)return;
@@ -129,14 +135,14 @@ export function PathPaymentPanel({
     setAttempt({status:"empty"});setOutcome(null);reset();
   }
   const expiry=quote?.expiresAt;
-  return <section className="workspace-card request-panel" aria-labelledby="path-payment-title">
+  return <section className="workspace-card path-panel" aria-labelledby="path-payment-title">
     <h2 id="path-payment-title">Strict-receive path payments</h2>
     <p>Stellar Testnet. Choose the exact asset and amount the recipient should receive.
       Horizon quotes possible source assets. No payment is signed or sent by searching.</p>
     {!source ? <p>Connect a Testnet wallet to discover paths.</p> : <>
       <p>Source: <code>{source}</code></p>
       <div className="draft-form">
-        <label htmlFor="path-destination">Recipient public address</label>
+        <label htmlFor="path-destination">Path recipient public address</label>
         <input id="path-destination" value={destination} onChange={e=>{reset();setDestination(e.target.value);}} placeholder="G…" />
         <label htmlFor="path-asset">Destination asset type</label>
         <select id="path-asset" value={assetType} onChange={e=>{reset();setAssetType(e.target.value==="issued"?"issued":"native");}}>

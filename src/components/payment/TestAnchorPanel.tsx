@@ -41,7 +41,7 @@ export function TestAnchorPanel({ adapter, account }: { adapter: WalletAdapter; 
     setStatus("signed-in");
     setNotice("Signed in to the Stellar Development Foundation test anchor. No deposit or withdrawal started.");
   }
-  return <section className="workspace-card request-panel" aria-label="Stellar test anchor">
+  return <section className="workspace-card anchor-panel" aria-label="Stellar test anchor">
     <h2>Stellar test anchor (SEP-10)</h2>
     <p>Test service: testanchor.stellar.org. Testnet only; no real assets or bank transfers.</p>
     {!account ? <p>Connect a Testnet wallet to sign in.</p> : <>

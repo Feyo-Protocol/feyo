@@ -22,7 +22,13 @@ function bounds(raw: unknown): { min?: string; max?: string; fee?: string } | nu
   for (const [key, field] of [["min_amount","min"],["max_amount","max"],["fee_fixed","fee"]] as const) {
     if (raw[key] !== undefined) {
       if (typeof raw[key] !== "number" && typeof raw[key] !== "string") return null;
-      const amount = parsePaymentAmount(String(raw[key]));
+      const text = String(raw[key]);
+      // SEP-24 permits a zero fixed fee; minimum/maximum values remain positive.
+      if (field === "fee" && /^0(?:\.0{1,7})?$/.test(text)) {
+        result[field] = "0";
+        continue;
+      }
+      const amount = parsePaymentAmount(text);
       if (!amount.ok) return null;
       result[field] = amount.value.value;
     }

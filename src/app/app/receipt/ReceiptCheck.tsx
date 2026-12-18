@@ -40,8 +40,12 @@ function Claim({ fragment }: { fragment: string }) {
     TestnetPaymentVerificationResult | "checking" | null
   >(null);
   const active = useRef<AbortController | null>(null);
-  const [shareUrl, setShareUrl] = useState("");
-  useEffect(() => { setShareUrl(window.location.origin + "/app/receipt" + fragment); }, [fragment]);
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const shareUrl = origin ? origin + "/app/receipt" + fragment : "";
   useEffect(() => () => active.current?.abort(), []);
   if (!claim)
     return (
