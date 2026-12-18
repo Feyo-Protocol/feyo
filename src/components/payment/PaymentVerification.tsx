@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { crossCheckPayment, type RpcComparison } from "../../lib/stellar/rpc-cross-check";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
 import {
   explorerUrl,
@@ -45,6 +46,7 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
 }
 
 export function PaymentVerification() {
+  const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [issues, setIssues] = useState<VerificationInputIssue[]>([]);
   const [result, setResult] = useState<TestnetPaymentVerificationResult | null>(null);
@@ -59,6 +61,7 @@ export function PaymentVerification() {
     activeController.current = null;
     requestGuard.current.invalidate();
     setChecking(false);
+    setRpc(null);
   }, []);
 
   useEffect(() => () => {
@@ -142,7 +145,21 @@ export function PaymentVerification() {
       ? explorerUrl(result.transactionHash, "testnet")
       : undefined;
 
-  const outcome = cancelled
+  async function checkRpc() {
+    if (result?.status !== "verified" || activeController.current) return;
+    const controller = new AbortController();
+    activeController.current = controller;
+    setRpc("checking");
+    const comparison = await crossCheckPayment(result.evidence, controller.signal);
+    if (activeController.current !== controller || controller.signal.aborted) return;
+    activeController.current = null;
+    setRpc(comparison);
+  }
+
+  const conflict = rpc && rpc !== "checking" && rpc.status === "conflict";
+  const outcome = conflict
+    ? { label: "Conflict between Horizon and Stellar RPC", tone: "danger" as const }
+    : cancelled
     ? { label: "Verification cancelled", tone: "neutral" as const }
     : result?.status === "unavailable" && result.details?.startsWith("Request timed out after")
       ? { label: "Verification timed out", tone: "warning" as const }
@@ -244,6 +261,23 @@ export function PaymentVerification() {
             <p className="verification-result-kicker">VERIFICATION OUTCOME</p>
             <h3 id="verification-result-title" ref={resultHeading} tabIndex={-1}>{outcome.label}</h3>
             <p>{result.status === "verified" ? "Horizon confirms a successful transaction with one payment operation matching every expected field." : result.message}</p>
+            {verified && (
+              <div>
+                <button type="button" className="refresh-button" disabled={rpc === "checking"} onClick={checkRpc}>
+                  {rpc === "checking" ? "Checking Stellar RPC…" : "Cross-check with Stellar RPC"}
+                </button>
+                {rpc && rpc !== "checking" && (
+                  <p role={rpc.status === "conflict" ? "alert" : "status"}>
+                    <strong>Stellar RPC · </strong>
+                    {rpc.status === "conflict" ? "Conflict in " + rpc.fields.join(", ") + ". Check the evidence before relying on this payment."
+                      : rpc.status === "not_available" ? "Not available in this source." + (rpc.outsideHistory ? " This ledger predates retained history." : "")
+                      : rpc.status === "confirmed" ? "Confirmed. Both sources agree."
+                      : rpc.status === "malformed" ? "Malformed response. No comparison possible."
+                      : rpc.status === "cancelled" ? "Check cancelled." : "Unavailable. Try again later."}
+                  </p>
+                )}
+              </div>
+            )}
             {result.status === "invalid_request" && <ul>{result.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
             {result.status === "mismatched" && <p><strong>Fields that did not match:</strong> {result.mismatches.join(", ").replace("operation_type", "operation type")}</p>}
             {result.status === "malformed" && <p><strong>Rejected {result.stage} evidence:</strong> {result.details}</p>}
