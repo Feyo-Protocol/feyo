@@ -261,6 +261,7 @@ for (const name of ["Freighter", "Scopuly"] as const) {
       getNetwork: async () => ({ network: "TESTNET", networkPassphrase }),
       signTransaction: async (xdr: string) => {
         prompts++;
+        if (mode === "throw_decline") throw { code: -4, message: "declined" };
         if (mode === "decline") return { signedTxXdr: "", signerAddress: "", error: { code: -4, message: "declined" } };
         const tx = TransactionBuilder.fromXDR(xdr, STELLAR_TESTNET_PASSPHRASE);
         assert.ok(tx instanceof Transaction);
@@ -293,6 +294,11 @@ for (const name of ["Freighter", "Scopuly"] as const) {
     mode = "decline";
     const rejected = await sign();
     assert.equal(!rejected.ok && rejected.code, "user_rejected");
+    if (name === "Scopuly") {
+      mode = "throw_decline";
+      const rejectedPromise = await sign();
+      assert.equal(!rejectedPromise.ok && rejectedPromise.code, "user_rejected");
+    }
     mode = "alter";
     const altered = await sign();
     assert.equal(!altered.ok && altered.code, "invalid_signature");

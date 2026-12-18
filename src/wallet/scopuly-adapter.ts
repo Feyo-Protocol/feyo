@@ -34,12 +34,18 @@ export class ScopulyAdapter extends TestnetWallet {
       getAddress: async () => get().getAddress(),
       getNetwork: async () => get().getNetwork(),
       signTransaction: async (xdr, options) => {
-        const result = await get().signTransaction(xdr, options);
-        return {
-          signedTxXdr: result.signedTxXdr ?? result.signedXDR ?? "",
-          signerAddress: result.signerAddress ?? "",
-          error: result.error,
-        };
+        try {
+          const result = await get().signTransaction(xdr, options);
+          return {
+            signedTxXdr: result.signedTxXdr ?? result.signedXDR ?? "",
+            signerAddress: result.signerAddress ?? "",
+            error: result.error,
+          };
+        } catch (error) {
+          // The injected provider rejects with { code, message }, unlike Freighter's result object.
+          const code = error && typeof error === "object" && "code" in error && typeof error.code === "number" ? error.code : -1;
+          return { signedTxXdr: "", signerAddress: "", error: { code, message: "Scopuly could not authorize this request." } };
+        }
       },
     });
   }
