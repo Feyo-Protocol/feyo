@@ -55,6 +55,8 @@ export interface FetchIncomingPaymentsOptions {
   fetchImpl?: typeof fetch;
   horizonUrl?: string;
   signal?: AbortSignal;
+  /** One deadline for both the HTTP request and response-body read. */
+  timeoutMs?: number;
   /** Opaque Horizon paging token: the page continues with records OLDER than this one. */
   cursor?: string;
   limit?: number;
@@ -138,22 +140,50 @@ export async function fetchIncomingPayments(account: string, options: FetchIncom
     if (!/^[0-9]{1,20}(?:-[0-9]{1,20})?$/.test(options.cursor)) return { ok: false, error: { code: "invalid_address", message: "Invalid paging cursor." } };
     url.searchParams.set("cursor", options.cursor);
   }
-  let response: Response;
+  const unavailable = (message: string): Result<IncomingPaymentPage, IncomingPaymentsError> => ({ ok: false, error: { code: "unavailable", message } });
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) return unavailable("The payment lookup time limit is invalid.");
+  if (options.signal?.aborted) return unavailable("Payment lookup cancelled. You can try again.");
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
   try {
-    response = await (options.fetchImpl ?? globalThis.fetch.bind(globalThis))(url.toString(), { headers: { Accept: "application/hal+json, application/json" }, signal: options.signal });
-  } catch {
-    return { ok: false, error: { code: "unavailable", message: "Testnet Horizon could not be reached. Try again." } };
+    const interrupted = new Promise<Result<IncomingPaymentPage, IncomingPaymentsError>>((resolve) => {
+      cancel = () => {
+        controller.abort();
+        resolve(unavailable("Payment lookup cancelled. You can try again."));
+      };
+      options.signal?.addEventListener("abort", cancel, { once: true });
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(unavailable("Testnet Horizon payment lookup timed out. Try again."));
+      }, timeoutMs);
+    });
+    const read = (async (): Promise<Result<IncomingPaymentPage, IncomingPaymentsError>> => {
+      let response: Response;
+      try {
+        response = await (options.fetchImpl ?? globalThis.fetch.bind(globalThis))(url.toString(), { headers: { Accept: "application/hal+json, application/json" }, signal: controller.signal });
+      } catch {
+        return { ok: false, error: { code: "unavailable", message: "Testnet Horizon could not be reached. Try again." } };
+      }
+      if (response.status === 404) return { ok: false, error: { code: "unfunded_account", message: "This account is not funded on Testnet yet, so it has no payments." } };
+      if (response.status === 429) return { ok: false, error: { code: "rate_limited", message: "Testnet Horizon is rate limiting requests. Wait a moment, then try again." } };
+      if (!response.ok) return { ok: false, error: { code: "unavailable", message: `Testnet Horizon answered with HTTP ${response.status}. Try again later.` } };
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return { ok: false, error: { code: "malformed_response", message: "Testnet Horizon returned an unreadable payments page." } };
+      }
+      return parseIncomingPaymentPage(payload, account);
+    })();
+    // A transport or body reader may ignore abort; the caller still finishes.
+    return await Promise.race([read, interrupted]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (cancel) options.signal?.removeEventListener("abort", cancel);
+    controller.abort();
   }
-  if (response.status === 404) return { ok: false, error: { code: "unfunded_account", message: "This account is not funded on Testnet yet, so it has no payments." } };
-  if (response.status === 429) return { ok: false, error: { code: "rate_limited", message: "Testnet Horizon is rate limiting requests. Wait a moment, then try again." } };
-  if (!response.ok) return { ok: false, error: { code: "unavailable", message: `Testnet Horizon answered with HTTP ${response.status}. Try again later.` } };
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    return { ok: false, error: { code: "malformed_response", message: "Testnet Horizon returned an unreadable payments page." } };
-  }
-  return parseIncomingPaymentPage(payload, account);
 }
 
 export interface IncomingPaymentList {

@@ -125,3 +125,38 @@ test("matching needs the exact amount and the exact code AND issuer", () => {
   assert.equal(matchesAmountAndAsset(exact, { ...filter, asset: { ...filter.asset, code: "usdc" } }), false);
   assert.equal(matchesAmountAndAsset(exact, { ...filter, amount: "abc" }), false);
 });
+
+test("incoming reads time out even when fetch or the body ignores abort", { timeout: 1000 }, async () => {
+  for (const phase of ["fetch", "body"]) {
+    let observedSignal: AbortSignal | null | undefined;
+    const result = await fetchIncomingPayments(ACCOUNT, {
+      timeoutMs: 5,
+      fetchImpl: (async (_input, init) => {
+        observedSignal = init?.signal;
+        if (phase === "fetch") return new Promise<Response>(() => {});
+        const response = new Response("{}");
+        response.json = () => new Promise(() => {});
+        return response;
+      }) as typeof fetch,
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.error.code, "unavailable");
+      assert.match(result.error.message, /timed out/);
+    }
+    assert.equal(observedSignal?.aborted, true);
+  }
+});
+
+test("incoming cancellation finishes a stalled read and a pre-cancelled read makes no request", { timeout: 1000 }, async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  const fetchImpl = (async () => { calls++; return new Promise<Response>(() => {}); }) as typeof fetch;
+  const pending = fetchIncomingPayments(ACCOUNT, { fetchImpl, signal: controller.signal });
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.match(result.error.message, /cancelled/);
+  await fetchIncomingPayments(ACCOUNT, { fetchImpl, signal: controller.signal });
+  assert.equal(calls, 1);
+});

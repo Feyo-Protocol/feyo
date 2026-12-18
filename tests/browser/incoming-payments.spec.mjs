@@ -115,3 +115,17 @@ test('switching account clears the list and ignores a late response', async ({ p
   await expect(rows(page)).toHaveCount(0);
   await expect(panel(page)).not.toContainText('Reading received payments');
 });
+
+test('a stalled incoming lookup can be cancelled and retried without a late result', async ({ page }) => {
+  const state = await setup(page, [record(10)], { holdPaymentsFor: walletAddress });
+  await panel(page).getByRole('button', { name: 'Load recent payments' }).click();
+  await expect(panel(page)).toContainText('Reading received payments');
+  await panel(page).getByRole('button', { name: 'Cancel payment lookup' }).click();
+  await expect(panel(page)).toContainText('Payment lookup cancelled');
+  await expect(panel(page).getByRole('button', { name: 'Load recent payments' })).toBeEnabled();
+  state.release();
+  await page.waitForLoadState('networkidle');
+  await expect(rows(page)).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Load recent payments' }).click();
+  await expect(rows(page)).toHaveCount(1);
+});

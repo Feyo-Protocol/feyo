@@ -83,7 +83,7 @@ Every result has a `status`:
 
 | `status` | Meaning |
 | --- | --- |
-| `verified` | A successful Testnet transaction with this hash contains exactly one payment operation matching source, destination, asset (code **and** issuer) and amount. `evidence` holds the ledger, operation ID and details. |
+| `verified` | A successful Testnet transaction with this hash contains at least one payment operation matching source, destination, asset (code **and** issuer) and amount. `evidence` identifies the first matching operation by its operation ID, ledger and details; it does not establish that the match is unique. |
 | `not_found` | Horizon has no transaction with this hash (it may not exist, or may not be ingested yet). Not a failure. |
 | `failed` | The transaction exists but failed on the ledger. No payment happened. |
 | `mismatched` | The transaction succeeded but no single payment operation matches. `mismatches` lists the fields (`source`, `destination`, `amount`, `asset`, `operation_type`). |

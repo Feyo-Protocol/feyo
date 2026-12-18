@@ -5,6 +5,8 @@
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
+**In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
+
 ## North star
 
 Feyo is an **independent, open-source, non-custodial Stellar payment product**. It aims to make payments understandable, explicitly authorized, reliably executed, and independently verified for people, merchants, developers and eventually permission-limited AI agents.

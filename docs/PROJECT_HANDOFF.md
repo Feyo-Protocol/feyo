@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Maintainer corrections before PR #88 merge
+
+- Maintainer authorized reviewed PR merges. Local branch `review/pr88-maintainer-fixes` continues contributor head `9179e3c` (base `8a69568`) without rewriting its history; no merge or deployment is claimed yet.
+- Incoming payment reads now have one 10-second deadline for fetch and response-body reading, including transports that ignore abort. A Cancel payment lookup control releases the UI and ignores late results. Verifier README now states at least one matching operation and identifies the selected operation rather than claiming uniqueness. Proposed roadmap/ADR entries record v2 links, read-only reconciliation and package boundaries.
+- Node 22.23.3 unit checks passed 184 tests with one opt-in live test skipped; verifier package checks passed seven tests. Lint, both docs checks and types passed. Full production build/browser validation and revised-head GitHub CI are being completed before merge. Initial build encountered generated-cache ownership from the earlier container run; only generated cache ownership was corrected, and browser runs now use the workspace user.
+- No live wallet signing, funded transfer, npm publication or Mainnet work was performed. Real wallet/network integration evidence remains separate from fixtures.
+
 **Snapshot:** 2026-12-12. **Repository:** https://github.com/Feyo-Protocol/feyo. **Website:** https://feyo-silk.vercel.app/. **Public app:** https://feyo-silk.vercel.app/app. **Public docs:** https://feyo-silk.vercel.app/docs. **Rules:** `/AGENTS.md`, `/SECURITY.md` and `/CONTRIBUTING.md`.
 
 > **IMPORTANT: State is date-scoped.** [PR #56](https://github.com/Feyo-Protocol/feyo/pull/56) merged on 2026-12-05 with passing merged-main CI and Vercel production deployment; a receipt for the previously verified native-XLM Testnet transfer was observed in production. [PR #57](https://github.com/Feyo-Protocol/feyo/pull/57) merged the documentation handoff at `c7aac28`; merged-main CI and Vercel deployment passed. PR #59 merged the issued-asset implementation on 2026-12-12; real-wallet issued-asset evidence and independent security review remain outstanding. PR #61 contains the combined request integration; its GitHub record supplies the final merge/deployment status. The first Drips appeal was submitted on 2026-11-30 and remains pending in the last verified log; see `docs/WAVE_LOG.md`. Confirm GitHub and the worktree before treating this snapshot as current.

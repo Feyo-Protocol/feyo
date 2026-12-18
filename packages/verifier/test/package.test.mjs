@@ -106,6 +106,9 @@ test("verified, failed, not found, mismatched, unavailable and malformed results
   assert.equal(verified.status, "verified");
   assert.equal(verified.evidence.amountStroops, "125000000");
   assert.equal(verifier.isVerifiedTestnetPaymentEvidence(verified.evidence), true);
+  const multiple = await run(horizon({ tx: transaction({ operation_count: 2 }), ops: [operation({ id: "123" }), operation({ id: "124" })] }));
+  assert.equal(multiple.status, "verified");
+  assert.equal(multiple.evidence.operationId, "123", "verified identifies a matching operation, not a unique match");
 
   assert.equal((await run(horizon({ tx: transaction({ successful: false }) }))).status, "failed");
   assert.equal((await run(horizon({ tx: { status: 404 }, txStatus: 404 }))).status, "not_found");

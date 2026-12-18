@@ -18,7 +18,7 @@ This is a Testnet feature; test assets have no monetary value. Requests can name
 
 ## See incoming payments
 
-With a wallet connected, the workspace shows an **Incoming Testnet payments** panel. Select **Load recent payments** to read classic payments received by the connected account from Testnet Horizon, newest first. **Load more** continues with older records using Horizon's cursor, so payments that arrive in between do not cause duplicates or gaps; **Refresh** starts again from the newest. Each row shows the exact amount, asset code and full issuer, sender, time, transaction hash and operation ID.
+With a wallet connected, the workspace shows an **Incoming Testnet payments** panel. Select **Load recent payments** to read classic payments received by the connected account from Testnet Horizon, newest first. **Load more** continues with older records using Horizon's cursor, so payments that arrive in between do not cause duplicates or gaps; **Refresh** starts again from the newest. Reads have a 10-second limit covering the request and response body; **Cancel payment lookup** stops waiting and lets you load or refresh again. Each row shows the exact amount, asset code and full issuer, sender, time, transaction hash and operation ID.
 
 Only successful incoming `payment` operations are listed. Outgoing payments, path payments, account creation, failed and other operations are left out and counted, and records that cannot be read strictly are counted as "could not be read" without hiding the valid ones. Switching account or network clears the list, and a response for the previous account is ignored. Unfunded accounts, rate limiting and an unavailable Horizon are shown as separate messages.
 

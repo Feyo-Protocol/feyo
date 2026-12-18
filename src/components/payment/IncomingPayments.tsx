@@ -19,7 +19,7 @@ interface IncomingPaymentsProps {
   onVerify: (payment: IncomingPayment) => void;
 }
 
-type LoadState = { status: "idle" | "loading" | "loading_more" } | { status: "error"; error: IncomingPaymentsError };
+type LoadState = { status: "idle" | "loading" | "loading_more" | "cancelled" } | { status: "error"; error: IncomingPaymentsError };
 
 const short = (value: string) => `${value.slice(0, 6)}…${value.slice(-5)}`;
 
@@ -57,6 +57,12 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
     setLoad({ status: "idle" });
   }
 
+  function cancelLookup() {
+    controller.current?.abort();
+    controller.current = null;
+    setLoad({ status: "cancelled" });
+  }
+
   let filter: PaymentFilter | null = null;
   let filterProblem = "";
   if (filterAsset !== "none") {
@@ -75,6 +81,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
       <div className="card-heading">
         <div><p className="card-kicker">RECEIVED · READ ONLY</p><h2 id="incoming-title">Incoming Testnet payments</h2></div>
         <button type="button" className="refresh-button" disabled={busy} onClick={() => void read()}>{list ? "↻ Refresh" : "Load recent payments"}</button>
+        {busy && <button type="button" className="refresh-button" onClick={cancelLookup}>Cancel payment lookup</button>}
       </div>
       <p className="form-intro">Classic payments received by <code title={account}>{short(account)}</code>, newest first, from Testnet Horizon. A row here is not a receipt; open it in Verify to check the exact transaction.</p>
 
@@ -96,6 +103,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
 
       <div role="status" aria-live="polite" className="incoming-status">
         {load.status === "loading" && <p>Reading received payments from Testnet Horizon…</p>}
+        {load.status === "cancelled" && <p>Payment lookup cancelled. You can load or refresh again.</p>}
         {load.status === "error" && <p><strong>{errorTitle[load.error.code]}.</strong> {load.error.message}</p>}
         {list && load.status !== "loading" && (filter
           ? <p>{shown.length === 0 ? "No loaded payment matches this amount and asset." : `${shown.length} loaded payment${shown.length === 1 ? "" : "s"} match${shown.length === 1 ? "es" : ""} this amount and asset.`} Requests carry no unique reference, so a match does not show that a particular request was paid.{shown.length > 1 ? " More than one payment matches; all are shown." : ""}</p>
