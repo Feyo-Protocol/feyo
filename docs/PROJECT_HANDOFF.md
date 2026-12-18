@@ -1,5 +1,14 @@
 # Feyo — project continuity and engineering handoff
 
+
+## 2026-12-18 — Final combined maintainer validation before PR #89 merge
+
+- PR #88 merged as `3367b33c45d467cedebfb53f1676e15fa6021dc0` after all local checks (184 unit passes, one opt-in live skip; 7 verifier tests; 76 pinned-browser tests) and green revised-head CI. Its merged-main CI also passed.
+- PR #87 merged as `6ca3b030e04c3c1321c22fc49a50b1b696646ff5` after all local checks (195 unit passes, one opt-in live skip; 7 verifier tests; 85 pinned-browser tests) and green revised-head CI/Docs Search at `fbf23086b1df698fa154347cd8ce0edc77d0c02d`. Real Freighter connection under production CSP remains deferred by explicit maintainer authorization, not passed.
+- PR #89 implementation head `8f18599cdd45747ca5fe7583cebee2e538df5951` includes both reviewed contributions. On exact Node 22.23.3, npm ci, lint, docs links/search, npm test (199 passed, one opt-in live skipped), verifier tests (7), standalone MCP install and SDK-client tests (2), Next typegen, TypeScript, production build, all 87 browser tests, and git diff --check passed. Browser evidence uses pinned Playwright 1.56.1 / Chromium 141.0.7390.37 revision 1194 in supported Debian 12, not a system-browser substitute.
+- Logs are retained locally under `/home/ali/Desktop/feyo-pr-reviews-2026-12-18/merge-logs/89-integrated/`; earlier PR runs use `88-fixed` and `87-integrated`. Browser/network responses are deterministic fixtures. Only the previously published public hashes were read from live Horizon; this review performed no wallet signing, live harness funding or transfer.
+- This follow-up incorporates merged main and records completed validation; its new GitHub CI must pass before merge. PR #89 is not yet claimed merged or deployed here. Keep issue #79 open until a real Scopuly Testnet extension check is recorded. Next action: require green CI on the final head, merge #89, then verify merged-main CI and deployment status independently.
+
 ## 2026-12-18 — Maintainer review of PR #89
 
 - Reviewed contributor head `ff00fb9` against `8a69568`, including issues #79–#82, wallet/signing and receipt boundaries, the standalone MCP package and manual-only live workflow. Maintainer authorized merging reviewed contributions; this local branch preserves contributor history.
