@@ -6,6 +6,7 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { IncomingPayments } from "@/components/payment/IncomingPayments";
+import { AccountStatement } from "@/components/payment/AccountStatement";
 import { ClaimableBalances } from "@/components/payment/ClaimableBalances";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
@@ -241,7 +242,8 @@ function WalletSession({provider,select,paymentRequest}:{
           <p className="data-source-note">Source: Stellar Testnet Horizon · public data only</p>
         </section>
 
-        <ClaimableBalances address={activeAddress} />
+        <ClaimableBalances key={verificationContextKey} address={activeAddress} walletAdapter={walletAdapter} />
+        {activeAddress && <AccountStatement key={verificationContextKey} account={activeAddress} />}
 
         <section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>

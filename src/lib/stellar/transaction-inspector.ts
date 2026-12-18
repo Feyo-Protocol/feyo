@@ -40,7 +40,7 @@ export const CLASSIC_OPERATION_DESCRIPTIONS: Readonly<Record<string, string>> = 
   createClaimableBalance: "Lock an asset in a balance claimable under specified conditions.",
   claimClaimableBalance: "Claim funds from an existing claimable balance.",
   beginSponsoringFutureReserves: "Begin paying the minimum reserve for another account's entries.",
-  endSponsoringFutureReserves: "End a sponsorship interval.",
+  endSponsoringFutureReserves: "End the current reserve sponsorship interval.",
   revokeSponsorship: "Transfer or revoke reserve sponsorship of a ledger entry.",
   clawback: "Issuer forcibly withdraws an asset from an account.",
   clawbackClaimableBalance: "Issuer forcibly withdraws a claimable balance.",
@@ -63,6 +63,7 @@ function plain(value: unknown): string {
   if (value === undefined || value === null) return "none";
   if (typeof value === "string") return value.slice(0, 500);
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  if (Array.isArray(value)) return value.map(plain).join(", ");
   if (value instanceof Uint8Array) return Array.from(value, x => x.toString(16).padStart(2, "0")).join("").slice(0, 500);
   const object = asRecord(value);
   if (typeof object.getCode === "function" && typeof object.getIssuer === "function") {
@@ -71,11 +72,19 @@ function plain(value: unknown): string {
       return asset.isNative() ? "XLM (native)" : asset.getCode() + ":" + asset.getIssuer();
     } catch { return "unrecognized asset"; }
   }
+  if (typeof object.getLiquidityPoolId === "function") return String(object.getLiquidityPoolId());
+  if (typeof object.destination === "string" && object.predicate) {
+    const predicate = object.predicate as { toXdr?: (encoding: string) => string };
+    return object.destination + " (predicate XDR: " + (predicate.toXdr?.("base64") ?? "not decoded") + ")";
+  }
+  if (Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.entries(object).filter(([, v]) => v !== undefined).map(([k, v]) => k + ": " + plain(v)).join(", ");
+  }
   return "structured value — examine raw XDR in a trusted wallet";
 }
 const VISIBLE_FIELDS = [
   "destination", "startingBalance", "asset", "amount", "sendAsset", "sendAmount", "destAsset",
-  "destAmount", "sendMax", "destMin", "selling", "buying", "price", "offerId", "signer",
+  "destAmount", "sendMax", "destMin", "path", "buyAmount", "line", "assetCode", "inflationDest", "flags", "name", "value", "account", "seller", "selling", "buying", "price", "offerId", "signer",
   "masterWeight", "lowThreshold", "medThreshold", "highThreshold", "homeDomain", "setFlags",
   "clearFlags", "trustor", "authorize", "limit", "dataName", "dataValue", "bumpTo",
   "balanceId", "claimants", "sponsoredId", "from", "to", "liquidityPoolId", "maxAmountA",
@@ -87,7 +96,8 @@ export function describeClassicOperation(input: { type: string; source?: string;
   risks: InspectionRisk[];
 } {
   const type = input.type;
-  const description = CLASSIC_OPERATION_DESCRIPTIONS[type] ?? SOROBAN_OPERATION_DESCRIPTIONS[type];
+  const isRevoke = /^revoke(?:Account|Trustline|Offer|Data|ClaimableBalance|LiquidityPool|Signer)Sponsorship$/.test(type);
+  const description = CLASSIC_OPERATION_DESCRIPTIONS[isRevoke ? "revokeSponsorship" : type] ?? SOROBAN_OPERATION_DESCRIPTIONS[type];
   const risks: InspectionRisk[] = [];
   const risk = (level: RiskLevel, message: string) => risks.push({ level, message, operation: index });
   if (!description) risk("warning", "Unknown operation type. Do not assume the operation is harmless.");
@@ -98,14 +108,16 @@ export function describeClassicOperation(input: { type: string; source?: string;
       risk("critical", "Account signer or threshold changes may transfer control of the account.");
     }
   }
-  if (["beginSponsoringFutureReserves", "endSponsoringFutureReserves", "revokeSponsorship"].includes(type)) risk("warning", "Reserve sponsorship is changing.");
+  if (isRevoke || ["beginSponsoringFutureReserves", "endSponsoringFutureReserves", "revokeSponsorship"].includes(type)) risk("warning", "Reserve sponsorship is changing.");
   if (["allowTrust", "setTrustLineFlags", "clawback", "clawbackClaimableBalance"].includes(type)) risk("warning", "Issuer authorization or clawback behavior is changing.");
   if (type === "changeTrust") risk("warning", "A trustline is being changed. Verify the full asset issuer.");
   if (type === "invokeHostFunction") risk("warning", "Contract call cannot be explained here. Do not treat it as safe.");
   if (type === "extendFootprintTtl" || type === "restoreFootprint") risk("warning", "Soroban operation is not fully inspected.");
   const fields = VISIBLE_FIELDS.filter(name => input[name] !== undefined).map(name => ({
-    name, value: plain(input[name]),
+    name, value: type === "manageData" && name === "value" && input[name] instanceof Uint8Array
+      ? new TextDecoder().decode(input[name]) + " (hex: " + plain(input[name]) + ")" : plain(input[name]),
   }));
+  if (type === "manageData" && input.value === undefined) fields.push({ name: "value", value: "Delete entry" });
   return {
     operation: {
       index, type, source: input.source ?? transactionSource,
@@ -136,12 +148,13 @@ export function inspectTransactionXdr(xdr: string, networkChoice: InspectorNetwo
     const risks: InspectionRisk[] = [];
     for (const [index, op] of inner.operations.entries()) {
       const result = describeClassicOperation(op as unknown as { type: string; source?: string; [key: string]: unknown }, inner.source, index + 1);
+      if (result.operation.explanation.startsWith("Unknown Stellar operation")) return { ok: false, message: "Unknown Stellar operation type; cannot inspect this envelope." };
       operations.push(result.operation);
       risks.push(...result.risks);
     }
     if (!inner.timeBounds || inner.timeBounds.maxTime === "0") risks.push({ level: "warning", message: "Transaction has no finite expiry time; it could be submitted much later." });
     const memoObject = inner.memo as unknown as { type: string; value?: unknown };
-    const memo = memoObject.type === "none" ? "No memo" : memoObject.type + ": " + plain(memoObject.value);
+    const memo = memoObject.type === "none" ? "No memo" : memoObject.type + ": " + (memoObject.type === "text" && memoObject.value instanceof Uint8Array ? new TextDecoder().decode(memoObject.value) : plain(memoObject.value));
     return {
       ok: true,
       value: {

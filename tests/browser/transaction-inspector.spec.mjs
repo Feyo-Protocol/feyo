@@ -47,13 +47,17 @@ test("signer changes and account merges are marked critical", async ({ page }) =
 });
 
 test("invalid XDR reports a clear error; memo text is rendered, not executed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/inspect");
   await inspect(page, "not base64!");
-  await expect(page.getByRole("alert")).toContainText("base64");
+  await expect(page.locator("main").getByRole("alert")).toContainText("base64");
   const malicious = "<img src=x onerror=1>";
   await inspect(page, xdr(Operation.payment({ destination, asset: Asset.native(), amount: "1" }), malicious));
   await expect(page.getByTestId("inspection-result")).toContainText(malicious);
   await expect(page.getByTestId("inspection-result").locator("img")).toHaveCount(0);
+  await inspect(page, xdr(Operation.manageData({ name: "<img src=x>", value: "<script>alert(1)</script>" })));
+  await expect(page.getByTestId("inspection-result")).toContainText("<script>alert(1)</script>");
+  await expect(page.getByTestId("inspection-result").locator("script, img")).toHaveCount(0);
 });
 
 test("switching network changes the hash choice without enabling mainnet payments", async ({ page }) => {

@@ -12,7 +12,7 @@ export interface ClaimableBalance {
   asset: ClaimableAsset;
   amount: string;
   /** The ledger close timestamp at which this balance was created. */
-  createdAt: string;
+  createdAt: string | null;
   condition: unknown;
 }
 export interface ClaimablePage {
@@ -30,10 +30,10 @@ export type ClaimableResult =
   | { ok: false; error: string };
 
 // Claimable-balance IDs encode a 4-byte XDR discriminant plus a 32-byte hash.
-const HEX_ID = /^[0-9a-f]{72}$/i;
-const AMOUNT = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/;
+export const CLAIMABLE_ID = /^00000000[0-9a-f]{64}$/i;
+const AMOUNT = /^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,7})?$/;
 // Horizon claimable-balance paging tokens can include the balance ID.
-const CURSOR = /^[0-9]{1,24}(?:-[0-9a-f]{72})?$/i;
+const CURSOR = /^(?:[0-9]{1,24}(?:-[0-9a-f]{72})?|00000000[0-9a-f]{64})$/i;
 const ASSET_CODE = /^[A-Za-z0-9]{1,12}$/;
 
 function record(v: unknown): v is Record<string, unknown> {
@@ -44,10 +44,12 @@ function positiveSeconds(value: unknown): bigint | null {
   return BigInt(value);
 }
 export function parseClaimableBalance(value: unknown, account: string): ClaimableBalance | null {
-  if (!record(value) || typeof value.id !== "string" || !HEX_ID.test(value.id) ||
+  if (!record(value) || typeof value.id !== "string" || !CLAIMABLE_ID.test(value.id) ||
       typeof value.amount !== "string" || !AMOUNT.test(value.amount) ||
-      !isValidStellarPublicKey(value.sponsor) || typeof value.created_at !== "string" ||
-      !Number.isFinite(Date.parse(value.created_at)) || !Array.isArray(value.claimants)) return null;
+      !isValidStellarPublicKey(value.sponsor) || !Array.isArray(value.claimants)) return null;
+  const [whole, frac = ""] = value.amount.split(".");
+  const units = BigInt(whole) * BigInt(10000000) + BigInt(frac.padEnd(7, "0"));
+  if (units <= BigInt(0) || units > BigInt("9223372036854775807")) return null;
   const claimants = value.claimants.filter(item => record(item) && item.destination === account);
   if (claimants.length !== 1 || !record(claimants[0])) return null;
   const rawAsset = value.asset;
@@ -61,22 +63,35 @@ export function parseClaimableBalance(value: unknown, account: string): Claimabl
     asset = { type: "issued", code, issuer };
   } else return null;
   return {
-    id: value.id, sponsor: value.sponsor, asset, amount: value.amount,
-    createdAt: value.created_at, condition: claimants[0].predicate,
+    id: value.id.toLowerCase(), sponsor: value.sponsor, asset, amount: value.amount,
+    createdAt: typeof value.created_at === "string" && Number.isFinite(Date.parse(value.created_at)) ? value.created_at : null, condition: claimants[0].predicate,
   };
 }
 
+function validPredicateKeys(predicate: Record<string, unknown>): boolean {
+  const keys = Object.keys(predicate);
+  return keys.length === 1 || (keys.length === 2 && "abs_before" in predicate && "abs_before_epoch" in predicate);
+}
+function absoluteCutoff(predicate: Record<string, unknown>): bigint | null {
+  const raw = predicate.abs_before;
+  const iso = typeof raw === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(raw) ? Date.parse(raw) : NaN;
+  const fromTime = Number.isFinite(iso) ? BigInt(iso / 1000) : positiveSeconds(raw);
+  if (!("abs_before_epoch" in predicate)) return fromTime;
+  const epoch = positiveSeconds(predicate.abs_before_epoch);
+  return "abs_before" in predicate && fromTime !== epoch ? null : epoch;
+}
+
 /** Stellar predicates use strict less-than at their cut-off second. */
-function evaluateAt(predicate: unknown, at: bigint, created: bigint, depth = 0): boolean | null {
-  if (!record(predicate) || depth > 16 || Object.keys(predicate).length !== 1) return null;
-  if ("unconditional" in predicate) return predicate.unconditional === true ? true : predicate.unconditional === false ? false : null;
-  if ("abs_before" in predicate) {
-    const cutoff = positiveSeconds(predicate.abs_before);
+function evaluateAt(predicate: unknown, at: bigint, created: bigint | null, depth = 0): boolean | null {
+  if (!record(predicate) || depth > 4 || !validPredicateKeys(predicate)) return null;
+  if ("unconditional" in predicate) return predicate.unconditional === true ? true : null;
+  if ("abs_before" in predicate || "abs_before_epoch" in predicate) {
+    const cutoff = absoluteCutoff(predicate);
     return cutoff === null ? null : at < cutoff;
   }
   if ("rel_before" in predicate) {
     const seconds = positiveSeconds(predicate.rel_before);
-    return seconds === null ? null : at < created + seconds;
+    return seconds === null || created === null ? null : at < created + seconds;
   }
   if ("not" in predicate) {
     const v = evaluateAt(predicate.not, at, created, depth + 1);
@@ -93,14 +108,14 @@ function evaluateAt(predicate: unknown, at: bigint, created: bigint, depth = 0):
   }
   return null;
 }
-function cutoffs(predicate: unknown, created: bigint, output: bigint[], depth = 0): boolean {
-  if (!record(predicate) || Object.keys(predicate).length !== 1 || depth > 16) return false;
-  if ("unconditional" in predicate) return typeof predicate.unconditional === "boolean";
-  if ("abs_before" in predicate || "rel_before" in predicate) {
+function cutoffs(predicate: unknown, created: bigint | null, output: bigint[], depth = 0): boolean {
+  if (!record(predicate) || !validPredicateKeys(predicate) || depth > 4) return false;
+  if ("unconditional" in predicate) return predicate.unconditional === true;
+  if ("abs_before" in predicate || "abs_before_epoch" in predicate || "rel_before" in predicate) {
     const relative = "rel_before" in predicate;
-    const value = positiveSeconds(relative ? predicate.rel_before : predicate.abs_before);
-    if (value === null) return false;
-    output.push(relative ? created + value : value);
+    const value = relative ? positiveSeconds(predicate.rel_before) : absoluteCutoff(predicate);
+    if (value === null || (relative && created === null)) return false;
+    output.push(relative && created !== null ? created + value : value);
     return true;
   }
   if ("not" in predicate) return cutoffs(predicate.not, created, output, depth + 1);
@@ -114,10 +129,10 @@ function cutoffs(predicate: unknown, created: bigint, output: bigint[], depth = 
 }
 
 /** Evaluate predicate at the exact second and at each possible future transition. */
-export function evaluateClaimCondition(condition: unknown, createdAt: string, nowSeconds: bigint): ClaimStatus {
-  const millis = Date.parse(createdAt);
-  if (!Number.isFinite(millis) || nowSeconds < BigInt(0)) return { state: "not_supported" };
-  const created = BigInt(Math.floor(millis / 1000));
+export function evaluateClaimCondition(condition: unknown, createdAt: string | null, nowSeconds: bigint): ClaimStatus {
+  const millis = createdAt === null ? NaN : Date.parse(createdAt);
+  if (nowSeconds < BigInt(0)) return { state: "not_supported" };
+  const created = Number.isFinite(millis) ? BigInt(Math.floor(millis / 1000)) : null;
   const deadlines: bigint[] = [];
   if (!cutoffs(condition, created, deadlines)) return { state: "not_supported" };
   const result = evaluateAt(condition, nowSeconds, created);
@@ -137,6 +152,7 @@ export function evaluateClaimCondition(condition: unknown, createdAt: string, no
 export async function fetchTestnetClaimableBalances(
   account: string, options: { fetchImpl?: typeof fetch; cursor?: string; signal?: AbortSignal } = {},
 ): Promise<ClaimableResult> {
+  if (options.signal?.aborted) return { ok: false, error: "Lookup cancelled." };
   if (!isValidStellarPublicKey(account)) return { ok: false, error: "A valid connected G-account is required." };
   if (options.cursor && !CURSOR.test(options.cursor)) return { ok: false, error: "Invalid paging cursor." };
   const url = new URL(STELLAR_TESTNET_HORIZON_URL + "/claimable_balances");
@@ -147,13 +163,17 @@ export async function fetchTestnetClaimableBalances(
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), 10_000);
+  let rejectDeadline: ((error: Error) => void) | undefined;
+  const deadline = new Promise<never>((_, reject) => { rejectDeadline = reject; });
+  const timedOut = () => { controller.abort(); rejectDeadline?.(Error("Lookup cancelled or timed out")); };
+  const timer = setTimeout(timedOut, 10_000);
+  options.signal?.addEventListener("abort", timedOut, { once: true });
   try {
-    const response = await (options.fetchImpl ?? fetch)(url.toString(), {
-      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal, cache: "no-store",
-    });
+    const response = await Promise.race([deadline, (options.fetchImpl ?? fetch)(url.toString(), {
+      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal, cache: "no-store", redirect: "error",
+    })]);
     if (!response.ok) return { ok: false, error: "Testnet Horizon returned HTTP " + response.status + "." };
-    const body: unknown = await response.json();
+    const body: unknown = await Promise.race([deadline, response.json()]);
     if (!record(body) || !record(body._embedded) || !Array.isArray(body._embedded.records)) {
       return { ok: false, error: "Malformed Testnet claimable-balance response." };
     }
@@ -169,6 +189,7 @@ export async function fetchTestnetClaimableBalances(
       if (seen.has(parsed.id)) return { ok: false, error: "Duplicate balance in the Horizon page." };
       seen.add(parsed.id);
       balances.push(parsed);
+      if (row.paging_token === options.cursor || row.paging_token === lastCursor) return { ok: false, error: "Repeated claimable balance cursor." };
       lastCursor = row.paging_token;
     }
     return { ok: true, value: { balances, nextCursor: balances.length === 20 ? lastCursor : null } };
@@ -177,5 +198,6 @@ export async function fetchTestnetClaimableBalances(
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener("abort", onAbort);
+    options.signal?.removeEventListener("abort", timedOut);
   }
 }

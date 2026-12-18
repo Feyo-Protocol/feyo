@@ -424,5 +424,17 @@
     "title": "Stellar",
     "section": "Safety notes",
     "summary": "Network, asset issuer, destination, and amount must be treated as security-sensitive inputs. Any future integration needs test coverage for malformed addresses, wrong-network a"
+  },
+  {
+    "href": "/docs/stellar#claimable-balances",
+    "title": "Stellar",
+    "section": "Claimable balances",
+    "summary": "In the Testnet workspace, request claimable balances for the connected account. Inspect the entire issuer, amount, sponsor and claim condition. Feyo refuses unknown predicates,"
+  },
+  {
+    "href": "/docs/stellar#account-statements",
+    "title": "Stellar",
+    "section": "Account statements",
+    "summary": "Choose inclusive UTC start and end dates in the workspace. Feyo reads bounded Testnet effect and transaction histories and checks the total against a ledger-anchored balance sn"
   }
 ]

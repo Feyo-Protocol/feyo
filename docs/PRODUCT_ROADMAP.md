@@ -13,6 +13,8 @@
 
 Review the second wallet against a real Testnet extension, the separate read-only MCP package, receipt rechecks and the manual funded Testnet workflow. Automated payments with temporary signers provide protocol coverage. Real-wallet and deployment evidence remain separate release gates.
 
+**Proposed contributor work (#90, #91, #106; 2026-12-18):** local-only transaction inspection, separately reviewed Testnet claims and ledger-anchored account reports. See the handoff for verified checks and known gaps. Passkey wallet work (#104) remains gated by written maintainer approval.
+
 ## North star
 
 Feyo is an **independent, open-source, non-custodial Stellar payment product**. It aims to make payments understandable, explicitly authorized, reliably executed, and independently verified for people, merchants, developers and eventually permission-limited AI agents.
