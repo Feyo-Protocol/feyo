@@ -282,6 +282,12 @@
     "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can bui"
   },
   {
+    "href": "/docs/payments#single-signature-accounts",
+    "title": "Payment intents",
+    "section": "Single-signature accounts",
+    "summary": "Feyo collects one Freighter signature from the source account’s own key. Its weight must be at least one and meet the medium threshold. Feyo checks signer data before preview, "
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",

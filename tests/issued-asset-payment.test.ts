@@ -16,7 +16,7 @@ const asset = { type: "issued" as const, code: "TUSD", issuer };
 const now = new Date("2026-12-05T10:00:00Z");
 
 const sourceAccount = (overrides: Record<string, unknown> = {}) => ({
-  account_id: source, sequence: "10", balances: [
+  account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [
     { asset_type: "native", balance: "100" },
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true, selling_liabilities: "1" },
   ], ...overrides,
