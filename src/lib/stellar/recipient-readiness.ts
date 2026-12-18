@@ -1,3 +1,5 @@
+import { Asset } from "@stellar/stellar-sdk";
+import { readRpcAccount } from "./rpc-accounts";
 import type { PaymentAsset } from "../payments/intent";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
@@ -33,6 +35,7 @@ interface RecipientReadinessBase {
   address: string;
   observedAt?: string;
   latestLedger?: number;
+  rpcUsed?: boolean;
 }
 
 export type TestnetRecipientReadinessResult =
@@ -323,6 +326,7 @@ export async function inspectTestnetRecipientReadiness(
       message: "Select native XLM or an issued asset with its exact code and valid issuer. No Horizon request was made.",
     };
   }
+  const validatedAsset = assetInput;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS) {
     return {
@@ -350,6 +354,17 @@ export async function inspectTestnetRecipientReadiness(
   let parentAbortListener: (() => void) | undefined;
   let timedOut = false;
 
+  async function fallback(original: TestnetRecipientReadinessResult): Promise<TestnetRecipientReadinessResult> {
+    if (controller.signal.aborted) return original;
+    try {
+      const assets = validatedAsset.type === "issued" ? [new Asset(validatedAsset.code, validatedAsset.issuer)] : [];
+      const rpc = await readRpcAccount(address, assets, fetchImpl, controller.signal);
+      if (controller.signal.aborted) return original;
+      if (rpc.status === "not_found") return { status: "unfunded_destination", ...base, httpStatus: 404, rpcUsed: true, latestLedger: rpc.ledger, message: "Account not found on Stellar Testnet RPC." };
+      const result = parseAccountResponse(rpc.account, address, validatedAsset, rpc.ledger, options.now ?? (() => new Date()));
+      return { ...result, rpcUsed: true, message: result.message.replaceAll("Horizon", "Stellar RPC") };
+    } catch { return original; }
+  }
   const request = (async (): Promise<TestnetRecipientReadinessResult> => {
     try {
       const response = await fetchImpl(
@@ -370,13 +385,14 @@ export async function inspectTestnetRecipientReadiness(
         };
       }
       if (!response.ok) {
-        return {
+        const failure = {
           status: "horizon_unavailable",
           ...base,
           reason: "http_error",
           httpStatus: response.status,
           message: `Stellar Testnet Horizon returned HTTP ${response.status}. Recipient readiness could not be assessed.`,
-        };
+        } as const;
+        return response.status >= 500 ? fallback(failure) : failure;
       }
 
       let payload: unknown;
@@ -396,12 +412,12 @@ export async function inspectTestnetRecipientReadiness(
       if (options.signal?.aborted) {
         return { status: "cancelled", ...base, message: "Recipient readiness lookup was cancelled." };
       }
-      return {
+      return fallback({
         status: "horizon_unavailable",
         ...base,
         reason: "network_error",
         message: `Could not reach Stellar Testnet Horizon: ${error instanceof Error ? error.message : String(error)}`,
-      };
+      });
     }
   })();
 

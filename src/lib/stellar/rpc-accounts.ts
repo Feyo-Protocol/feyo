@@ -68,9 +68,13 @@ export function parseRpcTrustline(entry: xdr.LedgerEntryData, expected: string, 
 }
 
 /** Read exact keys in one ledger snapshot. Does not enumerate unknown trustlines. */
-export async function readRpcAccount(address: string, assets: readonly Asset[] = [], fetchImpl: typeof fetch = fetch, signal?: AbortSignal) {
+export async function readRpcAccount(address: string, assets: readonly Asset[] = [], fetchImpl: typeof fetch = fetch, signal?: AbortSignal, includeMemoData = false) {
   if (!isValidStellarPublicKey(address) || assets.length > 100) throw Error("Invalid RPC account request");
   const keys = [accountLedgerKey(address), ...assets.map(asset => trustlineLedgerKey(address, asset))].map(key => key.toXDR("base64"));
+  const memoKey = includeMemoData ? xdr.LedgerKey.data(new xdr.LedgerKeyData({
+    accountId: Keypair.fromPublicKey(address).xdrPublicKey(), dataName: "config.memo_required",
+  })).toXDR("base64") : undefined;
+  if (memoKey) keys.push(memoKey);
   if (new Set(keys).size !== keys.length) throw Error("Duplicate ledger keys");
   const response = await fetchImpl(ACCOUNT_RPC_URL, {
     method: "POST", headers: { "Content-Type": "application/json" }, signal, cache: "no-store",
@@ -96,6 +100,27 @@ export async function readRpcAccount(address: string, assets: readonly Asset[] =
     const line = entries.get(keys[i + 1]);
     return line ? [parseRpcTrustline(line, address, asset)] : [];
   })];
+  const memoData = memoKey ? entries.get(memoKey) : undefined;
+  const data: Record<string, string> = {};
+  if (memoData) {
+    if (memoData.type !== "data" || memoData.value.accountId.toXDR("base64") !== Keypair.fromPublicKey(address).xdrPublicKey().toXDR("base64") ||
+        memoData.value.dataName.toString() !== "config.memo_required") throw Error("Wrong data entry");
+    data["config.memo_required"] = btoa(String.fromCharCode(...memoData.value.dataValue.toBytes()));
+  }
   return { status: "found" as const, ledger: body.result.latestLedger as number,
-    account: { ...parsed, balances }, completePortfolio: false as const };
+    account: { ...parsed, balances, ...(includeMemoData ? { data } : {}) }, completePortfolio: false as const };
+}
+
+/** RPC inclusion-fee percentile is a bid estimate, not a final fee or ledger charge. */
+export async function readRpcFeeStats(fetchImpl: typeof fetch, signal: AbortSignal) {
+  const response = await fetchImpl(ACCOUNT_RPC_URL, {
+    method: "POST", headers: { "Content-Type": "application/json" }, signal, cache: "no-store",
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getFeeStats" }),
+  });
+  if (!response.ok) throw Error("RPC fees unavailable");
+  const body = await response.json();
+  const p70 = body.result?.inclusionFee?.p70;
+  if (body?.jsonrpc !== "2.0" || body.id !== 1 || body.error || typeof p70 !== "string" || !/^[1-9]\d{0,18}$/.test(p70) ||
+      !Number.isSafeInteger(body.result.latestLedger) || body.result.latestLedger < 1) throw Error("Malformed RPC fees");
+  return { last_ledger_base_fee: "100", fee_charged: { p70 } };
 }
