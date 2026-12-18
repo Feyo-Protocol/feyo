@@ -20,6 +20,8 @@ jobs:
       - run: npm run docs:search:check
       - name: Unit and component regression tests
         run: npm test
+      - name: Verifier package build and outside-repo install test
+        run: npm run verifier:test
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run build

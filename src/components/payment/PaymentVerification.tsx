@@ -45,10 +45,11 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
   return issues.find((issue) => issue.field === field)?.message;
 }
 
-export function PaymentVerification() {
+/** Prefill is an untrusted expectation, never a verification result. */
+export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaymentVerificationFormInput } = {}) {
   const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
   const [unresolvedConflict, setUnresolvedConflict] = useState<Extract<RpcComparison, { status: "conflict" }> | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(initialForm ?? emptyForm);
   const [issues, setIssues] = useState<VerificationInputIssue[]>([]);
   const [result, setResult] = useState<TestnetPaymentVerificationResult | null>(null);
   const [checking, setChecking] = useState(false);

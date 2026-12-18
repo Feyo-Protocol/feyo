@@ -99,10 +99,22 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 
 **Limits:** links are unauthenticated, editable and reusable; they do not prove merchant identity or unique invoice payment. No status, identity label, signed XDR, memo, customer information or secret is accepted. Fragments avoid HTTP request payloads but are visible to browser history and origin scripts. No backend, Mainnet, API or issued-asset request is added. Validation includes hostile/ambiguous parsing, exact decimal round-trip, explicit import, fragment replacement, no automatic signing/submission and mobile layout. A real wallet smoke check and merge/deployment are separately recorded.
 
-## ADR-012 — Optional Testnet RPC comparison and browser safeguards (2026-12-18, proposed in #83–#86)
+
+## ADR-012 — Exact issued-asset requests and reusable read-only verification (2026-12-18; proposed in PR #88)
+
+Version 2 request fragments carry an exact code and issuer; version 1 XLM links remain compatible. Wallet changes recheck the held asset and never substitute another issuer or native XLM. Requests remain unauthenticated and reusable. This extends ADR-011's native-only request format without adding invoices, Mainnet or trustline creation.
+
+Incoming payments use descending Horizon cursors, exact integer amount/issuer matching and component-local state. Rows and matches are not receipts; Open in Verify only prefills the existing verifier. Bound the complete incoming lookup, including body reading, to 10 seconds and allow cancellation. SEP-1 checks are optional information, not asset approval; only validated HTTPS domains, bounded files and neutral text are used.
+
+The unpublished verifier package re-exports the app's existing source, compiling only its shared read-only modules and types. Opaque evidence remains local to one installed module instance; copied/JSON/other-copy evidence is not trusted. A verified result identifies a matching operation, not a unique matching payment or invoice. Packaging changes neither the app's build nor its deployment configuration. Validation includes fixture parsing, stale-context and cancellation/deadline tests, browser flows, packed-file isolation and outside-repository runtime/type checks. Record actual CI, merge, deployment and live evidence separately in the handoff.
+
+
+## ADR-013 — Optional Testnet RPC comparison and browser safeguards (2026-12-18, proposed in #83–#86)
 
 Horizon remains the only source of verified evidence and receipts. After verification the user can disclose the public transaction hash to the fixed Stellar Testnet RPC endpoint for a second read. The two APIs may share an operator. Never promote RPC alone to verification. A disagreement takes priority in the result heading and names the conflicting fields. Missing history (including a ledger before oldestLedger), failed reads and malformed data cannot overturn Horizon. Editing or changing wallet context invalidates pending work.
 
 Decode the outer envelope for the Testnet hash, then compare the effective operation source, destination, integer amount and exact asset on one classic payment. Check transaction and operation results, including the inner result hash on successful fee bumps. The offline fixtures under tests/fixtures retain selected public getTransaction fields from 2026-12-18. Signatures were stripped from successful envelopes. For the failure case only result XDR was retained to avoid publishing memo data. Malformed cases mutate these records. No tests depend on public servers.
 
 The browser policy in SECURITY.md permits these two Testnet APIs. Local labels are untrusted notes and never enter a transaction. Signer eligibility is recalculated from fresh account reads so a saved envelope can be retained without broadcasting after a threshold change. These checks cannot prevent changes after the last read.
+
+The PR #87/#88 integration shares an explicit metadata-origin list between CSP and the optional SEP-1 checker. Initially only the public Stellar Testnet reference anchor (`https://testanchor.stellar.org`) is enabled. Other domains are reported as unavailable before fetching; this is not an asset verdict. Adding a metadata origin requires code review and production policy/browser tests. This preserves a narrow connection policy rather than allowing arbitrary HTTPS destinations from pages that can access browser-local signed attempts.
