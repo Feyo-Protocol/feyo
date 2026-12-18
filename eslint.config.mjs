@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     ".test-build/**",
+    "packages/mcp-server/dist/**",
     "next-env.d.ts",
   ]),
 ]);

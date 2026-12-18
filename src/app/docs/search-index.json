@@ -195,19 +195,19 @@
     "href": "/docs/mcp",
     "title": "MCP server",
     "section": "",
-    "summary": "Feyo plans to expose carefully scoped payment workflows through an MCP server so AI agents can work with payment intents without receiving unrestricted access to funds."
+    "summary": "The local server in packages/mcp-server uses the official TypeScript SDK over standard input and output. Install the root dependencies first. Run npm ci, npm run build and npm "
   },
   {
-    "href": "/docs/mcp#planned-tool-categories",
+    "href": "/docs/mcp#read-only-testnet-tools",
     "title": "MCP server",
-    "section": "Planned tool categories",
-    "summary": "Create or inspect a payment intent."
+    "section": "Read-only Testnet tools",
+    "summary": "verifytestnetpayment compares the hash, source, destination, exact amount and asset with Testnet Horizon. Only verified confirms a match. An unavailable or missing transaction "
   },
   {
-    "href": "/docs/mcp#permission-first",
+    "href": "/docs/mcp#planned-capabilities",
     "title": "MCP server",
-    "section": "Permission first",
-    "summary": "An agent should be able to explain what it is asking to do before any value moves. Tool design will therefore separate proposing a payment from authorizing and executing it, wi"
+    "section": "Planned capabilities",
+    "summary": "A hosted service and agent payment authorization remain outside this local server. No tool can build, sign or submit a payment."
   },
   {
     "href": "/docs/payment-requests",
