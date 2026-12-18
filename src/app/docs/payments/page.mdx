@@ -89,3 +89,9 @@ Serialized intents are versioned, keep the amount as a decimal string, and are f
 ## Boundaries
 
 The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can build a native-XLM or exact issued-asset preview, request an explicit wallet signature, and submit the saved envelope after another click (see [Issued assets](/docs/issued-assets)). A preview, draft, signature, or verification lookup alone cannot move funds.
+
+## Receipt links
+
+Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. After the hash sign, version 1 contains `v=1`, `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`. Issued assets require `code` and `issuer`. Use one of each field, plain ASCII, ampersand separators and a maximum of 512 characters including the hash sign.
+
+The fragment stays out of the HTTP request to Feyo. Both full addresses remain visible to anyone with the link and may appear in browser history. No status, timestamp or ledger number travels in it. Anyone can change a claim. Choose **Check payment** for a new Testnet Horizon lookup. A matching payment cannot establish wallet ownership or delivery of goods.

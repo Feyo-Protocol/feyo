@@ -282,6 +282,12 @@
     "summary": "The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can bui"
   },
   {
+    "href": "/docs/payments#receipt-links",
+    "title": "Payment intents",
+    "section": "Receipt links",
+    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",

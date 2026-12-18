@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createVerifiedTestnetReceipt, shareableTestnetReceipt } from "../../lib/payments/receipt";
+import { receiptFragment } from "../../lib/payments/receipt-link";
 import { explorerUrl } from "./status-model";
 
 interface VerifiedPaymentReceiptProps {
@@ -18,22 +19,23 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
   if (!receipt) return null;
   const shareable = shareableTestnetReceipt(receipt);
   if (!shareable) return null;
+  const fragment = receiptFragment(receipt);
   const shareableText = shareable;
   const ledgerUrl = explorerUrl(receipt.transactionHash, receipt.network);
   if (!ledgerUrl) return null;
 
-  async function copyReceipt() {
+  async function copyReceipt(link = false) {
     const request = ++copyRequest.current;
     setCopyFeedback("");
     try {
       if (typeof navigator.clipboard?.writeText !== "function") {
-        setCopyFeedback("Clipboard unavailable. Open the shareable text below to copy it manually.");
+        setCopyFeedback(link ? "Clipboard unavailable. Link not copied." : "Clipboard unavailable. Open the shareable text below to copy it manually.");
         return;
       }
-      await navigator.clipboard.writeText(shareableText);
-      if (request === copyRequest.current) setCopyFeedback("Shareable Testnet receipt copied.");
+      await navigator.clipboard.writeText(link ? window.location.origin + "/app/receipt" + fragment : shareableText);
+      if (request === copyRequest.current) setCopyFeedback(link ? "Receipt link copied." : "Shareable Testnet receipt copied.");
     } catch {
-      if (request === copyRequest.current) setCopyFeedback("Could not copy the receipt. Open the shareable text below to copy it manually.");
+      if (request === copyRequest.current) setCopyFeedback(link ? "Could not copy the link." : "Could not copy the receipt. Open the shareable text below to copy it manually.");
     }
   }
 
@@ -58,6 +60,8 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
       <p className="verified-receipt__warning">Sharing the full transaction hash lets others find both public wallet addresses on-chain. The copied version shortens displayed addresses, but the hash remains linkable.</p>
       <p><a href={ledgerUrl} target="_blank" rel="noopener noreferrer">Open public Testnet ledger record (opens in a new tab)</a></p>
       <button className="verified-receipt__copy" type="button" onClick={() => void copyReceipt()}>Copy shareable receipt</button>
+      <p className="verified-receipt__warning">The link includes both full public addresses and payment details. Anyone with it can look up the transaction.</p>
+      {fragment && <button className="verified-receipt__copy" type="button" onClick={() => void copyReceipt(true)}>Copy receipt link</button>}
       <p className="verified-receipt__feedback" role="status" aria-live="polite" aria-atomic="true" data-testid="receipt-copy-feedback">{copyFeedback}</p>
       <details className="verified-receipt__share"><summary>Preview shareable text</summary><pre>{shareable}</pre></details>
       <p className="verified-receipt__caveat">Testnet assets have no monetary value. Recheck the transaction on the public ledger before relying on copied text.</p>
