@@ -155,7 +155,7 @@ export async function buildUnsignedStrictReceivePath(
         throw Error("Source account lacks the exact asset or sufficient balance.");
       if (quote.destinationAsset.type === "issued" && assetBalance(payee,quote.destinationAsset) === null)
         throw Error("Destination's exact issuer trustline is not available.");
-      if (now + 1_000 >= quote.expiresAt)
+      if ((options.now??Date.now)() + 1_000 >= quote.expiresAt)
         throw Error("The quote expired before the preview could be built.");
       const minTime = Math.floor(now/1000), maxTime = minTime + 300;
       const unsignedXdr = new TransactionBuilder(new Account(source,payer.sequence),{
@@ -238,7 +238,7 @@ export async function signReviewedPath(
       fetchImpl:options.fetchImpl,signal:options.signal,
     });
     if (!checked.ok || checked.sequence!==preview.sourceAccountSequence ||
-      now>=preview.quote.expiresAt || options.signal?.aborted)
+      (options.now??Date.now)()>=preview.quote.expiresAt || options.signal?.aborted)
       return {ok:false,reason:"Sequence, quote or wallet context became stale during signing."};
     return {ok:true,signedXdr:signed.signedTxXdr,transactionHash:hash(tx)};
   } catch {

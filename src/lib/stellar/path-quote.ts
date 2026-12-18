@@ -86,6 +86,7 @@ export async function findStrictReceivePaths(
   if (!isValidStellarPublicKey(source) || !validAsset(destinationAsset) || !value.ok ||
       !Array.isArray(heldAssets) || !heldAssets.length ||
       !heldAssets.every(validAsset)) return {ok:false,reason:"Invalid Testnet quote parameters."};
+  if (options.signal?.aborted) return {ok:false,reason:"Quote request was cancelled."};
   const params = new URLSearchParams({
     source_account:source,
     destination_asset_type:destinationAsset.type === "native" ? "native" :
@@ -109,6 +110,7 @@ export async function findStrictReceivePaths(
     if (!response.ok) return {ok:false,reason:response.status === 404
       ? "No matching payment route was found." : "Testnet Horizon did not return payment routes."};
     const json: unknown = await response.json();
+    if (controller.signal.aborted) return {ok:false,reason:"Quote request was cancelled."};
     if (!isRecord(json) || !isRecord(json._embedded) ||
       !Array.isArray(json._embedded.records) || json._embedded.records.length > 100)
       return {ok:false,reason:"Malformed Horizon route response."};
@@ -139,7 +141,11 @@ export function reviewStrictReceiveQuote(
     now - quote.quotedAt >= MAX_QUOTE_AGE_MS)
     return {ok:false,reason:"The path quote expired. Request a fresh route before signing."};
   const amount = parsePaymentAmount(quote.sourceAmount);
-  if (!amount.ok) return {ok:false,reason:"Invalid quoted send amount."};
+  if (!amount.ok || !validAsset(quote.sourceAsset) || !validAsset(quote.destinationAsset) ||
+      !parsePaymentAmount(quote.destinationAmount).ok ||
+      !Array.isArray(quote.path) || quote.path.length > 5 ||
+      !quote.path.every(validAsset))
+    return {ok:false,reason:"Invalid quoted asset path or send amount."};
   const maxStroops = (amount.value.minorUnits * BigInt(10_000 + slippageBps) + 9_999n) / 10_000n;
   const maxInteger = 9_223_372_036_854_775_807n;
   if (maxStroops > maxInteger) return {ok:false,reason:"Send limit exceeds Stellar's maximum."};

@@ -97,6 +97,11 @@ export function PathPaymentPanel({
   }
   async function sign() {
     if(!preview||!ack||!source||attempt.status!=="empty")return;
+    if (Date.now() >= preview.quote.expiresAt || Date.now() >= Number(preview.maxTime)*1000) {
+      setNotice("The path quote or unsigned preview expired. Request a fresh quote.");
+      setPreview(null);setAck(false);
+      return;
+    }
     const serial=++seq.current;
     setBusy("signing");setNotice("Reviewing source account and requesting your wallet approval…");
     const signed=await walletAdapter.signReviewedPath(preview,{approved:true});
