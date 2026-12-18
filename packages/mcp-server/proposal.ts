@@ -120,3 +120,16 @@ export function proposeTestnetPayment(input: ProposalInput, state: PolicyState) 
   }
   return result;
 }
+
+/** Audit a malformed proposal without ever recording unvalidated input. */
+export function auditInvalidProposal(state: ReturnType<typeof loadProposalPolicy>) {
+  if (!state) return { status: "disabled", reason: "A valid local proposal policy file is required." };
+  try {
+    appendFileSync(state.logPath, JSON.stringify({
+      at: new Date().toISOString(), decision: "invalid_request",
+    }) + "\n", { encoding: "utf8", flag: "a" });
+    return { status: "invalid_request", reason: "Proposal fields are invalid or unsupported." };
+  } catch {
+    return { status: "unavailable", reason: "Could not append the required local audit record." };
+  }
+}

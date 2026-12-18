@@ -1,5 +1,5 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { loadProposalPolicy, proposeTestnetPayment } from "./proposal";
+import { auditInvalidProposal, loadProposalPolicy, proposeTestnetPayment } from "./proposal";
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -107,7 +107,7 @@ async function execute(
   policy: ReturnType<typeof loadProposalPolicy>,
 ) {
   const checked = validate.get(name)?.(args);
-  if (!checked?.valid) return invalid;
+  if (!checked?.valid) return name === "propose_testnet_payment" ? auditInvalidProposal(policy) : invalid;
   const input = checked.data;
   const { destination, amount, asset } = input;
   if (asset?.type === "issued" && !isValidStellarPublicKey(asset.issuer))
