@@ -17,6 +17,27 @@ This is Testnet software. No issued-asset transfer through Feyo has yet been con
 
 Feyo currently refuses destinations that require a memo and payments where the issuer is the sender or recipient. An issuer account has different trustline rules; this first issued-asset path handles ordinary non-issuer accounts only.
 
+## Check the issuer's published domain (SEP-1)
+
+For a selected issued asset, the workspace and the unsigned payment preview offer an optional **Check issuer domain** button. Nothing is fetched until you select it. Feyo then:
+
+1. reads the issuer account from Testnet Horizon and takes its `home_domain`;
+2. accepts the domain only if it is a plain lowercase ASCII name such as `example.com` (no IP address, port, path, uppercase or Unicode). Internationalised names must already be in `xn--` form and are shown exactly as published, with a warning that they can imitate another name;
+3. fetches `https://<domain>/.well-known/stellar.toml` over HTTPS only, with no redirects, a 10 second limit and the 100 KB SEP-1 size limit;
+4. looks under `CURRENCIES` for an entry whose `code` and `issuer` both match exactly. Codes are case-sensitive.
+
+| Result | Meaning |
+| --- | --- |
+| Listed by *domain* | The issuer names this domain, **and** the domain's stellar.toml lists this exact code and issuer. |
+| Not listed by *domain* | The issuer names this domain, but the file does not list this exact code and issuer. The same code from another issuer does not count. |
+| No home domain | The issuer account does not name a domain. |
+| Issuer account not found | Testnet Horizon has no account for the issuer. |
+| Could not check | Horizon or the file could not be reached in time. This is not a failed check. |
+| Could not read the published information | The domain is not a plain name, or the file is too large, not valid TOML, or has an unexpected `CURRENCIES` value. |
+| Check cancelled | The asset or account changed before the answer arrived; the late answer is discarded. |
+
+What this proves: only that the issuer account and the domain point at each other. It does **not** prove that an asset is safe, official, redeemable or the token you expect. Anyone can register a domain, including one that looks like a well-known brand. The check is information only. It never allows or blocks a payment and never replaces comparing the full issuer address. Text from the file is compared, never displayed; only the domain name and Feyo's own wording are shown. Each result is written out in words and does not rely on colour.
+
 ## Small in-repository integration example
 
 An app in this repository can reuse the existing human-controlled workspace in a Next.js route:

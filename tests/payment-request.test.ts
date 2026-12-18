@@ -25,3 +25,50 @@ test("request parser rejects ambiguity, unsupported authority, networks and malf
   }
   assert.equal(createTestnetPaymentRequest(destination, "-1").ok, false);
 });
+
+const issuer = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+const otherIssuer = "GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3";
+const v2 = `#v=2&network=testnet&code=USDC&issuer=${issuer}&to=${destination}&amount=25.5`;
+
+test("version 2 links carry an exact issued asset and round-trip", () => {
+  const parsed = parsePaymentRequestFragment(v2);
+  assert.ok(parsed.ok);
+  assert.deepEqual(parsed.request, { network: "testnet", asset: { code: "USDC", issuer }, destination, amount: "25.5" });
+  assert.equal(paymentRequestFragment(parsed.request), v2);
+  const created = createTestnetPaymentRequest(destination, "0.0000001", { code: "abc123DEF456", issuer });
+  assert.ok(created.ok);
+  const fragment = paymentRequestFragment(created.request);
+  assert.match(fragment, /^#v=2&/);
+  assert.deepEqual(parsePaymentRequestFragment(fragment), created);
+  // Native requests still produce version 1 links, byte for byte.
+  const native = createTestnetPaymentRequest(destination, "1.8700001");
+  assert.ok(native.ok);
+  assert.equal(paymentRequestFragment(native.request), valid);
+});
+
+test("version 2 keeps the issuer: same code with another issuer is a different request", () => {
+  const parsed = parsePaymentRequestFragment(v2.replace(issuer, otherIssuer));
+  assert.ok(parsed.ok);
+  assert.notDeepEqual(parsed.request.asset, { code: "USDC", issuer });
+  const lower = parsePaymentRequestFragment(v2.replace("USDC", "usdc"));
+  assert.ok(lower.ok);
+  assert.deepEqual(lower.request.asset, { code: "usdc", issuer }, "codes are case-sensitive and never normalised");
+});
+
+test("version 2 rejects unknown versions, missing, duplicate or extra fields, invalid codes and issuers and oversized links", () => {
+  for (const invalid of [
+    v2.replace("v=2", "v=3"), v2.replace("v=2", "v=02"), v2 + "&v=2", v2.replace("testnet", "public"),
+    v2.replace(`&issuer=${issuer}`, ""), v2.replace("&code=USDC", ""), v2.replace(`&to=${destination}`, ""), v2.replace("&amount=25.5", ""),
+    v2 + `&issuer=${issuer}`, v2 + "&code=USDC", v2 + "&asset=XLM", v2 + "&status=paid", v2 + "&memo=x",
+    v2.replace("USDC", ""), v2.replace("USDC", "USDC0123456789"), v2.replace("USDC", "US-DC"), v2.replace("USDC", "US%20DC"),
+    v2.replace("USDC", "XLM"), v2.replace("USDC", "xlm"), v2.replace("USDC", "%E2%82%AC"),
+    v2.replace(issuer, "invalid"), v2.replace(issuer, issuer.toLowerCase()), v2.replace(issuer, issuer.slice(0, -1) + "A"),
+    v2.replace(issuer, "SB" + issuer.slice(2)), v2.replace(issuer, "C" + issuer.slice(1)),
+    v2.replace("25.5", "0"), v2.replace("25.5", "1.00000001"), v2.replace("25.5", "-1"),
+    v2 + "&pad=" + "a".repeat(512), "#" + v2.slice(1).replace("&", "&&"),
+  ]) {
+    assert.equal(parsePaymentRequestFragment(invalid).ok, false, invalid);
+  }
+  assert.equal(createTestnetPaymentRequest(destination, "1", { code: "USDC", issuer: "G" }).ok, false);
+  assert.throws(() => paymentRequestFragment({ destination, amount: "1", network: "testnet", asset: { code: "", issuer } }));
+});
