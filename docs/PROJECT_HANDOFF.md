@@ -1,6 +1,27 @@
 # Feyo — project continuity and engineering handoff
 
 
+## 2026-12-18 — Maintainer review of PR #110
+
+- Reviewed contributor head `bc444859f3e10c6e1e924cbe8b39b8ff4b45d4a6` on merged-main base `3600dfff31f3547ee9e849191eb6a18b7edc044a`, including issues #97–#100, encrypted records/restore coordination and RPC normalization/fallback. Maintainer authorized reviewed merges; this documentation follow-up preserves contributor history and must pass final-head CI before merge.
+- Corrected PR completion scope to #100 only. #97 and #98 contain standalone helpers without shared-account/contract wallet signing, durable attempts, broadcast or independent settlement verification. #99 supplies a limited native portfolio and explicit recipient/preview reads; timeout fallback, full signer/portfolio equivalence, complete source-ledger display and recorded network fixtures remain open. Keep #97–#99 open. Existing single-key Horizon signing/submission/verification checks remain enforced.
+- Exact Node 22.23.3 local checks are running. npm ci, lint, both docs checks and 235 unit tests (one opt-in live skip) passed. Extra deterministic review probes confirmed signed-claim backup round-trip, existing-opposite-attempt blocking, stale-preview refusal without writes, and rollback after a one-time storage failure. Ordinary signed-payment backup coverage is in tests/payment-attempt.test.ts; fresh-profile browser restoration is tested separately.
+- No live wallet signature, multisig payment, SAC transfer, funding, Testnet submission or Mainnet action was performed. Helpers and RPC fixture coverage do not establish those unfinished payment flows. Password/file stay local; existing unresolved attempts are not overwritten. Catastrophic storage failure remains subject to the previously documented nontransactional browser-storage limit.
+- Next: finish all requested local/package and supported pinned-browser checks, require green GitHub CI on the final exact head, then merge and observe merged-main CI/deployment separately. No merge or deployment is claimed in this entry. Local per-criterion review/probe artifacts are under `/home/ali/Desktop/feyo-pr-reviews-2026-12-18/new-prs/`; logs use `merge-logs/110-original`.
+
+
+## 2026-12-18 — Contributor branch issues #97–100 (work in progress)
+
+- Branch `Mariam1906:feat/issues-97-100`, upstream base `3600dfff31f3547ee9e849191eb6a18b7edc044a`. No PR, merge or deployment is claimed.
+- #100: local password-encrypted backup UI and Web Crypto service, existing recipient/payment/claim validators, restore preview and confirmation, per-account submission locks, protection of unresolved attempts. Session-only drafts are not saved. No cloud storage or recovery. Restore checks for changed records and attempts rollback on storage failure; catastrophic browser storage failure is not transactional.
+- #97: standalone signature policy/combination helper, exact hashes, weight, duplicate rejection and canonical order. Still needs shared-account preview, package/wallet UI, durable multisig attempts and fresh broadcast guard.
+- #98: standalone SAC construction and simulation validation with exact asset contract, authorization and fee checks. Still needs contract destinations in drafts, wallet UI, versioned attempts, event verification and genuine live Testnet evidence. No live transfer performed.
+- #99: RPC XDR account and explicit trustline decoding, native balance fallback with ledger and incomplete-portfolio label; recipient preflight and unsigned previews can use explicit trustline/account/memo ledger keys and RPC inclusion-fee estimates after Horizon network/5xx failures. Signing and submission still use the original Horizon safety checks. RPC cannot enumerate unknown trustlines; full portfolio/signer support, timeout fallback and recorded network fixtures remain open.
+- Validation so far on exact Node 22.23.3: 235 offline test passes, one opt-in live skip; lint, docs link/search checks, production build and Next type generation/typecheck passed. Prior full pinned Chromium run passed 97 tests and the focused run passed 15 tests including native-balance RPC labeling; complete browser rerun for preview/readiness fallback is pending.
+- Next: complete payment integration, then rerun tests and supply full acceptance evidence. Keep #97–99 open until their criteria are proven. No dependencies added.
+
+
+
 ## 2026-12-18 — Maintainer review of PR #108
 
 - Reviewed contributor head `b61a1afcfe5dbd8e0d92180b8a4d391834a72864` against main `7d63661`, reading issues #90, #91, #104 and #106 and inspecting the XDR, claim authorization/storage/submission and statement boundaries. This follow-up preserves contributor history. The maintainer authorized merging reviewed contributions; local and GitHub checks on the final head must pass first.

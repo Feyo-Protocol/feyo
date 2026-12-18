@@ -289,6 +289,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
             <div><dt>Destination</dt><dd><code>{state.preview.destination}</code></dd></div>
             <div><dt>Maximum network fee bid</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
             <div><dt>Sequence</dt><dd>{state.preview.sequence}</dd></div>
+            {state.preview.rpcUsed && <div><dt>Data source</dt><dd>Data from Stellar RPC{state.preview.latestLedger ? ` · source ledger ${state.preview.latestLedger}` : ""}</dd></div>}
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>
             <div><dt>Expires</dt><dd>{formatUnix(state.preview.maxTime)}</dd></div>
             <div><dt>Memo</dt><dd>None</dd></div>

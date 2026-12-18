@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
+import { Keypair, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 
 const walletAddress = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const alternateWallet = 'GCQ7SWUVPHZ3URQDBRKURQMZKVMYR6B43MMLC6VK7U3DE2TKN552ZZT3';
@@ -380,4 +380,32 @@ test('switching wallets clears the draft and preview even for the same Testnet a
   await expect(page.getByRole('button',{name:'Connect Scopuly'})).toBeVisible();
   await selector.selectOption('Freighter');
   await expect(page.getByRole('button',{name:'Connect Freighter'})).toBeVisible();
+});
+
+test('Horizon outage shows RPC native balance, recipient and reviewed preview', async ({ page }) => {
+  await installMockFreighter(page);
+  await page.route('https://horizon-testnet.stellar.org/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('https://soroban-testnet.stellar.org/**', route => {
+    const request = route.request().postDataJSON();
+    if (request.method === 'getFeeStats') return route.fulfill({ json: {
+      jsonrpc: '2.0', id: 1, result: { latestLedger: 123456, inclusionFee: { p70: '100' } }
+    } });
+    const entries = request.params.keys.flatMap(encoded => {
+      const key = xdr.LedgerKey.fromXDR(encoded, 'base64');
+      if (key.type !== 'account') return [];
+      const entry = xdr.LedgerEntryData.account(new xdr.AccountEntry({
+        accountId: key.value.accountId, balance: BigInt(500000000), seqNum: BigInt(1000), numSubEntries: 0,
+        inflationDest: null, flags: 0, homeDomain: "", thresholds: Uint8Array.of(1, 1, 1, 1), signers: [], ext: xdr.AccountEntryExt.v0(),
+      }));
+      return [{ key: encoded, xdr: entry.toXDR('base64'), lastModifiedLedgerSeq: 123455 }];
+    });
+    return route.fulfill({ json: { jsonrpc: '2.0', id: 1, result: { latestLedger: 123456, entries } } });
+  });
+  await createDraft(page);
+  await expect(page.locator('#balances')).toContainText('Data from Stellar RPC · ledger 123456 · native balance only');
+  await expect(page.locator('#balances')).toContainText('50.0000000');
+  const preview = page.locator('.unsigned-preview');
+  await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(preview).toContainText('Data from Stellar RPC');
+  await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM');
 });
