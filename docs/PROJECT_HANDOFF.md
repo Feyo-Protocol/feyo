@@ -1,6 +1,16 @@
 # Feyo — project continuity and engineering handoff
 
 
+## 2026-12-18 — Maintainer review of PR #108
+
+- Reviewed contributor head `b61a1afcfe5dbd8e0d92180b8a4d391834a72864` against main `7d63661`, reading issues #90, #91, #104 and #106 and inspecting the XDR, claim authorization/storage/submission and statement boundaries. This follow-up preserves contributor history. The maintainer authorized merging reviewed contributions; local and GitHub checks on the final head must pass first.
+- PR closing keywords now apply only to #90 and #91. #104 is a proposal, with no approved dependency or passkey implementation, and stays open. #106 stays open for pool-revocation attribution and complete recorded-fixture acceptance; unknown effects already prevent a false reconciled result. No feature completeness is inferred from proposal documentation.
+- Claims use one exact claimClaimableBalance envelope, separate human signing/submission, same-account Web Locks, durable attempt identity before POST, exact envelope/hash evidence and conservative unresolved recovery. Existing classic payment persistence and broadcast refuse saved claim attempts. No live claim, passkey creation, wallet signature, funding or transfer was performed by this review.
+- Node 22.23.3 local validation is running, using supported Debian 12 and locked Playwright/Chromium for browser checks. The original-head Docs Search workflow failed during GitHub checkout connectivity, before source checks; that infrastructure failure is not a passing CI result. Require fresh green CI after this documentation follow-up. Review logs and separate acceptance/safety matrices are retained locally under `/home/ali/Desktop/feyo-pr-reviews-2026-12-18/`.
+- Next: finish all requested local checks, verify final-head CI, then merge only the inspected head. No merge or deployment is claimed in this entry. Keep #104/#106 open and coordinate future signed transaction types with these per-account attempt guards.
+
+
+
 ## 2026-12-18 — Contributor branch issues #90, #91, #104, #106
 
 - **Branch:** `adebimpeabdulkabir6-boop:feat/90-91-104-106-stellar-safety`, based on `Feyo-Protocol/feyo@7d63661a0d53ae3a77c73ec7c7ee748b65a8a798`. The original branch head `356fc449e5a2077bce2c0f419fbe38fc85a8c1c1` has a follow-up implementation; upstream review, merge and deployment are not claimed.
