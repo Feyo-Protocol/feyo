@@ -1,5 +1,11 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Maintainer review corrections for PR #87
+
+- Maintainer authorized merging reviewed PRs and explicitly deferred the real Freighter production-CSP check until later. That manual check is not performed or passed; mocked wallet tests remain the available compatibility evidence. Merge/issue completion is authorized with this documented deferral, subject to code fixes and green CI.
+- Local `review/pr87-maintainer-fixes` continues contributor head `cf1c882` on base `8a69568`. Unresolved RPC conflicts now survive checking, unavailable, malformed and missing-history retries; only fresh agreement or changed input clears the warning. A browser regression exercises conflict → unavailable → confirmed.
+- Reconcile this branch with corrected PR #88 before merge. Keep a narrow connection policy for informational issuer metadata; unknown origins must return could not check without weakening signed-attempt protections. Revised local and GitHub checks are pending. No live signing or transfer was performed.
+
 ## 2026-12-18 — Testnet payment safeguards (#83–#86)
 
 The fork branch `phemysam1:feat/payment-safety` starts at upstream `8a69568`. The follow-up to `52df4e0` on [PR #87](https://github.com/Feyo-Protocol/feyo/pull/87) bounds RPC cancellation even if the transport ignores abort signals. Review, upstream CI, merge and deployment are unconfirmed. The earlier snapshot below describes the baseline.

@@ -7,7 +7,7 @@ const { xlm } = JSON.parse(
   ),
 );
 
-for (const scenario of ["confirmed", "conflict", "unavailable", "late"]) {
+for (const scenario of ["confirmed", "conflict", "unavailable", "late", "retry"]) {
   test("optional Testnet RPC check · " + scenario, async ({ page }) => {
     const { txHash: hash, source, destination, ledger } = xlm;
     const amount = scenario === "conflict" ? "2.0000001" : xlm.amount;
@@ -55,8 +55,8 @@ for (const scenario of ["confirmed", "conflict", "unavailable", "late"]) {
         });
         if (scenario === "late") await delayed;
         await route.fulfill({
-          status: scenario === "unavailable" ? 503 : 200,
-          json: { jsonrpc: "2.0", id: 1, result: xlm },
+          status: scenario === "unavailable" || (scenario === "retry" && calls === 2) ? 503 : 200,
+          json: { jsonrpc: "2.0", id: 1, result: scenario === "retry" && calls === 1 ? { ...xlm, ledger: ledger + 1 } : xlm },
         });
       },
     );
@@ -87,8 +87,19 @@ for (const scenario of ["confirmed", "conflict", "unavailable", "late"]) {
           confirmed: "Both sources agree",
           conflict: "Conflict in amount",
           unavailable: "Unavailable. Try again later",
+          retry: "Conflict in ledger",
         }[scenario],
       );
+      if (scenario === "retry") {
+        await button.click();
+        await expect(panel).toContainText("Unavailable. Try again later");
+        await expect(panel.getByRole("heading", { name: "Conflict between Horizon and Stellar RPC" })).toBeVisible();
+        await expect(panel.getByRole("alert")).toContainText("Unresolved conflict in ledger");
+        await button.click();
+        await expect(panel).toContainText("Both sources agree");
+        await expect(panel.getByRole("heading", { name: "Verified", exact: true })).toBeVisible();
+        await expect(panel.getByRole("alert")).toHaveCount(0);
+      }
       if (scenario === "conflict")
         await expect(
           panel.locator(".verification-result.danger"),

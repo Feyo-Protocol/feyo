@@ -47,6 +47,7 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
 
 export function PaymentVerification() {
   const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
+  const [unresolvedConflict, setUnresolvedConflict] = useState<Extract<RpcComparison, { status: "conflict" }> | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [issues, setIssues] = useState<VerificationInputIssue[]>([]);
   const [result, setResult] = useState<TestnetPaymentVerificationResult | null>(null);
@@ -62,6 +63,7 @@ export function PaymentVerification() {
     requestGuard.current.invalidate();
     setChecking(false);
     setRpc(null);
+    setUnresolvedConflict(null);
   }, []);
 
   useEffect(() => () => {
@@ -154,9 +156,11 @@ export function PaymentVerification() {
     if (activeController.current !== controller || controller.signal.aborted) return;
     activeController.current = null;
     setRpc(comparison);
+    if (comparison.status === "conflict") setUnresolvedConflict(comparison);
+    else if (comparison.status === "confirmed") setUnresolvedConflict(null);
   }
 
-  const conflict = rpc && rpc !== "checking" && rpc.status === "conflict";
+  const conflict = unresolvedConflict;
   const outcome = conflict
     ? { label: "Conflict between Horizon and Stellar RPC", tone: "danger" as const }
     : cancelled
@@ -266,6 +270,9 @@ export function PaymentVerification() {
                 <button type="button" className="refresh-button" disabled={rpc === "checking"} onClick={checkRpc}>
                   {rpc === "checking" ? "Checking Stellar RPC…" : "Cross-check with Stellar RPC"}
                 </button>
+                {conflict && (rpc === "checking" || !rpc || rpc.status !== "conflict") && (
+                  <p role="alert">Unresolved conflict in {conflict.fields.join(", ")}. A new lookup has not established agreement between the sources.</p>
+                )}
                 {rpc && rpc !== "checking" && (
                   <p role={rpc.status === "conflict" ? "alert" : "status"}>
                     <strong>Stellar RPC · </strong>
