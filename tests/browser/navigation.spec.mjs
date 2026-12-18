@@ -501,6 +501,18 @@ for (const networkScenario of [
   });
 }
 
+test('workspace keeps batch payout and XDR inspector links accessible at tablet and desktop widths', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 820 });
+  await page.goto('/app');
+  await page.getByLabel('Open workspace navigation').press('Enter');
+  await expect(page.getByRole('link', { name: 'Batch payouts' })).toHaveAttribute('href', '/app/batch');
+  await expect(page.getByRole('link', { name: 'Inspect XDR' })).toHaveAttribute('href', '/app/inspect');
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await expect(nav.getByRole('link', { name: 'Batch payouts' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Inspect XDR' })).toBeVisible();
+});
+
 for (const width of [320, 375, 768, 1280]) {
   for (const route of ['/', '/app', '/docs', '/docs/getting-started']) {
     test(`no horizontal overflow on ${route} at ${width}px`, async ({ page }) => {

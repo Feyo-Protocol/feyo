@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Keypair, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, Keypair, StrKey, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { createTestnetPaymentRequest, parsePaymentRequestFragment, paymentRequestFragment } from "../src/lib/payments/request";
 import { validContacts } from "../src/lib/payments/contacts";
 import { createPaymentIntent } from "../src/lib/payments/intent";
@@ -9,6 +9,7 @@ import { parseStellarDestination } from "../src/lib/stellar/address";
 import { buildUnsignedTestnetPaymentPreview, confirmUnsignedPaymentReview, decodeUnsignedTestnetPaymentXdr } from "../src/lib/stellar/payment-preview";
 import { createTestnetHorizonVerificationClient, verifyTestnetPayment } from "../src/lib/stellar/payment-verification";
 import { persistSignedTestnetPaymentAttempt, readTestnetPaymentAttempt, paymentAttemptStorageKey } from "../src/lib/stellar/payment-attempt";
+import { ACCOUNT_RPC_URL, accountLedgerKey, trustlineLedgerKey } from "../src/lib/stellar/rpc-accounts";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
 
 const BASE = "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ";
@@ -145,4 +146,51 @@ test("ledger verification requires the exact muxed ID and never credits the base
     });
     assert.equal(wrongId.status, "malformed");
   }
+});
+
+test("issued muxed preview preserves the full destination while RPC reads exact base-account trustlines", async () => {
+  const destination = muxed(MAX_ID);
+  const issuer = Keypair.random().publicKey();
+  const asset = new Asset("FEYO", issuer);
+  const result = createPaymentIntent({
+    intentId: "pi_muxedrpc01", idempotencyKey: "muxed-rpc-idempotency-01",
+    destination, amount: "1", asset: { type: "issued", code: "FEYO", issuer }, network: "testnet",
+  });
+  assert.ok(result.ok);
+  const requested = new Set<string>();
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input).startsWith(STELLAR_TESTNET_HORIZON_URL)) return json({}, 503);
+    assert.equal(String(input), ACCOUNT_RPC_URL);
+    const request = JSON.parse(String(init?.body));
+    if (request.method === "getFeeStats") {
+      return json({ jsonrpc: "2.0", id: 1, result: { latestLedger: 100, inclusionFee: { p70: "100" } } });
+    }
+    assert.equal(request.method, "getLedgerEntries");
+    const address = [SOURCE, BASE].find(value => request.params.keys.includes(accountLedgerKey(value).toXDR("base64")));
+    assert.ok(address);
+    const key = Keypair.fromPublicKey(address);
+    const accountKey = accountLedgerKey(address).toXDR("base64");
+    const trustKey = trustlineLedgerKey(address, asset).toXDR("base64");
+    assert.ok(request.params.keys.includes(trustKey), "RPC must query the exact issued asset");
+    requested.add(address);
+    const account = xdr.LedgerEntryData.account(new xdr.AccountEntry({
+      accountId: key.xdrPublicKey(), balance: BigInt(500000000), seqNum: BigInt(1000), numSubEntries: 1,
+      inflationDest: null, flags: 0, homeDomain: "", thresholds: Uint8Array.of(1, 1, 1, 1),
+      signers: [], ext: xdr.AccountEntryExt.v0(),
+    }));
+    const trustline = xdr.LedgerEntryData.trustline(new xdr.TrustLineEntry({
+      accountId: key.xdrPublicKey(), asset: asset.toTrustLineXdrObject(), balance: BigInt(100000000),
+      limit: BigInt(1000000000), flags: 1, ext: xdr.TrustLineEntryExt.v0(),
+    }));
+    return json({ jsonrpc: "2.0", id: 1, result: { latestLedger: 100, entries: [
+      { key: accountKey, xdr: account.toXDR("base64"), lastModifiedLedgerSeq: 99 },
+      { key: trustKey, xdr: trustline.toXDR("base64"), lastModifiedLedgerSeq: 99 },
+    ] } });
+  };
+  const preview = await buildUnsignedTestnetPaymentPreview(SOURCE, result.intent, { fetchImpl });
+  assert.ok(preview.ok, JSON.stringify(!preview.ok && preview.error));
+  assert.deepEqual(requested, new Set([SOURCE, BASE]));
+  assert.equal(preview.preview.rpcUsed, true);
+  assert.equal(preview.preview.destination, destination);
+  assert.deepEqual(preview.preview.asset, { type: "issued", code: "FEYO", issuer });
 });

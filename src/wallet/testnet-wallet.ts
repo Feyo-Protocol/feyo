@@ -1,3 +1,4 @@
+import { signReviewedClaim, type ClaimPreview } from "../lib/stellar/claim-attempt";
 import { isValidStellarPublicKey } from "../lib/stellar/address";
 import {
   STELLAR_TESTNET_NAME,
@@ -258,6 +259,10 @@ export class TestnetWallet implements WalletAdapter {
       if (this.state === session) return this.disconnect();
     }
     return this.state;
+  }
+
+  public signReviewedClaim(preview: ClaimPreview, approved: boolean, options: { signal?: AbortSignal } = {}) {
+    return signReviewedClaim(preview, this.provider, () => this.confirmActiveTestnetAccount(preview.source), approved, options);
   }
 
   /** Authorize one reviewed Testnet envelope in the wallet; never submit it. */

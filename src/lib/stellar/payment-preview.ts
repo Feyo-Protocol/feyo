@@ -1,3 +1,4 @@
+import { readRpcAccount, readRpcFeeStats } from "./rpc-accounts";
 import { paymentSignerError, signerLimit } from "./signers";
 import {
   Account,
@@ -98,6 +99,7 @@ export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPay
   sourceNativeBalance: string;
   observedAt: string;
   latestLedger?: number;
+  rpcUsed?: boolean;
   signed: false;
   submitted: false;
 }
@@ -146,18 +148,33 @@ class PreviewAbort extends Error {
   }
 }
 
-type HorizonJson = { status: number; body: unknown; latestLedger?: number };
+type HorizonJson = { status: number; body: unknown; latestLedger?: number; rpcUsed?: boolean };
 
 async function getHorizonJson(
   path: string,
   fetchImpl: typeof fetch,
-  signal: AbortSignal
+  signal: AbortSignal,
+  asset?: PaymentAsset
 ): Promise<HorizonJson> {
-  const response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, {
+  async function fallback(): Promise<HorizonJson> {
+    if (signal.aborted) throw Error("Cancelled");
+    if (path === "/fee_stats") return { status: 200, body: await readRpcFeeStats(fetchImpl, signal), rpcUsed: true };
+    const address = decodeURIComponent(path.slice("/accounts/".length));
+    const assets = asset?.type === "issued" ? [new Asset(asset.code, asset.issuer)] : [];
+    const account = await readRpcAccount(address, assets, fetchImpl, signal, true);
+    return { status: account.status === "found" ? 200 : 404, body: account.status === "found" ? account.account : null, latestLedger: account.ledger, rpcUsed: true };
+  }
+  let response: Response;
+  try {
+    response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, {
     method: "GET",
     headers: { Accept: "application/json" },
     signal,
   });
+  } catch {
+    return fallback();
+  }
+  if (response.status >= 500) return fallback();
   if (response.status === 404) return { status: 404, body: null };
   if (!response.ok) {
     throw new PreviewAbort(
@@ -403,8 +420,8 @@ export async function buildUnsignedTestnetPaymentPreview(
   const work = (async (): Promise<BuildUnsignedTestnetPaymentPreviewResult> => {
     try {
       const [sourceResponse, destinationResponse, feeResponse] = await Promise.all([
-        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal),
-        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal),
+        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal, intent.asset),
+        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal, intent.asset),
         getHorizonJson("/fee_stats", fetchImpl, controller.signal),
       ]);
 
@@ -494,6 +511,7 @@ export async function buildUnsignedTestnetPaymentPreview(
           sourceNativeBalance: account.nativeBalance,
           observedAt: observedAt.toISOString(),
           ...(sourceResponse.latestLedger === undefined ? {} : { latestLedger: sourceResponse.latestLedger }),
+          ...((sourceResponse.rpcUsed || destinationResponse.rpcUsed || feeResponse.rpcUsed) ? { rpcUsed: true } : {}),
           signed: false as const,
           submitted: false as const,
         }),

@@ -154,3 +154,15 @@ To test the wallet connection locally with Freighter:
 ## Safety notes
 
 Network, asset issuer, destination, and amount must be treated as security-sensitive inputs. Any future integration needs test coverage for malformed addresses, wrong-network assets, authorization scope, duplicate requests, and failed or pending transactions.
+
+Feyo also has a [read-only XDR inspector](/app/inspect) for reviewing transaction envelopes before signing them elsewhere. It is an informational work-in-progress, not a wallet security guarantee, and Mainnet payments remain unsupported.
+
+## Claimable balances
+
+In the Testnet workspace, request claimable balances for the connected account. Inspect the entire issuer, amount, sponsor and claim condition. Feyo refuses unknown predicates, a missing exact authorized trustline, insufficient available XLM, stale sequence or a changed account. Unknown asset issuers can be spam; do not add a trustline just to claim them.
+
+Review one claim operation and its fee and expiry, authorize in the wallet, then explicitly submit the saved envelope. Signing is not submission. A dropped response is uncertain; check the saved hash again. A saved claim blocks another Feyo payment for that account until resolved. Claiming does not create a payment receipt.
+
+## Account statements
+
+Choose inclusive UTC start and end dates in the workspace. Feyo reads bounded Testnet effect and transaction histories and checks the total against a ledger-anchored balance snapshot. The opening is reconstructed from account creation, and a historical closing is reconstructed backward from the observed account snapshot. Unknown effects, missing account creation and differences are disclosed rather than marked reconciled. Liquidity pool revocations remain unsupported pending precise trustor attribution. Download CSV to review every included entry; spreadsheet software may round large decimal values, so retain the original CSV. The report is a Testnet ledger summary, not a tax or audit document.

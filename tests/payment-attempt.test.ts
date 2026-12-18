@@ -283,3 +283,26 @@ test("a disabled signer prevents broadcast after the hash is absent", async () =
   assert.equal(posts.length, 0);
   assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
 });
+
+test("encrypted backup preserves a signed attempt and refuses to replace a different unresolved record", async () => {
+  const { exportBackup, previewRestore, applyRestore } = await import("../src/lib/backup");
+  const { store, attempt } = await signedFixture();
+  const sourceStorage = {
+    ...store,
+    get length() { return store.values.size; },
+    key: (index: number) => [...store.values.keys()][index] ?? null,
+  };
+  const raw = await exportBackup(sourceStorage, "fixture-password-not-secret");
+  const target = storage();
+  const locks = { request: async (_name: string, _options: unknown, callback: () => unknown) => callback() } as unknown as LockManager;
+  const plan = await previewRestore(raw, "fixture-password-not-secret", target);
+  assert.equal(plan.entries[0].action, "add");
+  await applyRestore(plan, target, locks);
+  assert.deepEqual(readTestnetPaymentAttempt(target, attempt.source), { status: "stored", attempt });
+  const key = [...store.values.keys()][0];
+  target.setItem(key, JSON.stringify({ ...attempt, broadcastRequested: true }));
+  const conflict = await previewRestore(raw, "fixture-password-not-secret", target);
+  assert.equal(conflict.entries[0].action, "blocked");
+  assert.equal(await applyRestore(conflict, target, locks), 0);
+  assert.equal(JSON.parse(target.getItem(key)!).broadcastRequested, true);
+});

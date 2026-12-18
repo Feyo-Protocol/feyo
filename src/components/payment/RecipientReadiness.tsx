@@ -116,7 +116,7 @@ export function RecipientReadiness({
       ) : state.status === "funded_destination" ? (
         <div className="recipient-readiness__result" data-tone="positive" role="status">
           <strong>Funded destination observed</strong>
-          <p>Horizon reports a native balance of {state.nativeBalance} XLM for this Testnet account.</p>
+          <p>{state.rpcUsed ? "Data from Stellar RPC: native balance" : "Horizon reports a native balance"} of {state.nativeBalance} XLM for this Testnet account.</p>
         </div>
       ) : state.status === "unfunded_destination" ? (
         <div className="recipient-readiness__result" data-tone="warning" role="status">
@@ -144,7 +144,7 @@ export function RecipientReadiness({
             <div><dt>Balance vs. limit</dt><dd>{state.trustline.balanceVsLimit === "at_or_above_reported_limit" ? "At or above reported limit" : state.trustline.balanceVsLimit === "below_reported_limit" ? "Below reported limit" : "Unknown"}</dd></div>
             {state.trustline.buyingLiabilities !== undefined && <div><dt>Buying liabilities</dt><dd>{state.trustline.buyingLiabilities} {state.asset.code}</dd></div>}
             {state.trustline.sellingLiabilities !== undefined && <div><dt>Selling liabilities</dt><dd>{state.trustline.sellingLiabilities} {state.asset.code}</dd></div>}
-            {state.latestLedger !== undefined && <div><dt>Latest Horizon ledger</dt><dd>{state.latestLedger.toLocaleString("en-US")}</dd></div>}
+            {state.latestLedger !== undefined && <div><dt>{state.rpcUsed ? "Latest Stellar RPC ledger" : "Latest Horizon ledger"}</dt><dd>{state.latestLedger.toLocaleString("en-US")}</dd></div>}
           </dl>
           {state.trustline.clawbackEnabled && <p>Issuer clawback is enabled for this trustline.</p>}
           <p className="recipient-readiness__caveat">This is a point-in-time observation. Liabilities, issuer policy changes and future network state can still prevent a payment; Feyo does not guarantee that an incoming payment will succeed.</p>
@@ -169,7 +169,7 @@ export function RecipientReadiness({
       )}
 
       <p className="recipient-readiness__footnote">
-        Public Horizon data only. This check does not create accounts or trustlines and does not guarantee that a future payment will be accepted.
+        Public Stellar Testnet account data only. This check does not create accounts or trustlines and does not guarantee that a future payment will be accepted.
       </p>
     </section>
   );

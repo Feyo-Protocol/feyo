@@ -12,7 +12,7 @@ test('batch workspace uploads and exposes the exact rows before build or signing
   await expect(page.getByText('payouts.csv loaded. Review the parsed rows before building.')).toBeVisible();
   await expect(page.getByRole('table', { name: /Parsed CSV rows/ })).toBeVisible();
   await expect(page.getByRole('cell', { name: '1.25' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '2' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ/ }).getByRole('cell', { name: '2', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate and build preview' })).toBeDisabled();
 });
 

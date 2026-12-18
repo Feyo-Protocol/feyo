@@ -7,11 +7,15 @@
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
+**Contributor work in progress 2026-12-18 (#97–#100).** The branch adds local encrypted backups and a limited native-balance RPC fallback plus RPC recipient and unsigned preview reads. Co-signing and SAC transfer helpers are not yet integrated into wallet signing or submission; do not claim those payment features are implemented or deployed. See the [handoff](PROJECT_HANDOFF.md).
+
 **Proposed 2026-12-18 (#83–#86).** The payment safety branch adds optional Testnet RPC comparison, single-key checks, browser protection headers and local recipient warnings. Release depends on review and real Freighter validation. See [the handoff](PROJECT_HANDOFF.md).
 
 ## Proposed in #79–82
 
 Review the second wallet against a real Testnet extension, the separate read-only MCP package, receipt rechecks and the manual funded Testnet workflow. Automated payments with temporary signers provide protocol coverage. Real-wallet and deployment evidence remain separate release gates.
+
+**Proposed contributor work (#90, #91, #106; 2026-12-18):** local-only transaction inspection, separately reviewed Testnet claims and ledger-anchored account reports. See the handoff for verified checks and known gaps. Passkey wallet work (#104) remains gated by written maintainer approval.
 
 ## North star
 
