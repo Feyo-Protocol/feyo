@@ -11,6 +11,8 @@ The local server in `packages/mcp-server` uses the official TypeScript SDK over 
 - `get_testnet_balances` reads public balances with issuer identity.
 - `validate_payment_draft` validates details locally without storing anything.
 
+## Permission first
+
 Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-second deadline limits stalled reads.
 
 ## Planned capabilities

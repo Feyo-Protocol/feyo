@@ -98,3 +98,11 @@ Keep this as a small **append-only decision log**. Significant changes to produc
 **Problem:** merchants/testers currently need to ask payers to retype a recipient and exact amount. **Decision:** a separate `/app/requests` route creates a versioned, bounded URL-fragment request containing only recipient, amount, Testnet and native XLM identity. Strict parsing rejects duplicate/unknown fields and unsupported network/asset/version. No wallet connection, signing, draft or broadcast is triggered by loading the link. The payer must explicitly copy the reviewed request into an editable form and continue through existing payment controls. Fragment changes remount the workspace and discard session drafts/review state; saved attempts retain their existing account-scoped recovery rules.
 
 **Limits:** links are unauthenticated, editable and reusable; they do not prove merchant identity or unique invoice payment. No status, identity label, signed XDR, memo, customer information or secret is accepted. Fragments avoid HTTP request payloads but are visible to browser history and origin scripts. No backend, Mainnet, API or issued-asset request is added. Validation includes hostile/ambiguous parsing, exact decimal round-trip, explicit import, fragment replacement, no automatic signing/submission and mobile layout. A real wallet smoke check and merge/deployment are separately recorded.
+
+## ADR-012 — Keep Testnet authorization separate from read-only checks (2026-12-18, proposed in #79–82)
+
+A wallet choice must preserve the same signing checks. Freighter and the experimental injected Scopuly provider share one Testnet adapter contract. Selecting another wallet remounts the session even if both expose the same account. Missing account or network evidence blocks signing. Neither wallet adapter submits payments.
+
+A receipt fragment is an untrusted claim. A fresh verifier result is required before showing evidence. Both account addresses remain visible in browser history and to anyone receiving the link. The local MCP process imports the existing read-only modules and restricts requests to Testnet Horizon. Its SDK stays outside the application.
+
+Only the opt-in payment harness provisions ephemeral Testnet signers. It reports public hashes and outcomes. Automated ledger checks cannot establish extension compatibility or replace independent review.

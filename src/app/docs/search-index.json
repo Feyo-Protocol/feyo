@@ -204,6 +204,12 @@
     "summary": "verifytestnetpayment compares the hash, source, destination, exact amount and asset with Testnet Horizon. Only verified confirms a match. An unavailable or missing transaction "
   },
   {
+    "href": "/docs/mcp#permission-first",
+    "title": "MCP server",
+    "section": "Permission first",
+    "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
+  },
+  {
     "href": "/docs/mcp#planned-capabilities",
     "title": "MCP server",
     "section": "Planned capabilities",

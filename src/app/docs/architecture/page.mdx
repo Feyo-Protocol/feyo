@@ -24,7 +24,7 @@ The deployed site implements these steps for native XLM, including a read-only `
 | Web application | Human-facing payment and status experience | Work in progress |
 | Payment intent validation | Typed, non-custodial input contract before authorization | Implemented (validation only) |
 | Developer API | Programmatic payment intents and status queries | Planned |
-| MCP server | Agent-facing tools with explicit permissions | Planned |
+| MCP server | Four read-only Testnet tools over stdio | Local package |
 | Stellar integration | Read-only Testnet balances, recipient readiness and independent hash verification; native XLM and exact issued-asset construction, explicit wallet signing and controlled Testnet submission; one native-XLM live smoke test passed | Work in progress |
 | Regulated payout providers | USDC-to-Nigerian-bank settlement | Planned |
 
@@ -44,4 +44,4 @@ Submission retries are hash-centric. Issue #49 persists an intent fingerprint, i
 
 `Submitted` means only that a submission call was attempted or acknowledged. `Confirming` means the exact hash is awaiting trustworthy evidence. Neither state is `Verified`.
 
-The submission path is deployed after PR #50 and one real-wallet native-XLM Testnet transfer matched independent ledger evidence. The user reported `Verified · Testnet` in Feyo. Issued-asset attempts additionally bind the exact code and issuer into saved attempt identity and recheck both trustlines before broadcast. Existing native-XLM saved attempts remain readable. Issued-asset execution has deterministic fixture coverage but no real-wallet settlement proof. This does not cover all wallet/browser failure paths or establish Mainnet or off-ramp settlement.
+The submission path is deployed after PR #50 and one real-wallet native-XLM Testnet transfer matched independent ledger evidence. The user reported `Verified · Testnet` in Feyo. Issued-asset attempts additionally bind the exact code and issuer into saved attempt identity and recheck both trustlines before broadcast. Existing native-XLM saved attempts remain readable. Issued-asset execution has fixture and automated Testnet coverage with a temporary signer. Real-wallet testing remains open. This does not cover all wallet/browser failure paths or establish Mainnet or off-ramp settlement.
