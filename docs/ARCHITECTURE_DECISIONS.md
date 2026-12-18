@@ -141,3 +141,16 @@ agent-origin cue, and remain non-authoritative. No change to wallet signing
 boundaries. **Validation:** SDK-client MCP tests cover acceptance, policy
 failure, malformed fields and secrets. Real wallet execution is outside scope.
 **Status:** Contribution branch, not merged or deployed.
+
+
+### ADR-016 — Offline QR encoding and deliberate camera access (2026-12-18; proposed in #95)
+
+**Decision:** Encode Testnet request and receipt links locally as SVG QR
+codes without contacting third-party servers or adding dependencies.
+Camera scanning is click-triggered, same-origin and guarded by the existing
+strict request/receipt parsers. Relax the browser Permissions Policy only
+from `camera=()` to `camera=(self)`; CSP stays unchanged. Never keep
+frames, and stop camera tracks on all exits. **Risk:** QR links disclose
+public account details to anyone who scans them; a receipt URL is a claim,
+not proof. **Status:** unmerged contribution, pending browser testing and
+manual real-phone scan evidence.

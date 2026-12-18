@@ -106,3 +106,12 @@ Feyo warns when an unsaved address matches the first four characters (including 
 Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. After the hash sign, version 1 contains `v=1`, `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`. Issued assets require `code` and `issuer`. Use one of each field, plain ASCII, ampersand separators and a maximum of 512 characters including the hash sign.
 
 The fragment stays out of the HTTP request to Feyo. Both full addresses remain visible to anyone with the link and may appear in browser history. No status, timestamp or ledger number travels in it. Anyone can change a claim. Choose **Check payment** for a new Testnet Horizon lookup. A matching payment cannot establish wallet ownership or delivery of goods.
+
+
+## Receipt QR links (#95)
+
+The receipt page renders an offline QR code for its complete receipt claim
+URL. The QR itself does **not** certify a transaction or a merchant. A
+person scanning it must choose **Check payment** and obtain independent
+matching Testnet Horizon evidence. Browser camera scanning on the request
+screen accepts the same strictly parsed receipt URL, not arbitrary websites.

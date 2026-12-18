@@ -1,5 +1,19 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Aabidah-06 QR request/receipt work (#95)
+
+- Adds offline QR v1/v2 request and receipt rendering, a click-activated
+  Barcode Detection camera scanner, strict same-origin request/receipt
+  parsing and camera track lifecycle cleanup. Permission policy now allows
+  `camera=(self)`, while microphone and geolocation stay denied.
+- The encoder was compared locally with Python QR reference matrices and
+  phone-length samples; a real phone scan and full Next/Playwright CI have
+  NOT been performed. This contribution is not merged or deployed.
+- No camera images are retained/uploaded; scanning only opens the ordinary
+  review or read-only receipt validation.
+- Remaining: exact Node 22.23.3 CI and browser fixture coverage, and
+  acceptance evidence of a real phone scan. #92 and #93 also remain open.
+
 ## 2026-12-18 — Aabidah-06 contribution, wave issue #94 (on combined #92–#95 branch)
 
 - Branch `Aabidah-06:feat/wave-12-issues-92-95` is based on upstream

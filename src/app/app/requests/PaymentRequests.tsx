@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createTestnetPaymentRequest, parsePaymentRequestFragment, paymentRequestFragment } from "@/lib/payments/request";
 import Workspace from "../Workspace";
+import { PaymentQr } from "@/components/payment/PaymentQr";
+import { PaymentQrScanner } from "@/components/payment/PaymentQrScanner";
 
 export default function PaymentRequests() {
   const [fragment, setFragment] = useState<string | null>(null);
@@ -75,7 +77,8 @@ export default function PaymentRequests() {
         <button className="create-draft-button" type="submit">Create request link</button>
       </form>
       <p role="status">{feedback}</p>
-      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={copy}>Copy request link</button><a href={link}>Open request for review</a></div>}
+      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={copy}>Copy request link</button><a href={link}>Open request for review</a><PaymentQr value={link} label="QR code for this Testnet payment request" /></div>}
+      <PaymentQrScanner />
       <p>Requests are reusable and can be paid more than once. Feyo does not track invoices or authenticate the merchant. Confirm the recipient through a trusted channel. Opening a request never signs or sends funds.</p>
       <Link href="/docs/payment-requests">How payment requests work</Link>
     </section>

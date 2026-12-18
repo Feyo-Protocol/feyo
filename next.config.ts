@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value:
-              "camera=(), microphone=(), geolocation=(), clipboard-write=(self)",
+              "camera=(self), microphone=(), geolocation=(), clipboard-write=(self)",
           },
         ],
       },
