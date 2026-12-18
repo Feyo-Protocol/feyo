@@ -165,3 +165,10 @@ test("fee bump binds the outer hash and uses the payment operation's own source"
     { status: "conflict", fields: ["hash"] },
   );
 });
+
+test("cancellation releases a stalled RPC lookup even when fetch ignores abort", { timeout: 1000 }, async () => {
+  const controller = new AbortController();
+  const lookup = crossCheckPayment(expected, controller.signal, () => new Promise<Response>(() => {}));
+  controller.abort();
+  assert.deepEqual(await lookup, { status: "cancelled" });
+});

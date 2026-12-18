@@ -152,6 +152,25 @@ export async function crossCheckPayment(
 ): Promise<RpcComparison> {
   if (signal.aborted) return { status: "cancelled" };
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+  // A transport or response reader can ignore abort. Release the caller even
+  // if it never settles, and discard any late response before decoding XDR.
+  let stop: () => void;
+  const interrupted = new Promise<RpcComparison>((resolve) => {
+    stop = () => resolve({ status: signal.aborted ? "cancelled" : "unavailable" });
+    bounded.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([interrupted, readRpc(expected, bounded, fetchImpl)]);
+  } finally {
+    bounded.removeEventListener("abort", stop!);
+  }
+}
+
+async function readRpc(
+  expected: Expected,
+  bounded: AbortSignal,
+  fetchImpl: typeof fetch,
+): Promise<RpcComparison> {
   try {
     const response = await fetchImpl("https://soroban-testnet.stellar.org", {
       method: "POST",
@@ -167,9 +186,8 @@ export async function crossCheckPayment(
         params: { hash: expected.transactionHash },
       }),
     });
-    if (!response.ok) return { status: "unavailable" };
+    if (bounded.aborted || !response.ok) return { status: "unavailable" };
     const body = await response.json();
-    if (signal.aborted) return { status: "cancelled" };
     if (bounded.aborted || body?.error) return { status: "unavailable" };
     if (body?.jsonrpc !== "2.0" || body.id !== 1) return malformed;
     try {
@@ -178,7 +196,6 @@ export async function crossCheckPayment(
       return malformed;
     }
   } catch (error) {
-    if (signal.aborted) return { status: "cancelled" };
     return error instanceof SyntaxError ? malformed : { status: "unavailable" };
   }
 }
