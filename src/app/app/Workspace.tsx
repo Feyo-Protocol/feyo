@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
+import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
 import { SessionDraftList } from "@/components/payment/SessionDraftList";
@@ -165,6 +166,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
         <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code></dd><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></dl>
+        <RecipientWarning address={paymentRequest.destination} />
         <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
         <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey("native:XLM"); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
@@ -187,6 +189,7 @@ export default function Workspace({ paymentRequest }: { paymentRequest?: Testnet
           <p className="form-intro">This validates details and creates a local draft. It cannot authorize or send funds.</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
             <label htmlFor="recipient">Recipient public address</label><input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G…" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => setRecipient(e.target.value)} />{fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar public key beginning with G</span>}
+            <Recipients address={recipient} choose={setRecipient} />
             <div className="form-row"><div><label htmlFor="asset">Asset</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = asset.type === "native" ? "native:XLM" : `issued:${asset.code}:${asset.issuer}`; return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}</div><div><label htmlFor="amount">Exact amount</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">Up to 7 decimal places</span>}</div></div>
             {fieldError("asset") && <p className="field-error" role="alert">{fieldError("asset")}</p>}
             <RecipientReadiness

@@ -288,6 +288,12 @@
     "summary": "Feyo collects one Freighter signature from the source account’s own key. Its weight must be at least one and meet the medium threshold. Feyo checks signer data before preview, "
   },
   {
+    "href": "/docs/payments#saved-recipients",
+    "title": "Payment intents",
+    "section": "Saved recipients",
+    "summary": "Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",

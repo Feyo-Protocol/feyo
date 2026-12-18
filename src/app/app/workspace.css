@@ -155,3 +155,10 @@
 .request-panel code, .request-panel dd { overflow-wrap: anywhere; }
 .request-panel dd { margin: 4px 0 16px; }
 .request-panel textarea { width: 100%; min-width: 0; padding: 12px; border: 1px solid #b9c8d9; border-radius: 8px; font: inherit; overflow-wrap: anywhere; }
+
+.recipients, .recipient-warning { margin: 12px 0; font-size: .85rem; overflow-wrap: anywhere; }
+.recipients summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.recipients button { margin: 6px 6px 10px 0; max-width: 100%; white-space: normal; }
+.recipients code, .recipient-warning code { display: block; overflow-wrap: anywhere; margin: 6px 0; }
+.recipient-warning { border: 2px solid #975007; border-radius: 8px; padding: 12px; background: #fff8e7; color: #632b06; }
+.recipient-warning mark { text-decoration: underline 2px; font-weight: bold; }
