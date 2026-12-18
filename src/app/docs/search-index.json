@@ -186,6 +186,12 @@
     "summary": "Use a dedicated Freighter wallet on Stellar Testnet, funded with test XLM. A second Testnet account will receive the payment."
   },
   {
+    "href": "/docs/issued-assets#check-the-issuers-published-domain-sep-1",
+    "title": "Issued assets on Testnet",
+    "section": "Check the issuer's published domain (SEP-1)",
+    "summary": "For a selected issued asset, the workspace and the unsigned payment preview offer an optional Check issuer domain button. Nothing is fetched until you select it. Feyo then:"
+  },
+  {
     "href": "/docs/issued-assets#small-in-repository-integration-example",
     "title": "Issued assets on Testnet",
     "section": "Small in-repository integration example",
