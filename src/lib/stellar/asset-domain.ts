@@ -1,3 +1,4 @@
+import { allowsAssetInformationDomain } from "./asset-info-policy";
 import { StellarToml } from "@stellar/stellar-sdk";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
@@ -102,6 +103,10 @@ export async function checkAssetDomain(code: string, issuer: string, options: As
   if (domain === undefined || domain === "") return { status: "no_domain" };
   if (!isAcceptableHomeDomain(domain)) {
     return { status: "malformed", reason: "The issuer's home domain is not a plain domain name, so it was not fetched." };
+  }
+
+  if (!allowsAssetInformationDomain(domain)) {
+    return { status: "unavailable", domain, reason: "This issuer domain is not enabled by this site's browser connection policy." };
   }
 
   let toml: unknown;

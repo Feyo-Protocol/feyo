@@ -89,3 +89,13 @@ Serialized intents are versioned, keep the amount as a decimal string, and are f
 ## Boundaries
 
 The intent module itself does not submit network calls, move funds, store private keys, automate a faucet, or claim Mainnet availability. The separate Testnet workspace can build a native-XLM or exact issued-asset preview, request an explicit wallet signature, and submit the saved envelope after another click (see [Issued assets](/docs/issued-assets)). A preview, draft, signature, or verification lookup alone cannot move funds.
+
+## Single-signature accounts
+
+Feyo collects one Freighter signature from the source account’s own key. Its weight must be at least one and meet the medium threshold. Feyo checks signer data before preview, around signing and before broadcast. If the account no longer qualifies, the saved attempt remains available for reconciliation and nothing new is submitted.
+
+## Saved recipients
+
+Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may see these notes. Clearing site data removes them. A label does not prove identity.
+
+Feyo warns when an unsaved address matches the first four characters (including the common G prefix, so three more characters must match) and last four characters of a saved address. This covers the ends people often check, including in request links. Compare the full address with the recipient through a trusted channel even when there is no warning.

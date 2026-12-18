@@ -48,7 +48,7 @@ async function installMockFreighter(page, address = walletAddress) {
   }, { address, passphrase: testnetPassphrase });
 }
 
-async function mockHorizon(page, { recipientStatus = 200 } = {}) {
+async function mockHorizon(page, { recipientStatus = 200, threshold = 1 } = {}) {
   const submissions = [];
   await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
     const request = route.request();
@@ -71,7 +71,7 @@ async function mockHorizon(page, { recipientStatus = 200 } = {}) {
       status: 200,
       contentType: 'application/json',
       headers: { 'Latest-Ledger': '123456' },
-      body: JSON.stringify({ account_id: account, sequence: '1000', balances: [{ asset_type: 'native', balance: '50.0000000' }] }),
+      body: JSON.stringify({ account_id: account, thresholds: { med_threshold: threshold }, signers: [{ key: account, type: "ed25519_public_key", weight: 1 }], sequence: '1000', balances: [{ asset_type: 'native', balance: '50.0000000' }] }),
     });
   });
   return submissions;
@@ -135,7 +135,7 @@ test('issued-asset review shows the exact issuer and blocks a missing recipient 
     ] : recipientReady ? [
       { asset_type: 'credit_alphanum4', asset_code: 'TUSD', asset_issuer: issuerAddress, balance: '0', limit: '100', is_authorized: true },
     ] : [];
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, sequence: '1000', data: {}, balances }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, thresholds: { med_threshold: 1 }, signers: [{ key: account, type: "ed25519_public_key", weight: 1 }], sequence: '1000', data: {}, balances }) });
   });
   await page.goto('/app');
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
@@ -343,4 +343,13 @@ test('without a connected wallet the preview explains what is required', async (
   const preview = page.locator('.unsigned-preview');
   await expect(preview).toContainText('Connect a Stellar Testnet wallet');
   await expect(preview.getByRole('button', { name: /Build unsigned preview/ })).toHaveCount(0);
+});
+
+test('insufficient own key weight stops preview before wallet approval', async ({ page }) => {
+  await installMockFreighter(page);
+  await mockHorizon(page, { threshold: 2 });
+  await createDraft(page);
+  await page.getByRole('button', { name: /Build unsigned preview/ }).click();
+  await expect(page.locator('.unsigned-preview')).toContainText('more signatures than Feyo can collect');
+  expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
 });

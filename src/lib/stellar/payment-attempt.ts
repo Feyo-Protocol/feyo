@@ -1,3 +1,4 @@
+import { signerLimit } from "./signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
@@ -382,6 +383,7 @@ async function submitUnderLock(
   if (existing.status !== "pending") return existing;
   if (existing.lookup !== "not_found") return existing;
   const sequence = await readTestnetSourceSequence(attempt.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+  if (!sequence.ok && sequence.code === "signer_limit") return { status: "blocked", message: signerLimit };
   if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) {
     return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
   }

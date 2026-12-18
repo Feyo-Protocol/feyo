@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { rootMetadata } from "@/lib/seo/metadata";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -15,7 +16,9 @@ const geistMono = Geist_Mono({
 
 export const metadata = rootMetadata;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Render with the current request’s CSP nonce, never a cached HTML shell.
+  await connection();
   return (
     <html
       lang="en"

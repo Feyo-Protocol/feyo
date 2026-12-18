@@ -1,5 +1,23 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-18 — Maintainer review corrections for PR #87
+
+- Maintainer authorized merging reviewed PRs and explicitly deferred the real Freighter production-CSP check until later. That manual check is not performed or passed; mocked wallet tests remain the available compatibility evidence. Merge/issue completion is authorized with this documented deferral, subject to code fixes and green CI.
+- Local `review/pr87-maintainer-fixes` continues contributor head `cf1c882` on base `8a69568`. Unresolved RPC conflicts now survive checking, unavailable, malformed and missing-history retries; only fresh agreement or changed input clears the warning. A browser regression exercises conflict → unavailable → confirmed.
+- Local integration includes corrected PR #88 at `0251a45` and preserves its v2 requests, incoming-panel cancellation and verifier package. RPC conflict and incoming-prefill changes coexist; contact warnings remain in typed and linked-request flows. A shared metadata-origin policy enables only `https://testanchor.stellar.org` in both CSP and the optional domain checker; other domains return inconclusive without fetching. The public Testnet reference TOML was inspected read-only. Unit tests passed 195 with one opt-in live test skipped; the complete revised-head check run follows.
+- Reconcile this branch with corrected PR #88 before merge. Keep a narrow connection policy for informational issuer metadata; unknown origins must return could not check without weakening signed-attempt protections. Revised local and GitHub checks are pending. No live signing or transfer was performed.
+
+## 2026-12-18 — Testnet payment safeguards (#83–#86)
+
+The fork branch `phemysam1:feat/payment-safety` starts at upstream `8a69568`. The follow-up to `52df4e0` on [PR #87](https://github.com/Feyo-Protocol/feyo/pull/87) bounds RPC cancellation even if the transport ignores abort signals. Review, upstream CI, merge and deployment are unconfirmed. The earlier snapshot below describes the baseline.
+
+- `src/lib/stellar/rpc-cross-check.ts` and PaymentVerification add an optional second read. See ADR-013 for history, conflicts and the unchanged Horizon receipt boundary.
+- `src/lib/stellar/signers.ts` protects preview, signing and submission. The source account must authorize a payment with its own key alone. A blocked broadcast leaves the saved attempt intact.
+- `src/proxy.ts`, Next config and the root layout apply a fresh CSP nonce with dynamically rendered HTML. Check hosting performance and cache behavior before release.
+- `src/lib/payments/contacts.ts` and Recipients add local-only notes and lookalike warnings to the draft and request review. No new dependencies, wallet permissions or submission endpoints.
+- Node 22.23.3 locally passed lint, both docs checks, type generation, TypeScript, production build and whitespace checks. Offline tests passed 175 with the opt-in live test skipped. Pinned Playwright Chromium passed all 69 production tests.
+- Next, verify a real Freighter Testnet connection under the production CSP and record the result on the PR. Browser wallet tests used a mock. No real signing or submission was performed.
+
 ## 2026-12-18 — Maintainer corrections before PR #88 merge
 
 - Maintainer authorized reviewed PR merges. Local branch `review/pr88-maintainer-fixes` continues contributor head `9179e3c` (base `8a69568`) without rewriting its history; no merge or deployment is claimed yet.
