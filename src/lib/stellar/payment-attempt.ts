@@ -18,7 +18,8 @@ import {
   type TestnetPaymentVerificationResult,
 } from "./payment-verification";
 
-const STORAGE_PREFIX = "feyo.testnet.payment-attempt.v1.";
+import { claimAttemptStorageKey, paymentAttemptStorageKey } from "./attempt-keys";
+export { paymentAttemptStorageKey } from "./attempt-keys";
 const HASH = /^[0-9a-f]{64}$/;
 const INTEGER = /^[1-9]\d*$/;
 const SUBMISSION_TIMEOUT_MS = 12_000;
@@ -61,9 +62,6 @@ export type AttemptOutcome =
   | { status: "pending"; transactionHash: string; lookup: "not_found" | "unavailable"; message: string }
   | { status: "blocked"; message: string };
 
-export function paymentAttemptStorageKey(source: string): string {
-  return `${STORAGE_PREFIX}${source}`;
-}
 
 function hashHex(hash: Uint8Array): string {
   return Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -159,6 +157,7 @@ function persistUnderLock(
     return { ok: false, code: "invalid", message: "An in-session reviewed payment is required." };
   }
   const preview = review.preview;
+  try { if (storage.getItem(claimAttemptStorageKey(preview.source)) !== null) return { ok: false, code: "existing_attempt", message: "Resolve the saved claim before another payment." }; } catch { return { ok: false, code: "storage_unavailable", message: "Browser storage unavailable." }; }
   const existing = readTestnetPaymentAttempt(storage, preview.source);
   if (existing.status === "invalid") return { ok: false, code: "storage_unavailable", message: existing.message };
   if (existing.status === "stored") return { ok: false, code: "existing_attempt", message: "Resolve the stored attempt for this account before signing another payment." };
@@ -372,6 +371,7 @@ async function submitUnderLock(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) {
     return { status: "blocked", message: "Submission timeout was invalid. Nothing was submitted." };
   }
+  try { if (options.storage.getItem(claimAttemptStorageKey(attempt.source)) !== null) return { status: "blocked", message: "Resolve the saved claim first." }; } catch { return { status: "blocked", message: "Browser storage unavailable." }; }
   const stored = readTestnetPaymentAttempt(options.storage, attempt.source);
   if (stored.status !== "stored" || stored.attempt.attemptId !== attempt.attemptId ||
     stored.attempt.transactionHash !== attempt.transactionHash || stored.attempt.signedXdr !== attempt.signedXdr) {

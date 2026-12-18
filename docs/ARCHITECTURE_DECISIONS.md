@@ -127,3 +127,11 @@ A wallet choice must preserve the same signing checks. Freighter and the experim
 A receipt fragment is an untrusted claim. A fresh verifier result is required before showing evidence. Both account addresses remain visible in browser history and to anyone receiving the link. The local MCP process imports the existing read-only modules and restricts requests to Testnet Horizon. Its SDK stays outside the application.
 
 Only the opt-in payment harness provisions ephemeral Testnet signers. It reports public hashes and outcomes. Automated ledger checks cannot establish extension compatibility or replace independent review.
+
+## ADR-015 — Read-only inspection, account reports and isolated claims (2026-12-18; contributor proposal)
+
+The XDR inspector decodes locally without storage, signing, simulation or network requests. The selected passphrase is only a hash input. Classic risk notes are advisory; Soroban invocations are not explained.
+
+A claim is a separate, one-operation reviewed Testnet envelope, never a payment intent or receipt. The claim signer checks the active wallet and exact signed hash and signature. The claim record is persisted before a deliberate POST; the same per-account Web Lock and separate attempt keys prevent a saved claim and payment from being broadcast concurrently in Feyo. Ambiguous outcomes remain saved until independent exact-envelope ledger evidence or a sufficiently late ledger with repeated 404s establishes expiry. #77 must use these same coordination safeguards if merged; no trustline flow is added by this change.
+
+Reports roll forward from account creation and roll backward from a ledger-anchored snapshot, use exact integer stroops and treat unknown types or missing history as unreconciled. Pool revoke attribution remains explicitly unsupported. No external dependency, real wallet transaction or Mainnet functionality is added. #104 remains pending written maintainer approval.

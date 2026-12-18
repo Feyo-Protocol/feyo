@@ -78,6 +78,7 @@ export interface WalletAdapter {
   refresh(): Promise<WalletState>;
   disconnect(): WalletState;
   confirmActiveTestnetAccount(source: string): Promise<boolean>;
+  signReviewedClaim?(preview: import("../lib/stellar/claim-attempt").ClaimPreview, approved: boolean, options?: { signal?: AbortSignal }): Promise<{ ok: true; value: string } | { ok: false; message: string }>;
   signReviewedPayment(
     review: import("../lib/stellar/payment-preview").ReviewedUnsignedTestnetPayment,
     options: import("./payment-signing").SigningOptions
