@@ -115,7 +115,7 @@ test("drafts, copied evidence, forged receipts and mismatched payments cannot cr
 });
 
 test("receipt links round trip trusted payments and reject extra, malformed or ambiguous fields",async()=>{
-  const {receiptFragment,parseReceiptFragment}=await import("../src/lib/payments/receipt-link");
+  const {receiptFragment,parseReceiptFragment}=await import("../src/lib/payments/receipt-link.js");
   for(const issued of [false,true]){
     const verified=await resultFor({issued});
     assert.ok(verified.status==="verified");

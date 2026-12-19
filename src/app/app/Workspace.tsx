@@ -4,6 +4,7 @@ import { BackupSettings } from "../../components/payment/BackupSettings";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SmartWalletSetup } from "@/components/wallet/SmartWalletSetup";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
@@ -252,6 +253,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
           <p className="data-source-note">{balanceState ? ("balances" in balanceState ? (balanceState.observation ? observationLabel(balanceState.observation) + (balanceState.rpcLedger ? " · native balance only (issued assets unavailable)" : "") : "Provider not reported") : (balanceState.error.observation ? observationLabel(balanceState.error.observation) : "No successful provider observation")) : "Public Testnet data only"}</p>
         </section>
 
+        <SmartWalletSetup key={`smart-wallet|${verificationContextKey}`} payer={activeAddress} adapter={walletAdapter} />
         <ClaimableBalances key={`claims|${verificationContextKey}`} address={activeAddress} walletAdapter={walletAdapter} />
         {activeAddress && <AccountStatement key={`statement|${verificationContextKey}`} account={activeAddress} />}
 
