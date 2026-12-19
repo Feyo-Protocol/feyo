@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
+import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
+import { parseStellarDestination } from "@/lib/stellar/address";
+import { STELLAR_TESTNET_PASSPHRASE } from "@/lib/stellar/network";
+import { hasOtherTestnetAttempt, paymentBatchAttemptStorageKey, testnetAttemptStorageKeys } from "@/lib/stellar/attempt-keys";
 import type { WalletState } from "@/wallet/types";
 import {
   buildUnsignedTestnetPaymentBatch,
@@ -12,6 +16,8 @@ import {
   parsePaymentBatchCsv,
   persistSignedTestnetPaymentBatchAttempt,
   readTestnetPaymentBatchAttempt,
+  reconcilePersistedTestnetPaymentBatchAttempt,
+  type BatchAttemptLookup,
   submitPersistedTestnetPaymentBatchAttempt,
   type BatchRowIssue,
   type SubmitPaymentBatchResult,
@@ -23,6 +29,17 @@ const SAMPLE = "recipient,amount,asset\nGCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHE
 export default function BatchPayoutWorkspace() {
   const adapter = useMemo(() => new FreighterAdapter(), []);
   const [wallet, setWallet] = useState<WalletState>(adapter.getState());
+  const source = wallet.status === "connected" && wallet.account?.network.networkPassphrase === STELLAR_TESTNET_PASSPHRASE && wallet.account.network.network.toUpperCase() === "TESTNET" ? wallet.account.address : undefined;
+  const sessionKey = [wallet.status, wallet.account?.address, wallet.account?.network.network, wallet.account?.network.networkPassphrase].join(":");
+  return <main className="workspace-shell batch-workspace">
+    <header className="workspace-nav"><Link className="workspace-brand" href="/app"><span>f</span> feyo</Link><nav aria-label="Batch payout navigation"><Link href="/app">Workspace</Link><Link href="/docs/payments">Payment docs</Link></nav><span className="network-pill"><i /> Stellar Testnet</span></header>
+    <section className="workspace-heading"><div><p className="workspace-eyebrow">Multi-payment transaction · Testnet only</p><h1>Batch payouts</h1><p>Upload up to 100 classic payments, review every row, sign once, then verify every recipient row.</p></div></section>
+    <section className="workspace-card" aria-labelledby="batch-wallet-title"><h2 id="batch-wallet-title">Connect Freighter</h2><WalletConnection adapter={adapter} onStateChange={setWallet} /></section>
+    <BatchSession key={sessionKey} source={source} adapter={adapter} />
+  </main>;
+}
+
+function BatchSession({ source, adapter }: { source?: string; adapter: FreighterAdapter }) {
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<UnsignedTestnetBatchPreview | null>(null);
   const [issues, setIssues] = useState<BatchRowIssue[]>([]);
@@ -30,98 +47,124 @@ export default function BatchPayoutWorkspace() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SubmitPaymentBatchResult | null>(null);
-
-  const source = wallet.status === "connected" ? wallet.account?.address : undefined;
-  const pendingAttempt = source && typeof window !== "undefined" ? readTestnetPaymentBatchAttempt(window.localStorage, source) : null;
-
+  const [pendingAttempt, setPendingAttempt] = useState<BatchAttemptLookup | null>(null);
+  const [conflict, setConflict] = useState(true);
+  const action = useRef<AbortController | null>(null);
+  const refresh = useCallback(() => {
+    if (!source) { setPendingAttempt(null); setConflict(true); return; }
+    try {
+      setPendingAttempt(readTestnetPaymentBatchAttempt(window.localStorage, source));
+      setConflict(hasOtherTestnetAttempt(window.localStorage, source, paymentBatchAttemptStorageKey(source)));
+    } catch { setPendingAttempt({ status: "invalid", message: "Browser storage unavailable; resolve existing attempts before continuing." }); setConflict(true); }
+  }, [source]);
+  useEffect(() => {
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) refresh(); });
+    const changed = (event: StorageEvent) => {
+      if (source && (event.key === null || testnetAttemptStorageKeys(source).includes(event.key))) {
+        action.current?.abort(); action.current = null;
+        setBusy(false); setPreview(null); setAcknowledged(false); setResult(null);
+        setMessage("Saved transaction data changed in another tab. Check the exact hash before continuing."); refresh();
+      }
+    };
+    window.addEventListener("storage", changed);
+    return () => { mounted = false; action.current?.abort(); window.removeEventListener("storage", changed); };
+  }, [refresh, source]);
+  async function run(work: (signal: AbortSignal, current: () => boolean) => Promise<void>) {
+    action.current?.abort();
+    const controller = new AbortController(); action.current = controller;
+    const current = () => action.current === controller && !controller.signal.aborted;
+    setBusy(true); setMessage("");
+    try { await work(controller.signal, current); }
+    catch { if (current()) setMessage("The result is uncertain. Keep the saved attempt and check its exact hash before taking further action."); }
+    finally { if (current()) { setBusy(false); refresh(); } }
+  }
+  function cancel() {
+    action.current?.abort(); action.current = null; setBusy(false); setPreview(null); setAcknowledged(false);
+    setMessage("Stopped waiting. A wallet or network request may already have completed; keep any saved attempt and check its exact hash."); refresh();
+  }
   async function loadFile(file?: File) {
     if (!file) return;
     if (file.size > 1_000_000) { setMessage("CSV files must be no larger than 1 MB."); return; }
-    try { setCsv(await file.text()); setPreview(null); setResult(null); setIssues([]); setMessage(`${file.name} loaded. Review the parsed rows before building.`); }
-    catch { setMessage("The selected CSV could not be read."); }
+    await run(async (_signal, current) => {
+      const text = await file.text();
+      if (!current()) return;
+      setCsv(text); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false);
+      setMessage(`${file.name} loaded. Review the parsed rows before building.`);
+    });
   }
-
   async function buildPreview() {
-    if (!source) { setMessage("Connect Freighter on Stellar Testnet first."); return; }
-    setBusy(true); setMessage(""); setIssues([]); setResult(null); setAcknowledged(false);
-    try {
-      const built = await buildUnsignedTestnetPaymentBatch(source, csv);
-      if (!built.ok) { setIssues(built.issues); setMessage(built.message); setPreview(null); }
+    if (!source || conflict || pendingAttempt?.status !== "empty") return;
+    await run(async (signal, current) => {
+      setIssues([]); setResult(null); setPreview(null); setAcknowledged(false);
+      const built = await buildUnsignedTestnetPaymentBatch(source, csv, { signal });
+      if (!current()) return;
+      if (!built.ok) { setIssues(built.issues); setMessage(built.message); }
       else { setPreview(built.preview); setMessage("Unsigned batch built and decoded. Review every row and total before signing."); }
-    } catch { setMessage("Batch build failed safely. No transaction was signed or submitted."); }
-    finally { setBusy(false); }
+    });
   }
-
-  async function retrySavedAttempt() {
-    if (!source) return;
-    setBusy(true);
-    try {
-      const retried = await submitPersistedTestnetPaymentBatchAttempt({ storage: window.localStorage, source, confirmWallet: (address) => adapter.confirmActiveTestnetAccount(address) });
-      setResult(retried);
-      setMessage(retried.status === "verified" ? "Every row in the saved batch was verified." : retried.status === "blocked" ? retried.message : "The saved signed batch remains unresolved. Do not sign a replacement.");
-    } catch { setMessage("Could not resolve the saved attempt. Keep it stored and investigate before signing again."); }
-    finally { setBusy(false); }
-  }
-
-  function clearResolvedAttempt() {
-    if (!source || !result || !["verified", "failed", "mismatched"].includes(result.status)) return;
-    if (!window.confirm("Clear the resolved local batch attempt? This only removes the local record; it cannot reverse a Testnet transaction.")) return;
-    if (clearResolvedTestnetPaymentBatchAttempt(window.localStorage, source, result.status as "verified" | "failed" | "mismatched")) {
-      setResult(null);
-      setPreview(null);
-      setMessage("Resolved batch attempt cleared from this browser.");
-    } else setMessage("Could not clear the resolved attempt from browser storage.");
-  }
-
-  async function signAndSubmit() {
-    if (!preview || !source || !acknowledged) return;
-    setBusy(true); setMessage("");
-    try {
+  async function signAndSave() {
+    if (!source || !preview || !acknowledged || conflict || pendingAttempt?.status !== "empty") return;
+    await run(async (signal, current) => {
       const review = confirmUnsignedTestnetPaymentBatchReview(preview, { acknowledged: true });
       if (!review.ok) { setMessage(review.message); return; }
-      const signed = await adapter.signReviewedBatch(review.review, { approved: true });
+      if (hasOtherTestnetAttempt(window.localStorage, source, paymentBatchAttemptStorageKey(source)) || readTestnetPaymentBatchAttempt(window.localStorage, source).status !== "empty") { refresh(); setMessage("Resolve the existing transaction attempt first."); return; }
+      const signed = await adapter.signReviewedBatch(review.review, { approved: true, signal });
+      if (!current()) return;
       if (!signed.ok) { setMessage(signed.message); return; }
-      const saved = await persistSignedTestnetPaymentBatchAttempt(preview, signed.signedXdr, { storage: window.localStorage });
+      const saved = await persistSignedTestnetPaymentBatchAttempt(review.review, signed.signedXdr, { storage: window.localStorage, signal });
+      if (!current()) return;
       if (!saved.ok) { setMessage(saved.message); return; }
-      setMessage("Signed batch saved before broadcast. Checking the exact transaction and every operation on Testnet…");
-      const submitted = await submitPersistedTestnetPaymentBatchAttempt({
-        storage: window.localStorage,
-        source,
-        confirmWallet: (address) => adapter.confirmActiveTestnetAccount(address),
-      });
-      setResult(submitted);
-      if (submitted.status === "blocked") setMessage(submitted.message);
-      else if (submitted.status === "verified") setMessage("Every row was verified against a distinct successful operation on Stellar Testnet.");
-      else if (submitted.status === "pending") setMessage("The submission result is not yet conclusive. The signed batch remains saved; do not sign a replacement.");
-      else setMessage("The transaction is on-ledger, but one or more batch rows failed or did not match exactly.");
-    } catch { setMessage("The signing or submission result is uncertain. Check the saved attempt before taking further action."); }
-    finally { setBusy(false); }
+      setPreview(null); setAcknowledged(false); setResult(null);
+      setMessage("Signed batch saved. Nothing submitted. Review the saved rows, then choose Submit saved batch.");
+    });
   }
-
+  async function checkOrSubmit(submit: boolean) {
+    if (!source) return;
+    await run(async (signal, current) => {
+      const options = { storage: window.localStorage, source, signal };
+      const outcome = submit
+        ? await submitPersistedTestnetPaymentBatchAttempt({ ...options, confirmWallet: address => adapter.confirmActiveTestnetAccount(address) })
+        : await reconcilePersistedTestnetPaymentBatchAttempt(options);
+      if (!current()) return;
+      // An uncertain follow-up must not erase an earlier mismatch warning.
+      setResult(previous => previous?.status === "mismatched" && outcome.status !== "verified" && outcome.status !== "failed" ? previous : outcome);
+      setMessage(outcome.status === "verified" ? "Every row was independently verified on Stellar Testnet." : outcome.status === "blocked" || outcome.status === "expired" ? outcome.message : "The original signed batch remains saved. An uncertain result is not a failed payment; check the exact hash before continuing.");
+    });
+  }
+  async function clearResolvedAttempt() {
+    if (!source || !result) return;
+    if (!window.confirm("Clear the resolved local batch attempt? This cannot reverse a Testnet transaction.")) return;
+    await run(async (_signal, current) => {
+      const cleared = await clearResolvedTestnetPaymentBatchAttempt(window.localStorage, source, result);
+      if (!current()) return;
+      if (cleared) { setResult(null); setPreview(null); setMessage("Resolved batch attempt cleared from this browser."); }
+      else setMessage("No current independent resolution permits clearing this attempt.");
+    });
+  }
   const parsed = csv ? parsePaymentBatchCsv(csv) : null;
-  const previewRows = preview?.rows ?? (parsed?.ok ? parsed.batch.rows : []);
-
-  return <main className="workspace-shell">
-    <header className="workspace-nav"><Link className="workspace-brand" href="/app"><span>f</span> feyo</Link><nav aria-label="Batch payout navigation"><Link href="/app">Workspace</Link><Link href="/docs/payments">Payment docs</Link></nav><span className="network-pill"><i /> Stellar Testnet</span></header>
-    <section className="workspace-heading"><div><p className="workspace-eyebrow">Multi-payment transaction · Testnet only</p><h1>Batch payouts</h1><p>Upload up to 100 classic payments, review every decoded operation, sign once, then verify every recipient row.</p></div><div className="workspace-heading-meta"><span className="meta-label">SAFETY</span><strong>All-or-nothing</strong><small>No Mainnet or account creation</small></div></section>
-    <section className="workspace-card" aria-labelledby="batch-wallet-title"><div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="batch-wallet-title">Connect Freighter</h2></div></div><WalletConnection adapter={adapter} onStateChange={setWallet} /></section>
-    <section className="workspace-card" aria-labelledby="batch-upload-title"><p className="card-kicker">02 / CSV</p><h2 id="batch-upload-title">Upload payment rows</h2>
-      <p>Required header: <code>recipient,amount,asset</code>. Asset is <code>XLM</code> or <code>CODE:G_ISSUER</code>. Quoted CSV fields are supported. Any invalid row refuses the whole batch.</p>
-      <label htmlFor="batch-file">CSV file</label><input id="batch-file" type="file" accept=".csv,text/csv" onChange={(event) => void loadFile(event.currentTarget.files?.[0])} />
-      <label htmlFor="batch-csv">CSV contents</label><textarea id="batch-csv" rows={8} value={csv} onChange={(event) => { setCsv(event.target.value); setPreview(null); setResult(null); setIssues([]); }} placeholder={SAMPLE} />
-      <div className="wallet-actions"><button className="refresh-button" type="button" onClick={() => { setCsv(SAMPLE); setPreview(null); setIssues([]); setResult(null); }}>Load sample</button><button className="wallet-button wallet-button-primary" type="button" disabled={!source || !csv.trim() || busy || pendingAttempt?.status === "stored" || pendingAttempt?.status === "invalid"} onClick={() => void buildPreview()}>{busy ? "Working…" : "Validate and build preview"}</button></div>
-      {source && pendingAttempt?.status === "stored" && <div role="alert"><p>A signed batch attempt is already stored for this account (version 4). Resolve its Testnet status before creating another batch.</p><button className="refresh-button" type="button" disabled={busy} onClick={() => void retrySavedAttempt()}>Retry the same signed batch and verify</button></div>}
-      {source && pendingAttempt?.status === "invalid" && <p role="alert">{pendingAttempt.message}</p>}
-      {!!issues.length && <ul className="field-errors" role="alert">{issues.map((issue, index) => <li key={`${issue.rowNumber}-${issue.field}-${index}`}>Row {issue.rowNumber} · {issue.field}: {issue.message}</li>)}</ul>}
-      {previewRows.length > 0 && <div className="table-scroll"><table><caption>{preview ? "Decoded transaction rows — verify every recipient and amount" : "Parsed CSV rows — no transaction built yet"}</caption><thead><tr><th>CSV row</th><th>Recipient</th><th>Amount</th><th>Asset / issuer</th><th>Duplicate</th></tr></thead><tbody>{previewRows.map((row, index) => <tr key={`${row.rowNumber}-${index}`}><td>{row.rowNumber}</td><td><code>{row.destination}</code></td><td>{row.amount}</td><td>{row.asset.type === "native" ? "XLM" : `${row.asset.code} · ${row.asset.issuer}`}</td><td>{row.duplicateOf ? `Duplicate of row ${row.duplicateOf}` : "—"}</td></tr>)}</tbody></table></div>}
-      {preview && <><h3>Totals and transaction fee</h3><ul>{preview.totals.map((total, index) => <li key={index}>{total.amount} {total.asset.type === "native" ? "XLM" : `${total.asset.code} (${total.asset.issuer})`}</li>)}</ul><p>Total network fee: {preview.totalFeeStroops} stroops · {preview.rows.length} operations · expires at {new Date(Number(preview.maxTime) * 1000).toLocaleTimeString()}</p>
-        <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I reviewed every decoded destination, amount, asset, duplicate and total.</label>
-        <button className="wallet-button wallet-button-primary" type="button" disabled={!acknowledged || busy} onClick={() => void signAndSubmit()}>{busy ? "Signing / checking…" : "Sign once and submit this batch"}</button></>}
-      {message && <p role="status">{message}</p>}
-      {result?.status === "verified" && result.verification.status === "verified" && <div role="status"><h3>Verified per recipient</h3><ul>{result.verification.evidence.map((evidence) => <li key={evidence.operationId}>CSV row operation {evidence.operationId}: {evidence.destination} · {evidence.amountStroops} stroops</li>)}</ul></div>}
-      {result?.status === "mismatched" && <p role="alert">Rows requiring investigation (CSV row numbers): {result.verification.status === "mismatched" ? result.verification.rowIndexes.map((index) => preview?.rows[index]?.rowNumber ?? index + 2).join(", ") : "unknown"}</p>}
-      {result && ["verified", "failed", "mismatched"].includes(result.status) && <button className="refresh-button" type="button" onClick={clearResolvedAttempt}>Clear resolved local attempt</button>}
-      <p className="wallet-description">A transaction succeeds or fails as a whole. A successful transaction is not enough: Feyo checks that each expected row maps to a distinct payment operation. Never upload secrets. This Testnet-only workflow does not support Mainnet, memos or splitting batches over 100 rows.</p>
-    </section>
-  </main>;
+  const saved = pendingAttempt?.status === "stored" ? pendingAttempt.attempt : null;
+  const displayed = saved?.preview ?? preview;
+  const previewRows = displayed?.rows ?? (parsed?.ok ? parsed.batch.rows : []);
+  return <section className="workspace-card" aria-labelledby="batch-upload-title"><p className="card-kicker">02 / CSV</p><h2 id="batch-upload-title">Upload payment rows</h2>
+    <p>Required header: <code>recipient,amount,asset</code>. Asset is <code>XLM</code> or <code>CODE:G_ISSUER</code>. Quoted CSV fields are supported. Any invalid row refuses the whole batch.</p>
+    <label htmlFor="batch-file">CSV file</label><input id="batch-file" type="file" accept=".csv,text/csv" disabled={busy || !!saved} onChange={event => void loadFile(event.currentTarget.files?.[0])} />
+    <label htmlFor="batch-csv">CSV contents</label><textarea id="batch-csv" rows={8} value={csv} disabled={busy || !!saved} onChange={event => { setCsv(event.target.value); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); }} placeholder={SAMPLE} />
+    <div className="wallet-actions"><button className="refresh-button" type="button" disabled={busy || !!saved} onClick={() => { setCsv(SAMPLE); setPreview(null); setIssues([]); setResult(null); setAcknowledged(false); }}>Load sample</button><button className="wallet-button wallet-button-primary" type="button" disabled={!source || !csv.trim() || busy || conflict || pendingAttempt?.status !== "empty"} onClick={() => void buildPreview()}>{busy ? "Working…" : "Validate and build preview"}</button>{busy && <button className="refresh-button" type="button" onClick={cancel}>Stop waiting</button>}</div>
+    {source && conflict && <p role="alert">An unresolved payment or claim blocks a new batch. Resolve it in the workspace first.</p>}
+    {pendingAttempt?.status === "invalid" && <p role="alert">{pendingAttempt.message}</p>}
+    {saved && <div role="alert"><p>A signed batch attempt is stored for this account (version 4). Resolve its Testnet status before creating another batch.</p><p>Exact transaction hash: <code>{saved.transactionHash}</code></p><p>{saved.broadcastRequested ? "Broadcast was requested; its outcome may still be uncertain." : "Saved before broadcast; no submission requested by this record."}</p><div className="wallet-actions"><button className="refresh-button" type="button" disabled={busy} onClick={() => void checkOrSubmit(false)}>Check exact hash</button><button className="wallet-button wallet-button-primary" type="button" disabled={busy || conflict || !!result && result.status !== "pending" && result.status !== "blocked"} onClick={() => void checkOrSubmit(true)}>{saved.broadcastRequested ? "Retry identical signed batch" : "Submit saved batch"}</button></div></div>}
+    {!!issues.length && <ul className="field-errors" role="alert">{issues.map((issue, index) => <li key={`${issue.rowNumber}-${issue.field}-${index}`}>Row {issue.rowNumber} · {issue.field}: {issue.message}</li>)}</ul>}
+    {previewRows.length > 0 && <div className="table-scroll" role="region" aria-label="Batch payment rows" tabIndex={0}><table><caption>{saved ? "Saved signed transaction rows" : preview ? "Decoded transaction rows — verify every recipient and amount" : "Parsed CSV rows — no transaction built yet"}</caption><thead><tr><th>CSV row</th><th>Recipient</th><th>Amount</th><th>Asset / issuer</th><th>Duplicate</th></tr></thead><tbody>{previewRows.map((row, index) => {
+      const destination = parseStellarDestination(row.destination);
+      return <tr key={`${row.rowNumber}-${index}`}><td>{row.rowNumber}</td><td><code>{row.destination}</code>{destination?.muxedId !== undefined && <p>Base account <code>{destination.baseAddress}</code> · ID {destination.muxedId}</p>}</td><td>{row.amount}</td><td>{row.asset.type === "native" ? "XLM" : `${row.asset.code} · ${row.asset.issuer}`}</td><td>{row.duplicateOf ? `Duplicate of row ${row.duplicateOf}` : "—"}</td></tr>;
+    })}</tbody></table></div>}
+    {displayed && <><h3>Totals and transaction fee</h3><ul>{displayed.totals.map((total, index) => <li key={index}>{total.amount} {total.asset.type === "native" ? "XLM" : `${total.asset.code} (${total.asset.issuer})`}</li>)}</ul><p>Total network fee: {displayed.totalFeeStroops} stroops · {displayed.rows.length} operations · expires at {new Date(Number(displayed.maxTime) * 1000).toLocaleTimeString()}</p></>}
+    {preview && !saved && <><label><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /> I reviewed every decoded destination, amount, asset, duplicate and total.</label><button className="wallet-button wallet-button-primary" type="button" disabled={!acknowledged || busy || conflict} onClick={() => void signAndSave()}>Sign once and save batch</button></>}
+    {message && <p role="status">{message}</p>}
+    {result?.status === "verified" && <div role="status"><h3>Verified per recipient</h3>{result.verification.evidence.map(evidence => <VerifiedPaymentReceipt key={evidence.operationId} evidence={evidence} />)}</div>}
+    {result?.status === "mismatched" && <p role="alert">A ledger mismatch needs investigation. The saved attempt cannot be cleared or replaced. CSV rows: {result.verification.status === "mismatched" ? result.verification.rowIndexes.map(index => saved?.preview.rows[index]?.rowNumber ?? index + 2).join(", ") : "unknown"}</p>}
+    {result && ["verified", "failed", "expired"].includes(result.status) && <button className="refresh-button" type="button" disabled={busy} onClick={() => void clearResolvedAttempt()}>Clear resolved local attempt</button>}
+    <p className="wallet-description">A transaction succeeds or fails as a whole. Feyo requires a distinct successful payment operation for every row. Never upload secrets. Testnet only: no Mainnet, memos, account creation or splitting batches over 100 rows.</p>
+  </section>;
 }

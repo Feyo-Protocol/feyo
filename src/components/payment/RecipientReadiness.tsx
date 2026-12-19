@@ -102,7 +102,7 @@ export function RecipientReadiness({
       </div>
 
       {parsedDestination?.muxedId !== undefined && (
-        <p className="recipient-readiness__message">Muxed destination <code>{parsedDestination.address}</code> represents base account <code>{parsedDestination.baseAddress}</code> with recipient ID <code>{parsedDestination.muxedId}</code>. Horizon readiness is checked against the base account; the payment retains the full M-address.</p>
+        <p className="recipient-readiness__message">Muxed destination <code>{parsedDestination.address}</code> represents base account <code>{parsedDestination.baseAddress}</code> with recipient ID <code>{parsedDestination.muxedId}</code>. Horizon readiness is checked against the base account; the payment retains the full M-address. If you were also given a memo, ask the recipient which format they require; combining both can confuse the receiver. Feyo does not accept memos here.</p>
       )}
 
       {!requestIsValid ? (

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createVerifiedTestnetReceipt, shareableTestnetReceipt } from "../../lib/payments/receipt";
 import { receiptFragment } from "../../lib/payments/receipt-link";
+import { parseStellarDestination } from "../../lib/stellar/address";
 import { explorerUrl } from "./status-model";
 
 interface VerifiedPaymentReceiptProps {
@@ -19,6 +20,7 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
   if (!receipt) return null;
   const shareable = shareableTestnetReceipt(receipt);
   if (!shareable) return null;
+  const destination = parseStellarDestination(receipt.destination);
   const fragment = receiptFragment(receipt);
   const shareableText = shareable;
   const ledgerUrl = explorerUrl(receipt.transactionHash, receipt.network);
@@ -55,7 +57,7 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
         <div><dt>Transaction hash</dt><dd><code>{receipt.transactionHash}</code></dd></div>
         <div><dt>Payment operation</dt><dd>{receipt.operationId}</dd></div>
         <div><dt>Source</dt><dd><code>{receipt.source}</code></dd></div>
-        <div><dt>Destination</dt><dd><code>{receipt.destination}</code></dd></div>
+        <div><dt>Destination</dt><dd><code>{receipt.destination}</code>{destination?.muxedId !== undefined && <small>Muxed destination · base account <code>{destination.baseAddress}</code> · recipient ID <code>{destination.muxedId}</code></small>}</dd></div>
       </dl>
       <p className="verified-receipt__warning">Sharing the full transaction hash lets others find both public wallet addresses on-chain. The copied version shortens displayed addresses, but the hash remains linkable.</p>
       <p><a href={ledgerUrl} target="_blank" rel="noopener noreferrer">Open public Testnet ledger record (opens in a new tab)</a></p>

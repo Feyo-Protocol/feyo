@@ -1,9 +1,10 @@
+import { installConsumer } from "../../test-utils/install-consumer.mjs";
 // Packs @feyo/testnet-payment-verifier, installs the tarball in a temporary folder outside the
 // repository and exercises it only through the package entry, with a mocked fetch (no network).
 // Run after `npm run verifier:build` (the `verifier:test` script does both).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -25,11 +26,7 @@ let packedTarball;
 let verifier;
 
 function install(dir, tarball) {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "consumer", private: true }));
-  // Offline: install the packed package and this checkout's peer SDK as local package sources.
-  const sdk = `file:${join(repoRoot, "node_modules/@stellar/stellar-sdk")}`;
-  execFileSync(process.execPath, [npmCli, "install", "--offline", "--ignore-scripts", "--legacy-peer-deps", "--no-audit", "--no-fund", tarball, sdk], { cwd: dir, stdio: "pipe" });
+  installConsumer({ repoRoot, dir, tarball, packageDir, npmCli });
 }
 
 before(() => {

@@ -867,8 +867,8 @@ export async function verifyTestnetPaymentBatch(
   if (!txJson.ok) return { status: "malformed", transactionHash, message: "Horizon transaction response was malformed.", details: txJson.result.status === "malformed" ? txJson.result.details : undefined };
   const tx = parseTransaction(txJson.payload, transactionHash);
   if (!tx.ok) return { status: "malformed", transactionHash, message: tx.details };
-  if (!tx.value.successful) return { status: "failed", transactionHash, message: "Testnet recorded the batch transaction as failed; no row is verified." };
   if (tx.value.source !== input.source) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: input.rows.map((_, index) => index), message: "Transaction source does not match the reviewed batch payer." };
+  if (!tx.value.successful) return { status: "failed", transactionHash, message: "Testnet recorded the batch transaction as failed; no row is verified." };
   let operationsResponse: Response;
   try { operationsResponse = await client.getOperations(transactionHash, options.signal); }
   catch (error) { return { status: "unavailable", transactionHash, message: "Could not read batch operation evidence.", details: error instanceof Error ? error.message : String(error) }; }
@@ -878,6 +878,8 @@ export async function verifyTestnetPaymentBatch(
   if (!isRecord(operationsJson.payload) || !isRecord(operationsJson.payload._embedded) || !Array.isArray(operationsJson.payload._embedded.records)) return { status: "malformed", transactionHash, message: "Horizon batch operation records were malformed." };
   const records = operationsJson.payload._embedded.records;
   if (records.length !== tx.value.operationCount || tx.value.operationCount !== input.rows.length) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: input.rows.map((_, index) => index), message: "The transaction operation count does not equal the reviewed batch row count." };
+  const ids = records.map(item => isRecord(item) ? item.id : undefined);
+  if (new Set(ids).size !== records.length) return { status: "malformed", transactionHash, message: "Duplicate operation identities are not distinct batch evidence." };
   const payments: ParsedPaymentOperation[] = [];
   for (const [index, item] of records.entries()) {
     const parsed = parsePaymentOperation(item, transactionHash, index);

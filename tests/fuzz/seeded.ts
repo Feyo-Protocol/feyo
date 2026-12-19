@@ -77,6 +77,7 @@ function shrinkValue<T>(value: T): T[] {
 export async function checkProperty<T>(options: {
   name: string;
   seed: number;
+  baseSeed?: number;
   iterations: number;
   generate: (random: Random, index: number) => T;
   check: (input: T) => void | Promise<void>;
@@ -107,7 +108,8 @@ export async function checkProperty<T>(options: {
       }
       const message = [
         `Fuzz property failed: ${options.name}`,
-        `seed=${options.seed >>> 0}`,
+        `seed=${(options.baseSeed ?? options.seed) >>> 0}`,
+        `propertySeed=${options.seed >>> 0}`,
         `iteration=${index}`,
         `input=${JSON.stringify(input)}`,
         `shrunk=${JSON.stringify(smallest)}`,

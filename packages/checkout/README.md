@@ -56,7 +56,7 @@ await watch.done; // "stopped" or "expired"
 Watching reads public Stellar Testnet Horizon payments only. The default watch
 lasts five minutes; `maxDurationMs` is bounded to 1 second–15 minutes and the
 poll interval to 1–30 seconds. HTTP 429 responses trigger exponential backoff
-(up to one minute). The watcher also stops when the page is hidden/unloaded.
+(up to one minute). The watcher also stops on `pagehide` when leaving or unloading the page. Switching to another tab alone does not stop it. An independent timer enforces the limit even if a provider or response body stalls.
 
 A **possible match** means only that a successful incoming classic payment to
 the requested G/M destination, after the selected start time, had the exact
@@ -64,7 +64,7 @@ amount and asset identity (including issuer). Request links have no unique
 reference, so an unrelated payment can match and a match does **not** prove an
 order was paid. Verify the exact transaction hash and operation on the public
 ledger before fulfilling an order. This client package is not a server-side
-payment processor.
+payment processor. Each scan reads at most five pages of 200 records; reaching that cap reports an error and matching history may be incomplete. Transient failures do not mean that no payment occurred.
 
 ## Optional status custom element
 

@@ -4,7 +4,7 @@ import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./netwo
 import { isValidStellarPublicKey } from "./address";
 import { paymentSignerError } from "./signers";
 import { amountToStroops } from "./statement";
-import { paymentAttemptStorageKey, claimAttemptStorageKey } from "./attempt-keys";
+import { hasOtherTestnetAttempt, claimAttemptStorageKey } from "./attempt-keys";
 import type { WalletProvider } from "../../wallet/types";
 
 type ReadOptions = { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => Date };
@@ -153,7 +153,7 @@ async function locked<T>(source: string, work: () => Promise<Result<T>>): Promis
 export async function saveClaimAttempt(storage: StorageAccess, preview: ClaimPreview, signedXdr: string): Promise<Result<ClaimAttempt>> {
   return locked(preview.source, async () => {
     const existing = readClaimAttempt(storage, preview.source);
-    if (!existing.ok || existing.value || storage.getItem(paymentAttemptStorageKey(preview.source)) !== null) return failed("Resolve the existing transaction attempt first.");
+    if (!existing.ok || existing.value || hasOtherTestnetAttempt(storage, preview.source, claimAttemptStorageKey(preview.source))) return failed("Resolve the existing transaction attempt first.");
     if (!isReviewed(preview) || clock({}) >= BigInt(preview.expires) || !matchingEnvelope(preview, signedXdr, true)) return failed("The signed envelope does not match the reviewed claim.");
     const attempt = { preview, signedXdr, broadcastRequested: false };
     save(storage, attempt);
@@ -191,7 +191,7 @@ export async function resolveClaimAttempt(storage: StorageAccess, source: string
       }
     }
     if (!submit || outcome !== "absent" || attempt.broadcastRequested) return { ok: true, value: "uncertain" };
-    if (storage.getItem(paymentAttemptStorageKey(source)) !== null || !await confirmWallet() || clock(options) >= BigInt(attempt.preview.expires) || options.signal?.aborted) return failed("Existing payment, changed wallet or expired review. Nothing was submitted.");
+    if (hasOtherTestnetAttempt(storage, source, claimAttemptStorageKey(source)) || !await confirmWallet() || clock(options) >= BigInt(attempt.preview.expires) || options.signal?.aborted) return failed("Existing payment, changed wallet or expired review. Nothing was submitted.");
     try {
       const check = await preflight(source, attempt.preview.balance, options, BigInt(attempt.preview.fee));
       if (BigInt(check.sequence) + BigInt(1) !== BigInt(attempt.preview.sequence) || !await confirmWallet() || clock(options) >= BigInt(attempt.preview.expires) || options.signal?.aborted || evaluateClaimCondition(attempt.preview.balance.condition, attempt.preview.balance.createdAt, clock(options)).state !== "can_claim_now") return failed("Claim condition, sequence or wallet changed. Nothing was submitted.");

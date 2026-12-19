@@ -306,3 +306,17 @@ test("encrypted backup preserves a signed attempt and refuses to replace a diffe
   assert.equal(await applyRestore(conflict, target, locks), 0);
   assert.equal(JSON.parse(target.getItem(key)!).broadcastRequested, true);
 });
+
+
+test("a saved batch blocks ordinary payment persistence and broadcast under the same account lock", async () => {
+  const f = await signedFixture();
+  const key = "feyo.testnet.payment-attempt.v4." + source;
+  const target = storage(); target.setItem(key, "unresolved-batch");
+  const options = { storage: target, now: () => now, withLock: async <T>(_name: string, work: () => Promise<T>) => work() };
+  assert.equal((await persistSignedTestnetPaymentAttempt(f.review.review, f.signedXdr, options)).ok, false);
+  f.store.setItem(key, "unresolved-batch");
+  const posts: string[] = [];
+  const outcome = await submitPersistedTestnetPaymentAttempt(f.attempt, { storage: f.store, now: () => now,
+    withLock: options.withLock, confirmWallet: async () => true, fetchImpl: horizon(f.attempt, "missing", posts) });
+  assert.equal(outcome.status, "blocked"); assert.equal(posts.length, 0);
+});

@@ -315,7 +315,7 @@
     "href": "/docs/payments#csv-batch-payouts",
     "title": "Payment intents",
     "section": "CSV batch payouts",
-    "summary": "Open Batch payouts to upload a CSV (or view the fixture-only batch example to see CSV review and per-row result rendering without signing). with the exact header recipient,amou"
+    "summary": "Open Batch payouts to upload a CSV (or view the fixture-only batch example to see CSV review and per-row result rendering without signing) with the exact header recipient,amoun"
   },
   {
     "href": "/docs/payments#boundaries",

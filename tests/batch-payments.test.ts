@@ -19,8 +19,8 @@ const csv = `recipient,amount,asset\n${DESTINATIONS[0]},1,XLM\n${DESTINATIONS[1]
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 function account(address: string, balance = "100.0000000") {
-  return { account_id: address, sequence: "123", thresholds: { med_threshold: 1 }, signers: [{ key: address, type: "ed25519_public_key", weight: 1 }], balances: [
-    { asset_type: "native", balance },
+  return { subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, account_id: address, sequence: "123", thresholds: { med_threshold: 1 }, signers: [{ key: address, type: "ed25519_public_key", weight: 1 }], balances: [
+    { asset_type: "native", balance, selling_liabilities: "0" },
     { asset_type: "credit_alphanum4", asset_code: "USD", asset_issuer: ISSUER, balance: "100.0000000", selling_liabilities: "0.0000000", buying_liabilities: "0.0000000", limit: "922337203685.4775807", is_authorized: true },
   ] };
 }
@@ -28,6 +28,7 @@ function account(address: string, balance = "100.0000000") {
 function horizonFetch(sourceBalance = "100.0000000") {
   return async (input: string | URL | Request) => {
     const url = String(input);
+    if (url.includes("/ledgers?")) return json({ _embedded: { records: [{ sequence: 99, base_reserve_in_stroops: 5000000, closed_at: new Date().toISOString() }] } });
     if (url.endsWith("/fee_stats")) return json({ last_ledger_base_fee: "100", fee_charged: { p70: "150" } });
     const address = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
     return json(account(address, address === SOURCE ? sourceBalance : "10.0000000"));
@@ -184,7 +185,10 @@ test("the signed batch must preserve every reviewed operation exactly", async ()
   assert.equal(validateSignedTestnetPaymentBatch(result.preview, makeSignedVariant(changed)), false);
   const values = new Map<string, string>();
   const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } };
-  const saved = await persistSignedTestnetPaymentBatchAttempt(result.preview, signed.toXDR(), { storage, now: () => new Date("2026-12-18T10:01:00Z"), withLock: async (_name, work) => work() });
+  const reviewed = confirmUnsignedTestnetPaymentBatchReview(result.preview, { acknowledged: true });
+  assert.ok(reviewed.ok);
+  if (!reviewed.ok) return;
+  const saved = await persistSignedTestnetPaymentBatchAttempt(reviewed.review, signed.toXDR(), { storage, withLock: async (_name, work) => work() });
   assert.equal(saved.ok, true);
   assert.equal(readTestnetPaymentBatchAttempt(storage, SOURCE).status, "stored");
   assert.ok(values.has(paymentBatchAttemptStorageKey(SOURCE)));
@@ -192,14 +196,18 @@ test("the signed batch must preserve every reviewed operation exactly", async ()
   if (saved.ok) {
     const hash = saved.attempt.transactionHash;
     const calls: Array<{ url: string; method: string }> = [];
+    let accepted = false;
     const fetchImpl: typeof fetch = async (input, init) => {
       const url = String(input);
       const method = init?.method ?? "GET";
       calls.push({ url, method });
       if (method === "POST") {
         assert.equal(new URLSearchParams(String(init?.body)).get("tx"), signed.toXDR());
+        accepted = true;
         return json({ hash });
       }
+      if (url.endsWith(`/transactions/${hash}`) && !accepted) return json({}, 404);
+      if (!url.includes("/transactions/")) return horizonFetch()(input);
       if (url.endsWith(`/transactions/${hash}`)) return json({ hash, ledger: 99, successful: true, created_at: new Date(Number(result.preview.minTime) * 1000).toISOString(), source_account: SOURCE, operation_count: result.preview.rows.length });
       return json({ _embedded: { records: result.preview.rows.map((row, index) => ({
         id: String(900 + index), transaction_hash: hash, transaction_successful: true,
@@ -208,13 +216,16 @@ test("the signed batch must preserve every reviewed operation exactly", async ()
       })) } });
     };
     const submitted = await submitPersistedTestnetPaymentBatchAttempt({
+      withLock: async (_name, work) => work(),
       storage, source: SOURCE, confirmWallet: async () => true, fetchImpl,
       now: () => new Date(Number(result.preview.minTime) * 1000 + 5_000),
     });
     assert.equal(submitted.status, "verified");
-    assert.deepEqual(calls.map((call) => call.method), ["POST", "GET", "GET"]);
+    assert.equal(calls[0].method, "GET");
+    assert.equal(calls.filter(call => call.method === "POST").length, 1);
     assert.equal(readTestnetPaymentBatchAttempt(storage, SOURCE).status, "stored");
-    assert.equal(clearResolvedTestnetPaymentBatchAttempt(storage, SOURCE, "verified"), true);
+    assert.equal(await clearResolvedTestnetPaymentBatchAttempt(storage, SOURCE, "verified", { withLock: async (_name, work) => work() }), false);
+    assert.equal(await clearResolvedTestnetPaymentBatchAttempt(storage, SOURCE, submitted, { withLock: async (_name, work) => work() }), true);
     assert.equal(readTestnetPaymentBatchAttempt(storage, SOURCE).status, "empty");
   }
   values.set(paymentBatchAttemptStorageKey(SOURCE), JSON.stringify({ version: 4, source: SOURCE }));

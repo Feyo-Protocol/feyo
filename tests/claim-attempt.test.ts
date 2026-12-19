@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { prepareClaim, signReviewedClaim } from "../src/lib/stellar/claim-attempt";
+import { prepareClaim, signReviewedClaim, saveClaimAttempt, resolveClaimAttempt } from "../src/lib/stellar/claim-attempt";
 import { parseClaimableBalance } from "../src/lib/stellar/claimable-balances";
 import { STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
 import type { WalletProvider } from "../src/wallet/types";
@@ -59,4 +59,29 @@ test("claim refuses insufficient XLM, missing exact trustline, expired predicate
   const expired = { ...row, claimants: [{ destination: source, predicate: { abs_before_epoch: "1" } }] };
   assert.equal((await prepareClaim(source, parseClaimableBalance(expired, source)!, { now, fetchImpl: fixtures(expired as unknown as typeof row) })).ok, false);
   assert.equal((await prepareClaim(source, parsed, { now, fetchImpl: fixtures({ ...row, amount: "3.0000000" }) })).ok, false);
+});
+
+
+test("an unresolved batch blocks claim persistence and broadcast through the shared account lock", async () => {
+  const previous = Object.getOwnPropertyDescriptor(navigator, "locks");
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (name: string, _options: unknown, work: () => unknown) => {
+    assert.equal(name, "feyo:testnet:submit:" + source); return work();
+  } } });
+  try {
+    const options = { now: () => new Date(), fetchImpl: fixtures() };
+    const prepared = await prepareClaim(source, parseClaimableBalance(row, source)!, options); assert.ok(prepared.ok);
+    const signed = await signReviewedClaim(prepared.value, provider(), async () => true, true, options); assert.ok(signed.ok);
+    const entries = new Map<string, string>();
+    const storage = { getItem: (key: string) => entries.get(key) ?? null, setItem: (key: string, value: string) => { entries.set(key, value); }, removeItem: (key: string) => { entries.delete(key); } };
+    const saved = await saveClaimAttempt(storage, prepared.value, signed.value); assert.ok(saved.ok);
+    entries.set("feyo.testnet.payment-attempt.v4." + source, "unresolved-batch");
+    let posts = 0;
+    const outcome = await resolveClaimAttempt(storage, source, true, async () => true, { ...options, fetchImpl: async (input, init) => {
+      if (init?.method === "POST") posts++;
+      return String(input).includes("/transactions/") ? new Response("{}", { status: 404 }) : fixtures()(input, init);
+    } });
+    assert.equal(outcome.ok, false); assert.equal(posts, 0);
+    entries.delete("feyo.testnet.claim-attempt.v1." + source);
+    assert.equal((await saveClaimAttempt(storage, prepared.value, signed.value)).ok, false);
+  } finally { if (previous) Object.defineProperty(navigator, "locks", previous); else Reflect.deleteProperty(navigator, "locks"); }
 });

@@ -1,6 +1,6 @@
 # Parser fuzzing
 
-`tests/fuzz.test.ts` exercises the untrusted-input boundaries without adding a dependency or contacting a live service. The default run is part of `npm test`: it uses the fixed seed `0x105f3e70` and 100 generated cases per property. Failures report the seed, iteration, original input and a greedily shrunk input so the case can be repeated.
+`tests/fuzz.test.ts` exercises the untrusted-input boundaries without adding a dependency or contacting a live service. The default run is part of `npm test`: it uses the fixed seed `0x105f3e70` and 100 generated cases per property. Failures report the global replay `seed`, the derived `propertySeed`, iteration, original input and a greedily shrunk input so the case can be repeated. Set `FEYO_FUZZ_SEED` to the global `seed`, not `propertySeed`. A normal regression test verifies that the emitted seed and shrink reproduce an intentional fixture failure.
 
 To reproduce a report, use its seed:
 

@@ -1,7 +1,8 @@
 import { contactKey, validContacts } from "./payments/contacts";
 import { isValidStellarPublicKey } from "./stellar/address";
-import { paymentAttemptStorageKey, claimAttemptStorageKey } from "./stellar/attempt-keys";
+import { paymentAttemptStorageKey, paymentBatchAttemptStorageKey, testnetAttemptStorageKeys, hasOtherTestnetAttempt } from "./stellar/attempt-keys";
 import { readTestnetPaymentAttempt } from "./stellar/payment-attempt";
+import { readTestnetPaymentBatchAttempt } from "./payments/batch";
 import { readClaimAttempt } from "./stellar/claim-attempt";
 
 const iterations = 600_000;
@@ -18,7 +19,7 @@ export type RestorePlan = { entries: BackupEntry[]; skipped: number };
 function accountFor(key: string): string | null {
   const address = key.slice(key.lastIndexOf(".") + 1);
   return isValidStellarPublicKey(address) &&
-    (key === paymentAttemptStorageKey(address) || key === claimAttemptStorageKey(address)) ? address : null;
+    testnetAttemptStorageKeys(address).includes(key) ? address : null;
 }
 
 function validated(key: string, raw: string): boolean {
@@ -32,6 +33,7 @@ function validated(key: string, raw: string): boolean {
     if (!account) return false;
     const storage = { getItem: (requested: string) => requested === key ? raw : null };
     if (key === paymentAttemptStorageKey(account)) return readTestnetPaymentAttempt(storage, account).status === "stored";
+    if (key === paymentBatchAttemptStorageKey(account)) return readTestnetPaymentBatchAttempt(storage, account).status === "stored";
     const claim = readClaimAttempt(storage, account);
     return claim.ok && claim.value !== null;
   } catch { return false; }
@@ -88,8 +90,7 @@ export async function previewRestore(file: string, password: string, storage: Pi
     if (typeof raw !== "string" || !validated(key, raw)) { skipped++; continue; }
     const previous = storage.getItem(key);
     const account = accountFor(key);
-    const opposite = account && (key === paymentAttemptStorageKey(account) ? claimAttemptStorageKey(account) : paymentAttemptStorageKey(account));
-    const blocked = !!account && ((previous !== null && previous !== raw) || (opposite && storage.getItem(opposite) !== null) || (accounts.get(account) ?? 0) > 1);
+    const blocked = !!account && ((previous !== null && previous !== raw) || hasOtherTestnetAttempt(storage, account, key) || (accounts.get(account) ?? 0) > 1);
     entries.push({ key, value: raw, previous, action: blocked ? "blocked" : previous === raw ? "keep" : previous === null ? "add" : "replace" });
   }
   return { entries, skipped };
@@ -103,7 +104,7 @@ export async function applyRestore(plan: RestorePlan, storage: WriteStorage, loc
     for (const entry of changes) {
       if (!validated(entry.key, entry.value) || storage.getItem(entry.key) !== entry.previous) throw Error("Local data changed; preview again.");
       const source = accountFor(entry.key);
-      if (source && (entry.previous !== null || storage.getItem(entry.key === paymentAttemptStorageKey(source) ? claimAttemptStorageKey(source) : paymentAttemptStorageKey(source)) !== null)) throw Error("An unresolved transaction already exists.");
+      if (source && (entry.previous !== null || hasOtherTestnetAttempt(storage, source, entry.key))) throw Error("An unresolved transaction already exists.");
     }
     const written: BackupEntry[] = [];
     try {

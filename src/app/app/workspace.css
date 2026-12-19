@@ -188,3 +188,13 @@
 .incoming-match { margin: 0; font-weight: 750; }
 .incoming-match::before { content: "= "; }
 .incoming-list .refresh-button, .incoming-payments > .refresh-button { justify-self: start; }
+
+/* Keep exact addresses readable inside batch cards and scroll only the table. */
+.batch-workspace { overflow-wrap: anywhere; }
+.batch-workspace > .workspace-card { margin-bottom: 18px; }
+.batch-workspace textarea { display: block; width: 100%; max-width: 100%; min-width: 0; margin: 8px 0 14px; padding: 12px; border: 1px solid #b9c8d9; border-radius: 8px; font: inherit; font-size: .8rem; }
+.batch-workspace input[type="file"] { display: block; max-width: 100%; margin: 8px 0 14px; }
+.table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; margin-top: 16px; }
+.table-scroll table { width: 100%; min-width: 40rem; border-collapse: collapse; text-align: left; font-size: .8rem; }
+.table-scroll th, .table-scroll td { padding: 10px; border-bottom: 1px solid #dce4ed; overflow-wrap: anywhere; }
+.table-scroll caption { margin-bottom: 10px; text-align: left; font-weight: 700; }

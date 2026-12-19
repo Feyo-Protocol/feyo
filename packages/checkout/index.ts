@@ -123,6 +123,7 @@ export function watchForPossiblePayments(
   const end = (reason: "expired" | "stopped") => {
     if (settled) return;
     settled = true;
+    clearTimeout(expiryTimer);
     controller.abort();
     if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
     finish(reason);
@@ -130,7 +131,7 @@ export function watchForPossiblePayments(
   };
   const onPageHide = () => end("stopped");
 
-  if (!validated?.ok || !destination || !Number.isSafeInteger(duration) || duration < MIN_DURATION_MS || duration > MAX_DURATION_MS ||
+  if (request.network !== "testnet" || !validated?.ok || !destination || !Number.isSafeInteger(duration) || duration < MIN_DURATION_MS || duration > MAX_DURATION_MS ||
     !Number.isSafeInteger(interval) || interval < MIN_POLL_MS || interval > MAX_POLL_MS || !Number.isFinite(startedAt)) {
     settled = true;
     report(() => options.onError?.("The payment request or bounded watch settings are invalid."));
@@ -139,7 +140,10 @@ export function watchForPossiblePayments(
     return { stop: () => undefined, done };
   }
 
+  const snapshot = validated.request;
   const deadline = now() + duration;
+  // Independent of provider promises, response bodies, injected clocks and polling backoff.
+  const expiryTimer = setTimeout(() => end("expired"), duration);
   let rateLimitDelay = interval;
   report(() => options.onStatus?.("waiting"));
   if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide, { once: true });
@@ -172,7 +176,7 @@ export function watchForPossiblePayments(
             exhausted = true;
             break;
           }
-          if (payment.to !== request.destination || !matchesAmountAndAsset(payment, { asset: requestAsset(validated.request), amount: validated.request.amount })) continue;
+          if (payment.to !== snapshot.destination || !matchesAmountAndAsset(payment, { asset: requestAsset(snapshot), amount: snapshot.amount })) continue;
           if (seen.has(payment.operationId)) continue;
           seen.add(payment.operationId);
           found = true;
@@ -180,6 +184,7 @@ export function watchForPossiblePayments(
         }
         if (exhausted || !result.value.nextCursor) break;
         cursor = result.value.nextCursor;
+        if (pageNumber === MAX_PAGES_PER_SCAN - 1) report(() => options.onError?.("This scan reached its 1000-record history limit; possible matches may be incomplete."));
       }
       if (found) report(() => options.onStatus?.("possible_match_found"));
       found = false;
@@ -209,6 +214,10 @@ export function registerCheckoutStatusElement(tagName = "feyo-checkout-status"):
     private status: CheckoutWatchStatus = "waiting";
 
     configure(details: CheckoutStatusDetails): void {
+      try {
+        const url = new URL(details.requestUrl);
+        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
+      } catch { return; }
       this.details = details;
       this.render();
     }

@@ -1,6 +1,7 @@
+import { installConsumer } from "../../test-utils/install-consumer.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -24,10 +25,7 @@ before(() => {
   const [packed] = JSON.parse(execFileSync(process.execPath, [npmCli, "pack", "--json", "--pack-destination", work], { cwd: packageDir, encoding: "utf8" }));
   const tarball = join(work, packed.filename);
   consumer = join(work, "consumer");
-  mkdirSync(consumer, { recursive: true });
-  writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "consumer", private: true }));
-  const sdk = `file:${join(repoRoot, "node_modules/@stellar/stellar-sdk")}`;
-  execFileSync(process.execPath, [npmCli, "install", "--offline", "--ignore-scripts", "--legacy-peer-deps", "--no-audit", "--no-fund", tarball, sdk], { cwd: consumer, stdio: "pipe" });
+  installConsumer({ repoRoot, dir: consumer, tarball, packageDir, npmCli });
   kit = createRequire(join(consumer, "index.js"))("@feyo/testnet-checkout-kit");
 });
 
@@ -124,4 +122,59 @@ test("backs off after HTTP 429 and can be stopped while waiting", async () => {
   watch.stop();
   assert.equal(await watch.done, "stopped");
   assert.equal(calls, 1);
+});
+
+test("fixed deadline settles even if fetch or its body ignores cancellation", async () => {
+  for (const fetchImpl of [
+    async () => new Promise(() => {}),
+    async () => ({ ok: true, status: 200, json: () => new Promise(() => {}) }),
+  ]) {
+    const statuses = [], started = Date.now();
+    const watch = kit.watchForPossiblePayments(requestResult().request, {
+      maxDurationMs: 1000, pollIntervalMs: 1000, fetchImpl,
+      onStatus: status => statuses.push(status),
+    });
+    assert.equal(await watch.done, "expired");
+    assert.ok(Date.now() - started < 2500);
+    assert.deepEqual(statuses, ["waiting", "expired"]);
+  }
+});
+
+test("leaving the page stops the watcher and clears its deadline", async () => {
+  const page = new EventTarget();
+  globalThis.window = page;
+  try {
+    const statuses = [];
+    const watch = kit.watchForPossiblePayments(requestResult().request, {
+      maxDurationMs: 1000, fetchImpl: async () => new Promise(() => {}), onStatus: s => statuses.push(s),
+    });
+    page.dispatchEvent(new Event("pagehide"));
+    assert.equal(await watch.done, "stopped");
+    assert.deepEqual(statuses, ["waiting"]);
+  } finally { delete globalThis.window; }
+});
+
+test("429 backoff delays a second read and the validated request survives caller mutation", async () => {
+  const result = requestResult();
+  const calls = [], matches = [];
+  const mutableRequest = { ...result.request };
+  const watch = kit.watchForPossiblePayments(mutableRequest, {
+    maxDurationMs: 10_000, pollIntervalMs: 1000, since: new Date(Date.now() - 10_000),
+    fetchImpl: async () => { calls.push(Date.now()); return calls.length === 1 ? json({}, 429) : json({ _embedded: { records: [payment(201)] } }); },
+    onPossibleMatch: p => matches.push(p.operationId),
+  });
+  mutableRequest.destination = SOURCE;
+  for (let i = 0; i < 60 && matches.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 50));
+  watch.stop(); await watch.done;
+  assert.deepEqual(matches, ["201"]);
+  assert.ok(calls[1] - calls[0] >= 1900);
+});
+
+test("a TypeScript consumer resolves the installed public checkout entry and types out of tree", () => {
+  writeFileSync(join(consumer, "index.ts"), `
+import { createCheckoutLink, watchForPossiblePayments, type CheckoutWatchHandle } from '@feyo/testnet-checkout-kit';
+const link = createCheckoutLink('https://shop.example', '${DESTINATION}', '2.5');
+if (link.ok) { const handle: CheckoutWatchHandle = watchForPossiblePayments(link.request); handle.stop(); }
+`);
+  execFileSync(process.execPath, [join(repoRoot, "node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2020", "--module", "Node16", "--moduleResolution", "Node16", "index.ts"], { cwd: consumer, stdio: "pipe" });
 });

@@ -1,8 +1,11 @@
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { parsePaymentAmount } from "./money";
+import { MAX_STROOPS, parsePaymentAmount } from "./money";
 import type { PaymentAsset } from "./intent";
 import { isValidStellarPublicKey, parseStellarDestination } from "../stellar/address";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../stellar/network";
+import { paymentSignerError } from "../stellar/signers";
+import { hasOtherTestnetAttempt, paymentBatchAttemptStorageKey } from "../stellar/attempt-keys";
+export { paymentBatchAttemptStorageKey } from "../stellar/attempt-keys";
 import { assessIssuedAssetPaymentAccounts } from "../stellar/issued-asset-readiness";
 import { createTestnetHorizonVerificationClient, verifyTestnetPaymentBatch, type TestnetPaymentBatchVerificationResult } from "../stellar/payment-verification";
 
@@ -166,7 +169,7 @@ export function parsePaymentBatchCsv(csv: unknown): ParsePaymentBatchResult {
   return { ok: true, batch: { rows, totals: [...totalsByAsset.values()], duplicateRows: rows.filter((row) => row.duplicateOf !== undefined).map((row) => row.rowNumber) } };
 }
 
-export interface BatchPreviewOptions { fetchImpl?: typeof fetch; now?: () => Date; signal?: AbortSignal; validitySeconds?: number }
+export interface BatchPreviewOptions { fetchImpl?: typeof fetch; now?: () => Date; signal?: AbortSignal; validitySeconds?: number; timeoutMs?: number }
 export interface UnsignedTestnetBatchPreview {
   source: string;
   rows: BatchPaymentRow[];
@@ -204,7 +207,7 @@ export function confirmUnsignedTestnetPaymentBatchReview(preview: UnsignedTestne
   if (input.acknowledged !== true) return { ok: false, message: "Review every decoded row and confirm before continuing." };
   try {
     const decoded = decodeUnsignedTestnetPaymentBatchXdr(preview?.unsignedXdr);
-    if (!decoded.ok || decoded.value.source !== preview.source || decoded.value.sequence !== preview.sequence || decoded.value.feeStroops !== preview.totalFeeStroops || decoded.value.minTime !== preview.minTime || decoded.value.maxTime !== preview.maxTime || decoded.value.rows.length !== preview.rows.length || decoded.value.rows.some((row, index) => !sameRow(row, preview.rows[index])) || !/^(?:0|[1-9]\d{0,18})$/.test(preview.sourceAccountSequence) || BigInt(preview.sourceAccountSequence) + BigInt(1) !== BigInt(preview.sequence) || !INTEGER.test(preview.feeStroops) || BigInt(preview.feeStroops) * BigInt(preview.rows.length) !== BigInt(preview.totalFeeStroops) || !totalsMatchRows(preview.rows, preview.totals)) return { ok: false, message: "The displayed rows or totals no longer match the unsigned transaction. Rebuild the batch." };
+    if (!validPreview(preview) || !decoded.ok || decoded.value.source !== preview.source || decoded.value.sequence !== preview.sequence || decoded.value.feeStroops !== preview.totalFeeStroops || decoded.value.minTime !== preview.minTime || decoded.value.maxTime !== preview.maxTime || decoded.value.rows.length !== preview.rows.length || decoded.value.rows.some((row, index) => !sameRow(row, preview.rows[index])) || !/^(?:0|[1-9]\d{0,18})$/.test(preview.sourceAccountSequence) || BigInt(preview.sourceAccountSequence) + BigInt(1) !== BigInt(preview.sequence) || !INTEGER.test(preview.feeStroops) || BigInt(preview.feeStroops) * BigInt(preview.rows.length) !== BigInt(preview.totalFeeStroops) || !totalsMatchRows(preview.rows, preview.totals)) return { ok: false, message: "The displayed rows or totals no longer match the unsigned transaction. Rebuild the batch." };
     const reviewedAt = (input.now ?? (() => new Date()))();
     if (Number(reviewedAt.getTime()) / 1000 >= Number(preview.maxTime)) return { ok: false, message: "The batch preview expired. Build a fresh batch." };
     const review = Object.freeze({ preview, reviewedAt: reviewedAt.toISOString() });
@@ -219,7 +222,8 @@ function record(value: unknown): value is Record<string, unknown> { return typeo
 function amountUnits(value: unknown): bigint | null {
   if (typeof value !== "string" || !AMOUNT.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole) * BigInt(10_000_000) + BigInt(fraction.padEnd(7, "0"));
+  const units = BigInt(whole) * BigInt(10_000_000) + BigInt(fraction.padEnd(7, "0"));
+  return units <= MAX_STROOPS ? units : null;
 }
 function balanceEntry(account: Record<string, unknown>, asset: PaymentAsset): Record<string, unknown> | null {
   if (!Array.isArray(account.balances)) return null;
@@ -241,7 +245,7 @@ function getAvailableIssuedBalance(account: Record<string, unknown>, asset: Extr
 }
 
 /** Reads every recipient and source balance, then builds and independently decodes one unsigned Testnet transaction. */
-export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unknown, options: BatchPreviewOptions = {}): Promise<BuildPaymentBatchResult> {
+async function buildBatch(source: unknown, csv: unknown, options: BatchPreviewOptions): Promise<BuildPaymentBatchResult> {
   const parsed = parsePaymentBatchCsv(csv);
   if (!parsed.ok) return { ok: false, issues: parsed.issues, message: "The entire batch was refused; correct every row before continuing." };
   if (!isValidStellarPublicKey(source)) return { ok: false, issues: [], message: "Connect a valid Stellar Testnet source account. No request was made." };
@@ -255,14 +259,15 @@ export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unk
   const uniqueAccounts = new Map<string, string>();
   for (const row of rows) uniqueAccounts.set(parseStellarDestination(row.destination)!.baseAddress, row.destination);
   const urls = [source, ...uniqueAccounts.keys()].map((address) => `${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(address)}`);
-  urls.push(`${STELLAR_TESTNET_HORIZON_URL}/fee_stats`);
+  urls.push(`${STELLAR_TESTNET_HORIZON_URL}/fee_stats`, `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`);
   const responses = await Promise.all(urls.map(async (url) => {
-    try { return await fetchImpl(url, { method: "GET", headers: { Accept: "application/json" }, signal: options.signal }); }
+    try { return await fetchImpl(url, { method: "GET", headers: { Accept: "application/json" }, signal: options.signal, redirect: "error", credentials: "omit", cache: "no-store" }); }
     catch { return null; }
   }));
   const sourceResponse = responses[0];
-  const feeResponse = responses[responses.length - 1];
-  if (!sourceResponse?.ok || !feeResponse?.ok) return { ok: false, issues: [], message: "Testnet Horizon source account or fee data is unavailable. No batch was built." };
+  const feeResponse = responses[responses.length - 2];
+  const ledgerResponse = responses[responses.length - 1];
+  if (!sourceResponse?.ok || !feeResponse?.ok || !ledgerResponse?.ok) return { ok: false, issues: [], message: "Testnet Horizon source account or fee data is unavailable. No batch was built." };
   const issues: BatchRowIssue[] = [];
   const destinationBodies = new Map<string, unknown>();
   for (const [index, address] of [...uniqueAccounts.keys()].entries()) {
@@ -281,9 +286,20 @@ export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unk
   if (issues.length > 0) return { ok: false, issues, message: "The entire batch was refused; one or more recipients could not be checked." };
   let sourceAccount: unknown;
   let feeBody: unknown;
-  try { [sourceAccount, feeBody] = await Promise.all([sourceResponse.json(), feeResponse.json()]); }
+  let ledgerBody: unknown;
+  try { [sourceAccount, feeBody, ledgerBody] = await Promise.all([sourceResponse.json(), feeResponse.json(), ledgerResponse.json()]); }
   catch { return { ok: false, issues: [], message: "Testnet Horizon returned malformed source or fee JSON. No batch was built." }; }
   if (!record(sourceAccount) || sourceAccount.account_id !== source || typeof sourceAccount.sequence !== "string" || !/^(?:0|[1-9]\d{0,18})$/.test(sourceAccount.sequence) || BigInt(sourceAccount.sequence) >= BigInt("9223372036854775807") || !Array.isArray(sourceAccount.balances)) return { ok: false, issues: [], message: "Source account response was malformed or its sequence was exhausted. No batch was built." };
+  const signerError = paymentSignerError(sourceAccount, source);
+  if (signerError) return { ok: false, issues: [], message: signerError };
+  const counters = [sourceAccount.subentry_count, sourceAccount.num_sponsoring, sourceAccount.num_sponsored];
+  const ledger = record(ledgerBody) && record(ledgerBody._embedded) && Array.isArray(ledgerBody._embedded.records) ? ledgerBody._embedded.records[0] : null;
+  const reserveValue = record(ledger) ? ledger.base_reserve_in_stroops : null;
+  if (!counters.every(value => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 0xffff_ffff) ||
+      !((typeof reserveValue === "number" && Number.isSafeInteger(reserveValue)) || (typeof reserveValue === "string" && /^[1-9]\d{0,9}$/.test(reserveValue))) ||
+      BigInt(reserveValue) <= BigInt(0) || BigInt(reserveValue) > BigInt(0xffff_ffff)) return { ok: false, issues: [], message: "Source reserve/sponsorship or ledger evidence is malformed." };
+  const reserveEntries = BigInt(2) + BigInt(counters[0] as number) + BigInt(counters[1] as number) - BigInt(counters[2] as number);
+  if (reserveEntries < BigInt(0)) return { ok: false, issues: [], message: "Source reserve evidence is malformed." };
   if (!record(feeBody) || typeof feeBody.last_ledger_base_fee !== "string" || !INTEGER.test(feeBody.last_ledger_base_fee) || !record(feeBody.fee_charged) || typeof feeBody.fee_charged.p70 !== "string" || !INTEGER.test(feeBody.fee_charged.p70)) return { ok: false, issues: [], message: "Fee statistics were malformed. No batch was built." };
   const fee = [BigInt(feeBody.last_ledger_base_fee), BigInt(feeBody.fee_charged.p70), BigInt(100)].reduce((a, b) => a > b ? a : b);
   if (fee > MAX_FEE_PER_OPERATION) return { ok: false, issues: [], message: "Per-operation fee exceeds the safe fee ceiling. No batch was built." };
@@ -295,6 +311,11 @@ export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unk
     if (!record(account) || account.account_id !== destination.baseAddress || !Array.isArray(account.balances)) {
       issues.push({ rowNumber: row.rowNumber, field: "recipient", message: "Recipient account is missing or its Horizon response is malformed." });
       continue;
+    }
+    if ((account.data !== undefined && !record(account.data)) || (record(account.data) && account.data["config.memo_required"] !== undefined && typeof account.data["config.memo_required"] !== "string")) {
+      issues.push({ rowNumber: row.rowNumber, field: "recipient", message: "Recipient memo policy is malformed." });
+    } else if (record(account.data) && account.data["config.memo_required"] === "MQ==") {
+      issues.push({ rowNumber: row.rowNumber, field: "recipient", message: "Recipient requires a memo; this batch supports no memos." });
     }
   }
   const issuedGroups = new Map<string, { destination: string; asset: Extract<PaymentAsset, { type: "issued" }>; amount: bigint; row: number }>();
@@ -313,7 +334,9 @@ export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unk
   const totals = parsed.batch.totals;
   const nativeTotal = totals.find((total) => total.asset.type === "native")?.amountStroops ?? BigInt(0);
   const sourceNative = getBalance(sourceAccount, { type: "native", code: "XLM" });
-  if (sourceNative === null || sourceNative < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts plus the full transaction fee exceed the payer's available native balance." });
+  const nativeEntry = balanceEntry(sourceAccount, { type: "native", code: "XLM" });
+  const nativeSelling = nativeEntry ? amountUnits(nativeEntry.selling_liabilities) : null;
+  if (sourceNative === null || nativeSelling === null || sourceNative - nativeSelling - BigInt(reserveValue) * reserveEntries < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts and fees exceed available XLM after selling liabilities and minimum reserve." });
   for (const total of totals) {
     if (total.asset.type === "issued") {
       const available = getAvailableIssuedBalance(sourceAccount, total.asset);
@@ -340,17 +363,71 @@ export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unk
   }
 }
 
+/** One deadline covers fetch, body parsing and all recipient reads, including abort-ignoring transports. */
+async function bounded<T>(options: { signal?: AbortSignal; timeoutMs?: number }, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000 || options.signal?.aborted) throw Error("Cancelled or invalid deadline");
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
+  try {
+    const deadline = new Promise<never>((_, reject) => {
+      cancel = () => { controller.abort(); reject(Error("Cancelled or timed out")); };
+      timer = setTimeout(cancel, timeoutMs);
+      options.signal?.addEventListener("abort", cancel, { once: true });
+      if (options.signal?.aborted) cancel();
+    });
+    return await Promise.race([deadline, Promise.resolve().then(() => work(controller.signal))]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (cancel) options.signal?.removeEventListener("abort", cancel);
+    controller.abort();
+  }
+}
+export async function buildUnsignedTestnetPaymentBatch(source: unknown, csv: unknown, options: BatchPreviewOptions = {}): Promise<BuildPaymentBatchResult> {
+  try { return await bounded(options, signal => buildBatch(source, csv, { ...options, signal })); }
+  catch { return { ok: false, issues: [], message: "Batch reads were cancelled, unavailable or timed out. Nothing was signed or submitted." }; }
+}
+
 function sameAsset(a: PaymentAsset, b: PaymentAsset): boolean { return a.type === b.type && a.code === b.code && (a.type === "native" || (b.type === "issued" && a.issuer === b.issuer)); }
 function sameRow(a: BatchPaymentRow, b: BatchPaymentRow): boolean { return a.destination === b.destination && a.amountStroops === b.amountStroops && sameAsset(a.asset, b.asset); }
 
+function validPreview(preview: UnsignedTestnetBatchPreview): boolean {
+  try {
+    const decoded = decodeUnsignedTestnetPaymentBatchXdr(preview.unsignedXdr);
+    if (!decoded.ok || preview.signed !== false || preview.submitted !== false || !isValidStellarPublicKey(preview.source) ||
+        decoded.value.source !== preview.source || decoded.value.sequence !== preview.sequence ||
+        decoded.value.feeStroops !== preview.totalFeeStroops || decoded.value.minTime !== preview.minTime || decoded.value.maxTime !== preview.maxTime ||
+        !/^(?:0|[1-9]\d{0,18})$/.test(preview.sourceAccountSequence) || BigInt(preview.sourceAccountSequence) + BigInt(1) !== BigInt(preview.sequence) ||
+        !INTEGER.test(preview.feeStroops) || BigInt(preview.feeStroops) > MAX_FEE_PER_OPERATION ||
+        BigInt(preview.feeStroops) * BigInt(preview.rows.length) !== BigInt(preview.totalFeeStroops) ||
+        BigInt(preview.maxTime) - BigInt(preview.minTime) < BigInt(60) || BigInt(preview.maxTime) - BigInt(preview.minTime) > BigInt(900) ||
+        decoded.value.rows.length !== preview.rows.length || !totalsMatchRows(preview.rows, preview.totals)) return false;
+    const seen = new Map<string, number>();
+    let lastRow = 1;
+    return preview.rows.every((row, index) => {
+      const amount = parsePaymentAmount(row.amount);
+      const duplicateOf = seen.get(row.destination);
+      if (!amount.ok || amount.value.value !== row.amount || amount.value.minorUnits !== row.amountStroops ||
+          !Number.isSafeInteger(row.rowNumber) || row.rowNumber <= lastRow || row.rowNumber > 1_000_000 ||
+          row.duplicateOf !== duplicateOf || !sameRow(decoded.value.rows[index], row)) return false;
+      if (duplicateOf === undefined) seen.set(row.destination, row.rowNumber);
+      lastRow = row.rowNumber;
+      return true;
+    });
+  } catch { return false; }
+}
+
 export function validateSignedTestnetPaymentBatch(preview: UnsignedTestnetBatchPreview, signedXdr: unknown): boolean {
   try {
+    if (!validPreview(preview) || typeof signedXdr !== "string" || signedXdr.length > 100_000) return false;
     const unsigned = TransactionBuilder.fromXDR(preview.unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
     const signed = TransactionBuilder.fromXDR(signedXdr as string, STELLAR_TESTNET_PASSPHRASE);
     if (!(unsigned instanceof Transaction) || !(signed instanceof Transaction) || unsigned.signatures.length !== 0 || signed.signatures.length !== 1 ||
       Array.from(unsigned.hash()).join(",") !== Array.from(signed.hash()).join(",") || signed.source !== preview.source || signed.sequence !== preview.sequence ||
       signed.fee !== preview.totalFeeStroops || signed.memo.type !== "none" || !signed.timeBounds || signed.timeBounds.minTime !== preview.minTime || signed.timeBounds.maxTime !== preview.maxTime ||
-      signed.operations.length !== preview.rows.length || !Keypair.fromPublicKey(preview.source).verify(signed.hash(), signed.signatures[0].signature)) return false;
+      signed.operations.length !== preview.rows.length || !Keypair.fromPublicKey(preview.source).verify(signed.hash(), signed.signatures[0].signature) ||
+      !Keypair.fromPublicKey(preview.source).signatureHint().every((byte, i) => byte === signed.signatures[0].hint.toBytes()[i])) return false;
     for (const [index, operation] of signed.operations.entries()) {
       const expected = preview.rows[index];
       if (!expected || operation.type !== "payment" || operation.source !== undefined || operation.destination !== expected.destination) return false;
@@ -363,7 +440,6 @@ export function validateSignedTestnetPaymentBatch(preview: UnsignedTestnetBatchP
   } catch { return false; }
 }
 
-const BATCH_ATTEMPT_PREFIX = "feyo.testnet.payment-attempt.v4.";
 export interface StoredTestnetPaymentBatchAttempt {
   version: 4;
   attemptId: string;
@@ -375,7 +451,6 @@ export interface StoredTestnetPaymentBatchAttempt {
   signedXdr: string;
 }
 export type BatchAttemptLookup = { status: "empty" } | { status: "stored"; attempt: StoredTestnetPaymentBatchAttempt } | { status: "invalid"; message: string };
-export function paymentBatchAttemptStorageKey(source: string): string { return `${BATCH_ATTEMPT_PREFIX}${source}`; }
 function transactionHash(transaction: Transaction): string { return Array.from(transaction.hash(), (byte) => byte.toString(16).padStart(2, "0")).join(""); }
 function revivePreview(value: unknown): UnsignedTestnetBatchPreview | null {
   if (!record(value) || typeof value.source !== "string" || typeof value.unsignedXdr !== "string" || !Array.isArray(value.rows) || !Array.isArray(value.totals)) return null;
@@ -400,90 +475,148 @@ export function readTestnetPaymentBatchAttempt(storage: Pick<Storage, "getItem">
     const value = JSON.parse(raw) as Record<string, unknown>;
     const preview = revivePreview(value.preview);
     const tx = typeof value.signedXdr === "string" ? TransactionBuilder.fromXDR(value.signedXdr, STELLAR_TESTNET_PASSPHRASE) : null;
-    if (value.version !== 4 || value.source !== source || !preview || !(tx instanceof Transaction) || value.transactionHash !== transactionHash(tx) || !validateSignedTestnetPaymentBatch(preview, value.signedXdr) || typeof value.attemptId !== "string" || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || typeof value.broadcastRequested !== "boolean") throw new Error("invalid");
+    if (value.version !== 4 || value.source !== source || !preview || preview.source !== source || !(tx instanceof Transaction) || tx.source !== source || value.transactionHash !== transactionHash(tx) || !validateSignedTestnetPaymentBatch(preview, value.signedXdr) || typeof value.attemptId !== "string" || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || typeof value.broadcastRequested !== "boolean") throw new Error("invalid");
     return { status: "stored", attempt: { version: 4, attemptId: value.attemptId, source, transactionHash: value.transactionHash as string, createdAt: value.createdAt, broadcastRequested: value.broadcastRequested, preview, signedXdr: value.signedXdr as string } };
   } catch { return { status: "invalid", message: "A stored batch attempt failed validation. Investigate it before creating another batch." }; }
 }
-export async function persistSignedTestnetPaymentBatchAttempt(preview: UnsignedTestnetBatchPreview, signedXdr: string, options: { storage: Pick<Storage, "getItem" | "setItem">; now?: () => Date; withLock?: (name: string, work: () => Promise<boolean>) => Promise<boolean> }): Promise<{ ok: true; attempt: StoredTestnetPaymentBatchAttempt } | { ok: false; message: string }> {
-  if (!validateSignedTestnetPaymentBatch(preview, signedXdr)) return { ok: false, message: "Signed transaction changed, omitted or added a reviewed operation. Nothing was stored or submitted." };
-  const work = async () => {
-    const existing = readTestnetPaymentBatchAttempt(options.storage, preview.source);
-    if (existing.status === "invalid") return false;
-    if (existing.status === "stored") return false;
-    try {
-      const tx = TransactionBuilder.fromXDR(signedXdr, STELLAR_TESTNET_PASSPHRASE);
-      if (!(tx instanceof Transaction)) return false;
-      const attempt: StoredTestnetPaymentBatchAttempt = { version: 4, attemptId: crypto.randomUUID(), source: preview.source, transactionHash: transactionHash(tx), createdAt: (options.now ?? (() => new Date()))().toISOString(), broadcastRequested: false, preview, signedXdr };
-      const serialized = JSON.stringify(attempt, (_key, value: unknown) => typeof value === "bigint" ? value.toString() : value);
-      options.storage.setItem(paymentBatchAttemptStorageKey(preview.source), serialized);
-      return options.storage.getItem(paymentBatchAttemptStorageKey(preview.source)) === serialized;
-    } catch { return false; }
-  };
-  const lockName = `feyo:testnet:batch:${preview.source}`;
-  let saved: boolean;
-  if (options.withLock) saved = await options.withLock(lockName, work);
-  else if (typeof navigator !== "undefined" && navigator.locks?.request) {
-    try { saved = await navigator.locks.request(lockName, { mode: "exclusive" }, work); } catch { saved = false; }
-  } else return { ok: false, message: "This browser cannot coordinate batch attempts across tabs. Nothing was stored or submitted." };
-  if (!saved) return { ok: false, message: "A batch attempt already exists, storage is unavailable, or the signed batch could not be saved. Nothing was submitted." };
-  const result = readTestnetPaymentBatchAttempt(options.storage, preview.source);
-  return result.status === "stored" ? { ok: true, attempt: result.attempt } : { ok: false, message: "Saved batch failed read-back validation. Nothing was submitted." };
+export type BatchLock = <T>(name: string, work: () => Promise<T>) => Promise<T>;
+type BatchStorage = Pick<Storage, "getItem" | "setItem">;
+interface BatchReadOptions { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => Date; timeoutMs?: number; withLock?: BatchLock }
+const serializeAttempt = (attempt: StoredTestnetPaymentBatchAttempt) => JSON.stringify(attempt, (_key, value: unknown) => typeof value === "bigint" ? value.toString() : value);
+async function withAccountLock<T>(source: string, withLock: BatchLock | undefined, fallback: T, work: () => Promise<T>): Promise<T> {
+  try {
+    if (!isValidStellarPublicKey(source)) return fallback;
+    const name = `feyo:testnet:submit:${source}`;
+    if (withLock) return await withLock(name, work);
+    if (typeof navigator === "undefined" || !navigator.locks?.request) return fallback;
+    return await navigator.locks.request(name, { mode: "exclusive" }, work) as T;
+  } catch { return fallback; }
 }
-
-export function clearResolvedTestnetPaymentBatchAttempt(storage: Pick<Storage, "getItem" | "removeItem">, source: string, outcome: "verified" | "failed" | "mismatched"): boolean {
-  if (!isValidStellarPublicKey(source) || !outcome) return false;
-  const current = readTestnetPaymentBatchAttempt(storage, source);
-  if (current.status !== "stored") return false;
-  try { storage.removeItem(paymentBatchAttemptStorageKey(source)); return storage.getItem(paymentBatchAttemptStorageKey(source)) === null; } catch { return false; }
+export async function persistSignedTestnetPaymentBatchAttempt(review: ReviewedUnsignedTestnetPaymentBatch, signedXdr: string,
+  options: { storage: BatchStorage; now?: () => Date; withLock?: BatchLock; signal?: AbortSignal }): Promise<{ ok: true; attempt: StoredTestnetPaymentBatchAttempt } | { ok: false; message: string }> {
+  const blocked = { ok: false as const, message: "Resolve existing attempts, enable browser locking/storage and review an unchanged unexpired batch before signing again." };
+  if (!isReviewedUnsignedTestnetPaymentBatch(review) || !validateSignedTestnetPaymentBatch(review.preview, signedXdr)) return blocked;
+  const preview = review.preview;
+  return withAccountLock(preview.source, options.withLock, blocked as { ok: true; attempt: StoredTestnetPaymentBatchAttempt } | typeof blocked, async () => {
+    if (options.signal?.aborted || !isReviewedUnsignedTestnetPaymentBatch(review) || hasOtherTestnetAttempt(options.storage, preview.source, paymentBatchAttemptStorageKey(preview.source)) ||
+        readTestnetPaymentBatchAttempt(options.storage, preview.source).status !== "empty" ||
+        (options.now ?? (() => new Date()))().getTime() >= Number(preview.maxTime) * 1000) return blocked;
+    const tx = TransactionBuilder.fromXDR(signedXdr, STELLAR_TESTNET_PASSPHRASE);
+    if (!(tx instanceof Transaction)) return blocked;
+    const attempt: StoredTestnetPaymentBatchAttempt = { version: 4, attemptId: crypto.randomUUID(), source: preview.source,
+      transactionHash: transactionHash(tx), createdAt: (options.now ?? (() => new Date()))().toISOString(), broadcastRequested: false, preview, signedXdr };
+    const raw = serializeAttempt(attempt);
+    options.storage.setItem(paymentBatchAttemptStorageKey(preview.source), raw);
+    const saved = readTestnetPaymentBatchAttempt(options.storage, preview.source);
+    return options.storage.getItem(paymentBatchAttemptStorageKey(preview.source)) === raw && saved.status === "stored"
+      ? { ok: true as const, attempt: saved.attempt } : blocked;
+  });
 }
 
 export type SubmitPaymentBatchResult =
-  | { status: "verified"; verification: TestnetPaymentBatchVerificationResult }
+  | { status: "verified"; verification: Extract<TestnetPaymentBatchVerificationResult, { status: "verified" }> }
   | { status: "failed" | "mismatched"; verification: TestnetPaymentBatchVerificationResult }
+  | { status: "expired"; transactionHash: string; message: string }
   | { status: "pending"; verification: TestnetPaymentBatchVerificationResult }
   | { status: "blocked"; message: string };
-
-/** Broadcasts only the already-saved signed version-4 attempt, then verifies every row on Testnet. */
-export async function submitPersistedTestnetPaymentBatchAttempt(options: {
-  storage: Pick<Storage, "getItem" | "setItem">;
-  source: string;
-  confirmWallet: (source: string) => Promise<boolean>;
-  fetchImpl?: typeof fetch;
-  signal?: AbortSignal;
-  now?: () => Date;
-}): Promise<SubmitPaymentBatchResult> {
-  const current = readTestnetPaymentBatchAttempt(options.storage, options.source);
-  if (current.status !== "stored") return { status: "blocked", message: current.status === "invalid" ? current.message : "No validated saved batch attempt is available." };
-  const attempt = current.attempt;
-  const expired = BigInt(attempt.preview.maxTime) <= BigInt(Math.floor((options.now ?? (() => new Date()))().getTime() / 1000));
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  if (!expired) {
-    if (options.signal?.aborted) return { status: "blocked", message: "Batch submission was cancelled before broadcast." };
-    try { if (!(await options.confirmWallet(attempt.source))) return { status: "blocked", message: "The active wallet account or network changed before broadcast." }; }
-    catch { return { status: "blocked", message: "Could not reconfirm the active Testnet wallet before broadcast." }; }
-    const marked: StoredTestnetPaymentBatchAttempt = { ...attempt, broadcastRequested: true };
-    try {
-      const serialized = JSON.stringify(marked, (_key, value: unknown) => typeof value === "bigint" ? value.toString() : value);
-      options.storage.setItem(paymentBatchAttemptStorageKey(attempt.source), serialized);
-      if (options.storage.getItem(paymentBatchAttemptStorageKey(attempt.source)) !== serialized || readTestnetPaymentBatchAttempt(options.storage, attempt.source).status !== "stored") return { status: "blocked", message: "Could not safely record the broadcast request. Nothing was submitted." };
-    } catch { return { status: "blocked", message: "Browser storage failed before broadcast. Nothing was submitted." }; }
-    try {
-      await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/transactions`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ tx: attempt.signedXdr }), signal: options.signal });
-    } catch { /* The submission result is uncertain; always query the exact hash below. */ }
+const resolutions = new WeakMap<object, { source: string; attemptId: string; hash: string; status: string }>();
+function resolved(attempt: StoredTestnetPaymentBatchAttempt, result: SubmitPaymentBatchResult): SubmitPaymentBatchResult {
+  if (result.status === "verified" || result.status === "failed" || result.status === "expired") {
+    resolutions.set(result, { source: attempt.source, attemptId: attempt.attemptId, hash: attempt.transactionHash, status: result.status });
+    Object.freeze(result);
   }
-  const verification = await verifyTestnetPaymentBatch({
-    network: "testnet", transactionHash: attempt.transactionHash, source: attempt.source,
-    rows: attempt.preview.rows.map((row) => ({ destination: row.destination, amountStroops: row.amountStroops, asset: row.asset })),
-  }, { client: createTestnetHorizonVerificationClient({ fetchImpl }), signal: options.signal, now: options.now });
-  if (verification.status === "verified") return { status: "verified", verification };
-  if (verification.status === "failed" || verification.status === "mismatched") return { status: verification.status, verification };
-  if (verification.status === "not_found" || verification.status === "unavailable" || verification.status === "malformed") return { status: "pending", verification };
-  return { status: "blocked", message: verification.message };
+  return result;
 }
+export async function clearResolvedTestnetPaymentBatchAttempt(storage: Pick<Storage, "getItem" | "removeItem">, source: string, outcome: unknown,
+  options: { withLock?: BatchLock } = {}): Promise<boolean> {
+  if (!outcome || typeof outcome !== "object") return false;
+  const proof = resolutions.get(outcome);
+  if (!proof || proof.source !== source) return false;
+  return withAccountLock(source, options.withLock, false, async () => {
+    const current = readTestnetPaymentBatchAttempt(storage, source);
+    if (current.status !== "stored" || current.attempt.attemptId !== proof.attemptId || current.attempt.transactionHash !== proof.hash ||
+        (outcome as SubmitPaymentBatchResult).status !== proof.status) return false;
+    storage.removeItem(paymentBatchAttemptStorageKey(source));
+    return storage.getItem(paymentBatchAttemptStorageKey(source)) === null;
+  });
+}
+interface ResolveBatchOptions extends BatchReadOptions { storage: BatchStorage; source: string }
+interface SubmitBatchOptions extends ResolveBatchOptions { confirmWallet: (source: string) => Promise<boolean> }
+async function verifyBatch(attempt: StoredTestnetPaymentBatchAttempt, options: BatchReadOptions): Promise<TestnetPaymentBatchVerificationResult> {
+  try {
+    return await bounded(options, signal => verifyTestnetPaymentBatch({ network: "testnet", transactionHash: attempt.transactionHash,
+      source: attempt.source, rows: attempt.preview.rows.map(row => ({ destination: row.destination, amountStroops: row.amountStroops, asset: row.asset })) },
+    { client: createTestnetHorizonVerificationClient({ fetchImpl: options.fetchImpl }), signal, now: options.now }));
+  } catch { return { status: "unavailable", transactionHash: attempt.transactionHash, message: "Ledger lookup cancelled, unavailable or timed out; preserve the signed attempt." }; }
+}
+async function classifyBatch(attempt: StoredTestnetPaymentBatchAttempt, verification: TestnetPaymentBatchVerificationResult, options: BatchReadOptions): Promise<SubmitPaymentBatchResult> {
+  if (verification.status === "verified") return resolved(attempt, { status: "verified", verification });
+  if (verification.status === "failed") return resolved(attempt, { status: "failed", verification });
+  if (verification.status === "mismatched") return { status: "mismatched", verification };
+  if (verification.status === "not_found" && (options.now ?? (() => new Date()))().getTime() > Number(attempt.preview.maxTime) * 1000) {
+    try {
+      const laterLedger = await bounded(options, async signal => {
+        const response = await (options.fetchImpl ?? fetch)(`${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`,
+          { method: "GET", redirect: "error", credentials: "omit", cache: "no-store", signal });
+        if (!response.ok) return false;
+        const data: unknown = await response.json();
+        const row = record(data) && record(data._embedded) && Array.isArray(data._embedded.records) ? data._embedded.records[0] : null;
+        const closed = record(row) && typeof row.closed_at === "string" ? Date.parse(row.closed_at) : NaN;
+        return record(row) && Number.isSafeInteger(row.sequence) && Number(row.sequence) > 0 && Number.isFinite(closed) && closed > Number(attempt.preview.maxTime) * 1000;
+      });
+      if (laterLedger) {
+        const second = await verifyBatch(attempt, options);
+        if (second.status === "not_found") return resolved(attempt, { status: "expired", transactionHash: attempt.transactionHash, message: "A later ledger closed after expiry and two exact-hash lookups confirm absence." });
+        if (second.status === "verified") return resolved(attempt, { status: "verified", verification: second });
+        if (second.status === "failed") return resolved(attempt, { status: "failed", verification: second });
+        if (second.status === "mismatched") return { status: "mismatched", verification: second };
+      }
+    } catch { /* Absence without a valid later ledger remains uncertain. */ }
+  }
+  if (verification.status === "invalid_request") return { status: "blocked", message: verification.message };
+  return { status: "pending", verification };
+}
+async function resolveBatch(options: ResolveBatchOptions, submit?: SubmitBatchOptions["confirmWallet"]): Promise<SubmitPaymentBatchResult> {
+  const blocked: SubmitPaymentBatchResult = { status: "blocked", message: "Browser coordination/storage, wallet context or the saved attempt could not be validated. Nothing new was submitted." };
+  return withAccountLock(options.source, options.withLock, blocked, async () => {
+    const current = readTestnetPaymentBatchAttempt(options.storage, options.source);
+    if (current.status !== "stored") return blocked;
+    const attempt = current.attempt, key = paymentBatchAttemptStorageKey(options.source);
+    const original = options.storage.getItem(key);
+    const prior = await verifyBatch(attempt, options);
+    const classified = await classifyBatch(attempt, prior, options);
+    if (!submit || classified.status !== "pending" || prior.status !== "not_found" || options.signal?.aborted ||
+        (options.now ?? (() => new Date()))().getTime() >= Number(attempt.preview.maxTime) * 1000) return classified;
+    if (hasOtherTestnetAttempt(options.storage, options.source, key) || !await submit(options.source)) return blocked;
+    // Only a fresh readiness check is rebuilt. Its envelope is never signed, stored or broadcast.
+    const csv = "recipient,amount,asset\n" + attempt.preview.rows.map(row => `${row.destination},${row.amount},${row.asset.type === "native" ? "XLM" : `${row.asset.code}:${row.asset.issuer}`}`).join("\n");
+    const fresh = await buildUnsignedTestnetPaymentBatch(options.source, csv, options);
+    if (!fresh.ok) return { status: "blocked", message: fresh.message };
+    if (fresh.preview.sourceAccountSequence !== attempt.preview.sourceAccountSequence || BigInt(fresh.preview.feeStroops) > BigInt(attempt.preview.feeStroops)) return { status: "blocked", message: "Source sequence or fee requirements changed. Preserve the original signed attempt." };
+    if (!await submit(options.source) || options.signal?.aborted || options.storage.getItem(key) !== original ||
+        hasOtherTestnetAttempt(options.storage, options.source, key) ||
+        (options.now ?? (() => new Date()))().getTime() >= Number(attempt.preview.maxTime) * 1000) return blocked;
+    const marked = { ...attempt, broadcastRequested: true };
+    const serialized = serializeAttempt(marked);
+    options.storage.setItem(key, serialized);
+    if (options.storage.getItem(key) !== serialized || readTestnetPaymentBatchAttempt(options.storage, options.source).status !== "stored") return blocked;
+    try {
+      await bounded(options, signal => (options.fetchImpl ?? fetch)(`${STELLAR_TESTNET_HORIZON_URL}/transactions`, {
+        method: "POST", redirect: "error", credentials: "omit", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ tx: attempt.signedXdr }), signal,
+      }));
+    } catch { /* A lost response may already have settled. Only query the original hash. */ }
+    return classifyBatch(marked, await verifyBatch(marked, options), options);
+  });
+}
+/** Explicit submission or identical-envelope retry; always reconciles the original hash first. */
+export function submitPersistedTestnetPaymentBatchAttempt(options: SubmitBatchOptions): Promise<SubmitPaymentBatchResult> { return resolveBatch(options, options.confirmWallet); }
+/** Read-only recovery; never builds, signs or submits. */
+export function reconcilePersistedTestnetPaymentBatchAttempt(options: ResolveBatchOptions): Promise<SubmitPaymentBatchResult> { return resolveBatch(options); }
 
 export function decodeUnsignedTestnetPaymentBatchXdr(xdr: unknown): { ok: true; value: { source: string; sequence: string; feeStroops: string; minTime: string; maxTime: string; rows: BatchPaymentRow[] } } | { ok: false; message: string } {
   try {
-    if (typeof xdr !== "string" || !xdr) return { ok: false, message: "Unsigned XDR is required." };
+    if (typeof xdr !== "string" || !xdr || xdr.length > 100_000) return { ok: false, message: "Unsigned XDR is required." };
     const transaction = TransactionBuilder.fromXDR(xdr, STELLAR_TESTNET_PASSPHRASE);
     if (!(transaction instanceof Transaction) || transaction.signatures.length !== 0 || transaction.memo.type !== "none" || !transaction.timeBounds || transaction.operations.length < 1 || transaction.operations.length > MAX_BATCH_ROWS || !isValidStellarPublicKey(transaction.source)) return { ok: false, message: "Envelope is not an unsigned bounded Testnet batch." };
     const rows: BatchPaymentRow[] = [];
