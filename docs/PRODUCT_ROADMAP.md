@@ -1,5 +1,7 @@
 # Feyo — living product and ecosystem roadmap
 
+**In PR #143 (2026-12-19):** read-only self-hosted Telegram checking, connected-account Testnet funding, an evidence-driven first-payment checklist, a plain-address receive page, opt-in live incoming alerts with polling and tab handover, cross-engine checks and measured first-load JavaScript budgets. These are local reviewed implementations pending final checks/merge; the real Telegram chat remains expressly deferred/unperformed. Page-weight measurements and limits are in [PAGE_WEIGHT.md](PAGE_WEIGHT.md). No custody, automatic payment or Mainnet scope is added.
+
 **Status:** Directional roadmap, not a fixed-date release commitment.  
 **Last reviewed:** 2026-12-12.<br />
 **Maintained by:** Feyo-Protocol maintainers.  

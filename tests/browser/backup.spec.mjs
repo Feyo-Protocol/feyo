@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 const address = "GAAAAAAAEMKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOKJ";
 test("encrypted backup exports and restores recipients into a fresh browser profile", async ({ page, browser }) => {
   await page.goto("/app");
+  await page.getByRole("button", { name: "Open encrypted backup", exact: true }).click();
   await page.locator("#recipient").fill(address);
   await page.getByText(/Saved recipients \(/).click();
   await page.getByLabel("Recipient label").fill("Backup shop");
@@ -17,6 +18,7 @@ test("encrypted backup exports and restores recipients into a fresh browser prof
   try {
     const fresh = await context.newPage();
     await fresh.goto(new URL("/app", page.url()).href);
+    await fresh.getByRole("button", { name: "Open encrypted backup", exact: true }).click();
     await fresh.getByLabel("Backup file").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: contents });
     await fresh.getByLabel("Backup password").fill("fixture-password-only");
     await fresh.getByRole("button", { name: "Preview restore" }).click();

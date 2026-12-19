@@ -275,8 +275,11 @@ test(`submits only after a separate click and verifies the exact payment from le
   await expect(preview.getByRole('button', { name: 'Submit signed payment' })).toBeVisible();
   await expect(preview.getByTestId('verified-receipt')).toHaveCount(0);
   expect(submitted).toEqual([]);
+  await expect(page.getByRole('region', {name:'Getting started'})).toContainText('Review and sign — Done');
+  await expect(page.getByRole('region', {name:'Getting started'})).toContainText('Verify — Not complete');
   await preview.getByRole('button', { name: 'Submit signed payment' }).click();
   await expect(preview).toContainText('Payment verified on Testnet');
+  await expect(page.getByRole('region', {name:'Getting started'})).toContainText('Verify — Done');
   await expect(preview.getByTestId('verified-receipt')).toContainText('1.8700001 XLM');
   expect(submitted).toHaveLength(1);
   await page.reload();

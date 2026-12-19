@@ -29,6 +29,7 @@ import {
 import type { WalletAdapter } from "@/wallet/types";
 
 interface UnsignedPaymentPreviewProps {
+  onProgress?: (value: { signed: boolean; submitted: boolean; verified: boolean }) => void;
   walletAdapter: WalletAdapter;
   /** Connected public source address; undefined when no wallet is connected. */
   source: string | undefined;
@@ -70,7 +71,7 @@ function browserStorage(): Storage | null {
  * Parents remount this component (via `key`) whenever the draft, wallet
  * account or network changes so a stale preview is never shown.
  */
-export function UnsignedPaymentPreview({ walletAdapter, source, intent }: UnsignedPaymentPreviewProps) {
+export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgress }: UnsignedPaymentPreviewProps) {
   const [state, setState] = useState<ViewState>({ status: "idle" });
   const [acknowledged, setAcknowledged] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
@@ -96,6 +97,11 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
     ? evidence : null;
   const attemptOutcome = candidateOutcome?.status === "verified" && !verifiedAttemptEvidence
     ? null : candidateOutcome;
+
+  const hasSigned = attempt.status === "stored";
+  const hasSubmitted = attempt.status === "stored" && attempt.attempt.broadcastRequested;
+  const hasVerified = !!verifiedAttemptEvidence;
+  useEffect(() => { onProgress?.({ signed: hasSigned, submitted: hasSubmitted, verified: hasVerified }); }, [onProgress, hasSigned, hasSubmitted, hasVerified]);
 
   useEffect(() => () => {
     controllerRef.current?.abort();

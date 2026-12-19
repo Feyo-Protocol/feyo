@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ASSET_INFORMATION_ORIGINS } from "./lib/stellar/asset-info-policy";
-import { STELLAR_TESTNET_HORIZON_URL } from "./lib/stellar/network";
+import { STELLAR_TESTNET_FRIENDBOT_URL, STELLAR_TESTNET_HORIZON_URL } from "./lib/stellar/network";
 
 export function proxy(request: NextRequest) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    `connect-src 'self' ${STELLAR_TESTNET_HORIZON_URL} https://soroban-testnet.stellar.org ${ASSET_INFORMATION_ORIGINS.join(" ")}${dev ? " ws: wss:" : ""}`,
+    `connect-src 'self' ${STELLAR_TESTNET_HORIZON_URL} ${STELLAR_TESTNET_FRIENDBOT_URL} https://soroban-testnet.stellar.org ${ASSET_INFORMATION_ORIGINS.join(" ")}${dev ? " ws: wss:" : ""}`,
   ].join("; ");
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", policy);

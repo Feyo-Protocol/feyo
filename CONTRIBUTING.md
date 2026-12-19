@@ -25,7 +25,9 @@ npm run test:coverage # Optional Node built-in coverage report
 npx tsc --noEmit      # Type-check TypeScript files
 npm run build         # Build production Next.js application
 npm run test:browser:install # Install the locked Playwright Chromium build
+npm run test:browser:install:all # Also install Firefox and WebKit (Safari's engine)
 npm run test:browser  # Run keyboard, navigation, mobile, and overflow checks
+npm run test:browser -- --project=firefox  # Or --project=webkit / --project=mobile-chrome
 git diff --check      # Check for whitespace and merge conflict markers
 ```
 
@@ -42,3 +44,12 @@ Use descriptive commits and explain the problem, the change, and verification in
 ## Questions
 
 Open a discussion or issue on [GitHub](https://github.com/Feyo-Protocol/feyo/issues) before starting a large or architectural change.
+
+
+### Browser engines and page weight
+
+CI installs the exact Playwright lockfile engines (Chromium, Firefox and WebKit) and runs a Pixel phone profile too. A dedicated wallet-free suite exercises landing/docs navigation, requests, fresh public-receipt verification and inspection in every engine. Legacy mixed navigation/receipt clipboard tests retain Chromium because the other automation engines do not support its clipboard permission grants; these full assertions remain unchanged on Chromium. Other suites retain their Chromium fixtures: wallet suites drive the Freighter bridge and ephemeral fixture signatures; camera suites use Chromium fake media; backup uses download/file restore fixtures. These limitations are not real-extension or real-phone evidence. No automatic retry hides failures.
+
+`npm run test:browser:install:all` installs the engines. `npm run test:browser -- --project=firefox` selects one; the default runs the configured matrix. Use a supported Linux runner for the pinned engines.
+
+`npm run test:page-weight` starts a production server and measures unique JavaScript responses requested on the five routes in `scripts/page-weight-limits.json`, reporting raw and gzip bytes. It checks each route's documented gzip budget and refuses Stellar XDR implementation in landing/docs scripts. This is cold first-load script weight, not all later tool downloads or a latency benchmark. Limits must be reviewed with the recorded before/after table rather than raised to hide growth.
