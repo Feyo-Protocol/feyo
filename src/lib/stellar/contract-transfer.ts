@@ -1,8 +1,9 @@
-import { Account, Address, Asset, Contract, nativeToScVal, Operation, StrKey, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Asset, Contract, nativeToScVal, scValToNative, Operation, StrKey, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { PaymentAsset } from "../payments/intent";
 import { parsePaymentAmount } from "../payments/money";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_PASSPHRASE } from "./network";
+import { limitedJson } from "../async/bounded";
 import { ACCOUNT_RPC_URL } from "./rpc-accounts";
 
 export const MAX_CONTRACT_RESOURCE_FEE = BigInt(1_000_000);
@@ -82,7 +83,39 @@ export async function simulateContractTransfer(raw: Transaction, input: Transfer
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "simulateTransaction", params: { transaction: raw.toXDR() } }),
   });
   if (!response.ok) throw Error("Simulation unavailable");
-  const body = await response.json();
-  if (body.jsonrpc !== "2.0" || body.id !== 1 || body.error) throw Error("Simulation refused");
+  const body = await limitedJson(response, signal ?? new AbortController().signal);
+  if (!body || typeof body !== "object" || !("jsonrpc" in body) || !("id" in body) || !("result" in body) || body.jsonrpc !== "2.0" || body.id !== 1 || ("error" in body && body.error)) throw Error("Simulation refused");
   return applyContractSimulation(raw, input, body.result);
+}
+
+/** Decode the reviewed simulated envelope, independently binding asset identity to the derived SAC. */
+export function decodeContractTransfer(unsignedXdr: string, asset: PaymentAsset) {
+  if (typeof unsignedXdr !== "string" || unsignedXdr.length > 30_000) throw Error("Invalid contract envelope");
+  const tx = TransactionBuilder.fromXDR(unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
+  if (!(tx instanceof Transaction) || tx.toXDR() !== unsignedXdr || !tx.timeBounds || tx.signatures.length || tx.operations.length !== 1) throw Error("Invalid contract envelope");
+  const op = tx.operations[0];
+  if (op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") throw Error("Invalid invocation");
+  const args = op.func.value.args;
+  if (args.length !== 3 || args[0].type !== "scvAddress" || args[1].type !== "scvAddress" || args[2].type !== "scvI128") throw Error("Invalid transfer arguments");
+  const source = Address.fromScVal(args[0]).toString();
+  const destination = Address.fromScVal(args[1]).toString();
+  const stroops = BigInt(String(scValToNative(args[2])));
+  if (stroops <= BigInt(0) || stroops > BigInt("9223372036854775807")) throw Error("Invalid transfer amount");
+  const digits = stroops.toString().padStart(8, "0");
+  const amount = digits.slice(0, -7) + "." + digits.slice(-7);
+  const checked = checkTransfer(tx, { source, destination, asset, amount });
+  const envelope = tx.toEnvelope();
+  if (envelope.type !== "envelopeTypeTx" || envelope.value.tx.ext.type !== "sorobanData" || envelope.value.tx.cond.type !== "precondTime") throw Error("Missing simulated resource data");
+  const resourceFee = BigInt(envelope.value.tx.ext.value.resourceFee.toString());
+  const baseFee = BigInt(tx.fee) - resourceFee;
+  if (baseFee < BigInt(100) || baseFee > BigInt(100_000) || resourceFee < BigInt(0) || resourceFee > MAX_CONTRACT_RESOURCE_FEE ||
+      BigInt(tx.timeBounds.maxTime) - BigInt(tx.timeBounds.minTime) !== BigInt(300) || checked.auth.length !== 1) throw Error("Invalid fee, time bound or authorization");
+  const authorization = checked.auth[0];
+  if (authorization.credentials.type !== "sorobanCredentialsSourceAccount" ||
+      authorization.rootInvocation.function.type !== "sorobanAuthorizedFunctionTypeContractFn" ||
+      authorization.rootInvocation.function.value.toXDR("base64") !== checked.invocation.toXDR("base64") ||
+      authorization.rootInvocation.subInvocations.length !== 0) throw Error("Unexpected authorization");
+  return { source, destination, asset, amount, amountStroops: stroops.toString(), feeStroops: tx.fee,
+    baseFee: baseFee.toString(), resourceFee: resourceFee.toString(), contractId: checked.expected.contract,
+    sequence: tx.sequence, minTime: tx.timeBounds.minTime, maxTime: tx.timeBounds.maxTime };
 }

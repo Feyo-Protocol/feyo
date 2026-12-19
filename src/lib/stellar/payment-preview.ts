@@ -116,6 +116,8 @@ export interface BuildUnsignedTestnetPaymentPreviewOptions {
   timeoutMs?: number;
   /** Envelope validity window. Defaults to 300 seconds; bounded to 60-900. */
   validitySeconds?: number;
+  /** Only the dedicated shared-account flow may set this. Regular signing still checks its own signer policy. */
+  sharedAccount?: boolean;
   now?: () => Date;
 }
 
@@ -398,7 +400,7 @@ export async function buildUnsignedTestnetPaymentPreview(
   if (
     !Number.isSafeInteger(validitySeconds) ||
     validitySeconds < MIN_PREVIEW_VALIDITY_SECONDS ||
-    validitySeconds > MAX_PREVIEW_VALIDITY_SECONDS
+    validitySeconds > (options.sharedAccount ? 86_400 : MAX_PREVIEW_VALIDITY_SECONDS)
   ) {
     return failure(
       "invalid_request",
@@ -440,7 +442,7 @@ export async function buildUnsignedTestnetPaymentPreview(
 
       const account = parseSourceAccount(sourceResponse.body, source);
       const signerError = paymentSignerError(sourceResponse.body, source);
-      if (signerError) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
+      if (signerError && !(options.sharedAccount && signerError === signerLimit)) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
       parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress);
       const fee = parseFeeStats(feeResponse.body);
 

@@ -254,7 +254,7 @@ export interface ReconcileAttemptOptions {
   now?: () => Date;
 }
 
-async function latestTestnetLedgerAfter(
+export async function latestTestnetLedgerAfter(
   maxTime: string,
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
@@ -293,7 +293,7 @@ async function latestTestnetLedgerAfter(
   }
 }
 
-async function destinationAllowsNoMemo(
+export async function destinationAllowsNoMemo(
   destination: string,
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
