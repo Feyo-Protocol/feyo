@@ -1,3 +1,4 @@
+import { readHorizon, rpcDeadline, type ReadObservation } from "./read-provider";
 import { Asset } from "@stellar/stellar-sdk";
 import { readRpcAccount } from "./rpc-accounts";
 import type { PaymentAsset } from "../payments/intent";
@@ -36,6 +37,7 @@ interface RecipientReadinessBase {
   observedAt?: string;
   latestLedger?: number;
   rpcUsed?: boolean;
+  observation?: ReadObservation;
 }
 
 export type TestnetRecipientReadinessResult =
@@ -147,13 +149,6 @@ function parseOptionalBoolean(
 ): boolean | undefined | null {
   if (line[field] === undefined) return undefined;
   return typeof line[field] === "boolean" ? line[field] : null;
-}
-
-function getLatestLedger(response: Response): number | undefined {
-  const raw = response.headers.get("latest-ledger");
-  if (!raw || !/^[1-9]\d*$/.test(raw)) return undefined;
-  const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : undefined;
 }
 
 function malformed(address: string, details: string): TestnetRecipientReadinessResult {
@@ -349,107 +344,24 @@ export async function inspectTestnetRecipientReadiness(
     };
   }
 
-  const controller = new AbortController();
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let parentAbortListener: (() => void) | undefined;
-  let timedOut = false;
-
-  async function fallback(original: TestnetRecipientReadinessResult): Promise<TestnetRecipientReadinessResult> {
-    if (controller.signal.aborted) return original;
-    try {
-      const assets = validatedAsset.type === "issued" ? [new Asset(validatedAsset.code, validatedAsset.issuer)] : [];
-      const rpc = await readRpcAccount(address, assets, fetchImpl, controller.signal);
-      if (controller.signal.aborted) return original;
-      if (rpc.status === "not_found") return { status: "unfunded_destination", ...base, httpStatus: 404, rpcUsed: true, latestLedger: rpc.ledger, message: "Account not found on Stellar Testnet RPC." };
-      const result = parseAccountResponse(rpc.account, address, validatedAsset, rpc.ledger, options.now ?? (() => new Date()));
-      return { ...result, rpcUsed: true, message: result.message.replaceAll("Horizon", "Stellar RPC") };
-    } catch { return original; }
+  const read = await readHorizon(`${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(address)}`, fetchImpl, timeoutMs, options.signal);
+  const cancelled = (): TestnetRecipientReadinessResult => ({ status: "cancelled", ...base, message: "Recipient readiness lookup was cancelled." });
+  if (options.signal?.aborted) return cancelled();
+  if (read.kind === "malformed") return { ...malformed(address, "Account response was not valid JSON."), observation: read.observation };
+  if (read.kind === "response" && read.status < 500) {
+    if (read.status === 404) return { status: "unfunded_destination", ...base, httpStatus: 404, observation: read.observation, message: "Stellar Testnet Horizon returned 404 for this destination. The account is not currently present on Testnet; Feyo cannot create or fund it." };
+    if (read.status < 200 || read.status >= 300) return { status: "horizon_unavailable", ...base, reason: "http_error", httpStatus: read.status, observation: read.observation, message: `Stellar Testnet Horizon returned HTTP ${read.status}.` };
+    return { ...parseAccountResponse(read.body, address, validatedAsset, read.observation.ledger, options.now ?? (() => new Date())), observation: read.observation };
   }
-  const request = (async (): Promise<TestnetRecipientReadinessResult> => {
-    try {
-      const response = await fetchImpl(
-        `${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(address)}`,
-        {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        }
-      );
-
-      if (response.status === 404) {
-        return {
-          status: "unfunded_destination",
-          ...base,
-          httpStatus: 404,
-          message: "Stellar Testnet Horizon returned 404 for this destination. The account is not currently present on Testnet; Feyo cannot create or fund it.",
-        };
-      }
-      if (!response.ok) {
-        const failure = {
-          status: "horizon_unavailable",
-          ...base,
-          reason: "http_error",
-          httpStatus: response.status,
-          message: `Stellar Testnet Horizon returned HTTP ${response.status}. Recipient readiness could not be assessed.`,
-        } as const;
-        return response.status >= 500 ? fallback(failure) : failure;
-      }
-
-      let payload: unknown;
-      try {
-        payload = await response.json();
-      } catch (error) {
-        return malformed(address, `Account response was not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-      }
-      return parseAccountResponse(
-        payload,
-        address,
-        assetInput,
-        getLatestLedger(response),
-        options.now ?? (() => new Date())
-      );
-    } catch (error) {
-      if (options.signal?.aborted) {
-        return { status: "cancelled", ...base, message: "Recipient readiness lookup was cancelled." };
-      }
-      return fallback({
-        status: "horizon_unavailable",
-        ...base,
-        reason: "network_error",
-        message: `Could not reach Stellar Testnet Horizon: ${error instanceof Error ? error.message : String(error)}`,
-      });
-    }
-  })();
-
-  const deadline = new Promise<TestnetRecipientReadinessResult>((resolve) => {
-    timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-      resolve({
-        status: "horizon_unavailable",
-        ...base,
-        reason: "timeout",
-        message: `The read-only recipient check exceeded ${timeoutMs} ms and was cancelled. Try again when Testnet Horizon is available.`,
-      });
-    }, timeoutMs);
-  });
-
-  const cancelled = new Promise<TestnetRecipientReadinessResult>((resolve) => {
-    if (!options.signal) return;
-    parentAbortListener = () => {
-      controller.abort();
-      resolve({ status: "cancelled", ...base, message: "Recipient readiness lookup was cancelled." });
-    };
-    options.signal.addEventListener("abort", parentAbortListener, { once: true });
-  });
-
   try {
-    return await Promise.race([request, deadline, cancelled]);
-  } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
-    if (parentAbortListener && options.signal) {
-      options.signal.removeEventListener("abort", parentAbortListener);
-    }
-    if (timedOut) controller.abort();
+    const assets = validatedAsset.type === "issued" ? [new Asset(validatedAsset.code, validatedAsset.issuer)] : [];
+    const rpc = await rpcDeadline(signal => readRpcAccount(address, assets, fetchImpl, signal), timeoutMs, options.signal);
+    const observation = { provider: "Stellar RPC" as const, ledger: rpc.ledger };
+    if (rpc.status === "not_found") return { status: "unfunded_destination", ...base, httpStatus: 404, rpcUsed: true, latestLedger: rpc.ledger, observation, message: "Account not found on Stellar Testnet RPC." };
+    const result = parseAccountResponse(rpc.account, address, validatedAsset, rpc.ledger, options.now ?? (() => new Date()));
+    return { ...result, observation, rpcUsed: true, message: result.message.replaceAll("Horizon", "Stellar RPC") };
+  } catch {
+    if (options.signal?.aborted) return cancelled();
+    return { status: "horizon_unavailable", ...base, reason: read.kind === "response" ? "http_error" : read.reason, ...(read.kind === "response" ? { httpStatus: read.status } : {}), message: "Could not assess recipient readiness from Horizon or Stellar RPC." };
   }
 }

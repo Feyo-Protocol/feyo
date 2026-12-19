@@ -7,7 +7,7 @@
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
-**Contributor work in progress 2026-12-18 (#97–#100).** The branch adds local encrypted backups and a limited native-balance RPC fallback plus RPC recipient and unsigned preview reads. Co-signing and SAC transfer helpers are not yet integrated into wallet signing or submission; do not claim those payment features are implemented or deployed. See the [handoff](PROJECT_HANDOFF.md).
+**Merged RPC reads and payment follow-up (2026-12-19).** PR #139 merged bounded timeout fallback, recorded supported account/trustline parity and per-read provider/ledger observations. Native-only RPC portfolios explicitly exclude unknown trustlines. This contributor branch adds the shared-account and SAC review/sign/save/submit/recovery flow; review, CI, deployment and actual application wallet evidence remain separate. See the [handoff](PROJECT_HANDOFF.md).
 
 **Proposed 2026-12-18 (#83–#86).** The payment safety branch adds optional Testnet RPC comparison, single-key checks, browser protection headers and local recipient warnings. Release depends on review and real Freighter validation. See [the handoff](PROJECT_HANDOFF.md).
 

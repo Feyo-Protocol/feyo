@@ -1,4 +1,5 @@
 "use client";
+import { observationLabel, type ReadObservation } from "@/lib/stellar/read-provider";
 import { BackupSettings } from "../../components/payment/BackupSettings";
 
 import Link from "next/link";
@@ -15,6 +16,8 @@ import { PaymentVerification } from "@/components/payment/PaymentVerification";
 import { AssetDomainCheck } from "@/components/payment/AssetDomainCheck";
 import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
 import { SessionDraftList } from "@/components/payment/SessionDraftList";
+import { ExtendedPaymentPanel } from "@/components/payment/ExtendedPaymentPanel";
+import { isContractDestination } from "@/lib/stellar/address";
 import { UnsignedPaymentPreview } from "@/components/payment/UnsignedPaymentPreview";
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
 import type { PaymentStatusData } from "@/components/payment/status-model";
@@ -28,7 +31,7 @@ import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
 import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
 
-type BalanceState = { address: string; balances: StellarAssetBalance[]; rpcLedger?: number } | { address: string; error: StellarBalanceError } | null;
+type BalanceState = { address: string; balances: StellarAssetBalance[]; rpcLedger?: number; observation?: ReadObservation } | { address: string; error: StellarBalanceError } | null;
 
 const NATIVE_KEY = "native:XLM";
 const assetKeyOf = (asset: PaymentAsset) => asset.type === "native" ? NATIVE_KEY : `issued:${asset.code}:${asset.issuer}`;
@@ -69,7 +72,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
     wallet.account?.address ?? "no-account",
     wallet.account?.network.networkPassphrase ?? "no-network",
   ].join("|");
-  const draftScope = draftScopeKey({ status: wallet.status, address: wallet.account?.address, networkPassphrase: wallet.account?.network.networkPassphrase });
+  const draftScope = String(draftScopeKey({ status: wallet.status, address: wallet.account?.address, networkPassphrase: wallet.account?.network.networkPassphrase }));
   const sessionDrafts = draftsForScope(draftList, draftScope);
   const draftIntent = selectedDraft(sessionDrafts);
   const draft: PaymentStatusData | null = draftIntent ? { state: "draft", source: "local", network: "testnet" } : null;
@@ -84,7 +87,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
     const controller = new AbortController();
     void fetchTestnetAccountBalances(activeAddress, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted || !requestGuard.isCurrent(currentRequest, activeAddress)) return;
-      if (result.ok) setBalanceState({ address: activeAddress, balances: result.value.balances, rpcLedger: result.value.rpcLedger });
+      if (result.ok) setBalanceState({ address: activeAddress, balances: result.value.balances, rpcLedger: result.value.rpcLedger, observation: result.value.observation });
       else setBalanceState({ address: activeAddress, error: result.error });
     });
     return () => {
@@ -246,7 +249,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
         <section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
           <div className="card-heading"><div><p className="card-kicker">02 / PORTFOLIO</p><h2 id="balances-title">Testnet balances</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? "Loading…" : "↻ Refresh"}</button></div>
           {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>Connect a Testnet account</strong><p>Your public XLM and issued asset balances will appear here.</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p><button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong></article>)}</div>}
-          <p className="data-source-note">{balanceState && "balances" in balanceState && balanceState.rpcLedger ? `Data from Stellar RPC · ledger ${balanceState.rpcLedger} · native balance only (issued assets unavailable)` : "Source: Stellar Testnet Horizon · public data only"}</p>
+          <p className="data-source-note">{balanceState ? ("balances" in balanceState ? (balanceState.observation ? observationLabel(balanceState.observation) + (balanceState.rpcLedger ? " · native balance only (issued assets unavailable)" : "") : "Provider not reported") : (balanceState.error.observation ? observationLabel(balanceState.error.observation) : "No successful provider observation")) : "Public Testnet data only"}</p>
         </section>
 
         <ClaimableBalances key={`claims|${verificationContextKey}`} address={activeAddress} walletAdapter={walletAdapter} />
@@ -256,16 +259,16 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>
           <p className="form-intro">This validates details and creates a local draft. It cannot authorize or send funds.</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
-            <label htmlFor="recipient">Recipient G-address or muxed M-address</label><input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G…" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => setRecipient(e.target.value)} />{fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar G-address or muxed M-address; muxed IDs identify a recipient within the base account</span>}
+            <label htmlFor="recipient">Recipient G-address or muxed M-address</label><input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G…" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => setRecipient(e.target.value)} />{fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar G-address or muxed M-address; muxed IDs identify a recipient within the base account. Testnet C-addresses use the contract payment panel below.</span>}
             <Recipients address={recipient} choose={setRecipient} />
             <div className="form-row"><div><label htmlFor="asset">Asset</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = assetKeyOf(asset); return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}{requestAsset && requestAssetKey === assetKey && !heldRequestAsset && <option value={requestAssetKey} disabled>{`${requestAsset.code} · ${shortAddress(requestAsset.issuer)} · not in this wallet`}</option>}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}{currentAsset.type === "issued" && <AssetDomainCheck key={`${verificationContextKey}|${assetKey}`} code={currentAsset.code} issuer={currentAsset.issuer} />}</div><div><label htmlFor="amount">Exact amount</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">Up to 7 decimal places</span>}</div></div>
             {fieldError("asset") && <p className="field-error" role="alert">{fieldError("asset")}</p>}
-            <RecipientReadiness
+            {isContractDestination(recipient) ? <p>Contract recipient · SAC simulation checks readiness.</p> : <RecipientReadiness
               key={`${verificationContextKey}|${recipient}|${assetKey}`}
               destination={recipient}
               asset={currentAsset}
               contextKey={verificationContextKey}
-            />
+            />}
             <div className="testnet-lock"><span>◎</span><div><strong>Stellar Testnet</strong><small>Network is fixed for this workspace.</small></div><span className="lock-label">LOCKED</span></div>
             <button className="create-draft-button" type="submit">Create local draft <span>→</span></button>
           </form>
@@ -277,7 +280,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
             onClearAll={clearAllDrafts}
             feedback={draftFeedback}
           />
-          {(draftIntent || activeAddress) && (
+          {(!draftIntent || !isContractDestination(draftIntent.destination)) && (draftIntent || activeAddress) && (
             <UnsignedPaymentPreview
               key={`${verificationContextKey}|${draftIntent?.intentId ?? "no-draft"}`}
               walletAdapter={walletAdapter}
@@ -287,6 +290,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed}:{
           )}
         </section>
 
+        <ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} />
         <PathPaymentPanel key={`path|${verificationContextKey}`} walletAdapter={walletAdapter}
           source={activeAddress} balances={balances} />
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>

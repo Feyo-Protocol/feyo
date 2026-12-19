@@ -42,4 +42,13 @@ test("exact RPC metadata attributes revocation to trustor, never issuer; missing
   assert.equal(issuerResult.entries.length,0);assert.ok(issuerResult.understood.has("4294971393"));
   const missing = await readStatementRevocations(rows,trustor.publicKey(),(async () => new Response("{}",{status:404})) as typeof fetch,signal);
   assert.equal(missing.entries.length,0);assert.equal(missing.unknownEffects.length,1);
+  for (const mismatch of [{ txHash: "0".repeat(64) }, { ledger: 2 }, { ledger: "1" }]) {
+    const inconsistent = await readStatementRevocations(rows,trustor.publicKey(),(async () => Response.json({ jsonrpc:"2.0",id:1,result:{status:"SUCCESS",ledger:1,envelopeXdr:tx.toXDR(),resultMetaXdr:meta,...mismatch} })) as typeof fetch,signal);
+    assert.equal(inconsistent.entries.length,0);assert.equal(inconsistent.unknownEffects.length,1);
+  }
+  for (const mismatch of [{ ledger: 0 }, { ledger: 2 }, { paging_token: "4294971393" }, { paging_token: "-1" }]) {
+    let reads=0;
+    const inconsistent=await readStatementRevocations([{...rows[0],...mismatch}],trustor.publicKey(),(async()=>{reads++;return fixture();}) as typeof fetch,signal);
+    assert.equal(inconsistent.entries.length,0);assert.equal(inconsistent.unknownEffects.length,1);assert.equal(reads,0);
+  }
 });

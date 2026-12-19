@@ -66,6 +66,12 @@
     "summary": "Feyo should not need to hold a user's private key to coordinate a payment. Authorization, signing, provider access, and verification must remain separable so that each can be r"
   },
   {
+    "href": "/docs/architecture#read-only-provider-fallback",
+    "title": "Architecture",
+    "section": "Read-only provider fallback",
+    "summary": "The issue #99 follow-up adds bounded Horizon-to-Stellar RPC fallback for balance, recipient and unsigned preview reads on transport failure, timeout or HTTP 5xx. A confirmed Ho"
+  },
+  {
     "href": "/docs/architecture#sequences-fees-time-bounds-and-retries",
     "title": "Architecture",
     "section": "Sequences, fees, time bounds, and retries",
@@ -364,6 +370,12 @@
     "title": "Payment intents",
     "section": "Strict-receive Testnet path payments (#92)",
     "summary": "The path payment panel in the Testnet workspace searches Horizon"
+  },
+  {
+    "href": "/docs/payments#shared-account-and-contract-payments",
+    "title": "Payment intents",
+    "section": "Shared-account and contract payments",
+    "summary": "In the Testnet workspace, create a classic payment draft, enter the shared G-address and pick a validity window (up to 24 hours). Build the shared payment and export its signin"
   },
   {
     "href": "/docs/roadmap",

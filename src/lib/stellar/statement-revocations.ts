@@ -58,7 +58,11 @@ export async function readStatementRevocations(transactions: Row[], source: stri
     if (row.successful !== true) continue;
     const hash = String(row.hash);
     try {
-      if (typeof row.envelope_xdr !== "string" || !HEX.test(hash) || typeof row.created_at !== "string" || typeof row.paging_token !== "string") throw Error("Invalid revocation transaction identity");
+      if (typeof row.envelope_xdr !== "string" || !HEX.test(hash) || typeof row.created_at !== "string" ||
+          typeof row.paging_token !== "string" || !/^[1-9][0-9]{0,19}$/.test(row.paging_token) ||
+          typeof row.ledger !== "number" || !Number.isSafeInteger(row.ledger) || row.ledger < 1 ||
+          (BigInt(row.paging_token) >> BigInt(32)) !== BigInt(row.ledger) ||
+          (BigInt(row.paging_token) & BigInt(4095)) !== BigInt(0)) throw Error("Invalid revocation transaction identity");
       const tx = decodeTransaction(row.envelope_xdr, hash);
       const candidates = tx.operations.flatMap((op, index) => {
         if (op.type !== "allowTrust" && op.type !== "setTrustLineFlags") return [];
@@ -79,7 +83,8 @@ export async function readStatementRevocations(transactions: Row[], source: stri
       const raw = await limitedJson(response, signal, 4_000_000) as { jsonrpc?: string; id?: number; result?: Row; error?: unknown };
       const result = raw.result;
       if (raw.jsonrpc !== "2.0" || raw.id !== 1 || raw.error || !result || result.status !== "SUCCESS" ||
-          Number(result.ledger) !== Number(row.ledger) || typeof result.envelopeXdr !== "string" || typeof result.resultMetaXdr !== "string")
+          result.ledger !== row.ledger || (result.txHash !== undefined && result.txHash !== hash) ||
+          typeof result.envelopeXdr !== "string" || typeof result.resultMetaXdr !== "string")
         throw Error("Exact successful RPC transaction metadata unavailable");
       decodeTransaction(result.envelopeXdr, hash);
       const meta = xdr.TransactionMeta.fromXDR(result.resultMetaXdr, "base64");
