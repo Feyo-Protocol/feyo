@@ -66,6 +66,12 @@
     "summary": "Feyo should not need to hold a user's private key to coordinate a payment. Authorization, signing, provider access, and verification must remain separable so that each can be r"
   },
   {
+    "href": "/docs/architecture#read-only-provider-fallback",
+    "title": "Architecture",
+    "section": "Read-only provider fallback",
+    "summary": "The issue #99 follow-up adds bounded Horizon-to-Stellar RPC fallback for balance, recipient and unsigned preview reads on transport failure, timeout or HTTP 5xx. A confirmed Ho"
+  },
+  {
     "href": "/docs/architecture#sequences-fees-time-bounds-and-retries",
     "title": "Architecture",
     "section": "Sequences, fees, time bounds, and retries",

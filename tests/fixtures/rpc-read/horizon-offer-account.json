@@ -1,0 +1,85 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN"
+    },
+    "transactions": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/transactions{?cursor,limit,order}",
+      "templated": true
+    },
+    "operations": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/operations{?cursor,limit,order}",
+      "templated": true
+    },
+    "payments": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/payments{?cursor,limit,order}",
+      "templated": true
+    },
+    "effects": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/effects{?cursor,limit,order}",
+      "templated": true
+    },
+    "offers": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/offers{?cursor,limit,order}",
+      "templated": true
+    },
+    "trades": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/trades{?cursor,limit,order}",
+      "templated": true
+    },
+    "data": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN/data/{key}",
+      "templated": true
+    }
+  },
+  "id": "GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN",
+  "account_id": "GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN",
+  "sequence": "27003095045115406",
+  "sequence_ledger": 6330247,
+  "sequence_time": "1797674890",
+  "subentry_count": 2,
+  "last_modified_ledger": 6330247,
+  "last_modified_time": "2026-12-19T10:08:10Z",
+  "thresholds": {
+    "low_threshold": 0,
+    "med_threshold": 0,
+    "high_threshold": 0
+  },
+  "flags": {
+    "auth_required": false,
+    "auth_revocable": false,
+    "auth_immutable": false,
+    "auth_clawback_enabled": false
+  },
+  "balances": [
+    {
+      "balance": "100085.7778072",
+      "limit": "922337203685.4775807",
+      "buying_liabilities": "37.3199600",
+      "selling_liabilities": "0.0000000",
+      "last_modified_ledger": 6330247,
+      "is_authorized": true,
+      "is_authorized_to_maintain_liabilities": true,
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GANUDOE52D4I3E36XEDQXE7HPKI3A6LHTZFI3B2K6S3MP7HPMU6ODFS2"
+    },
+    {
+      "balance": "9303.1245154",
+      "buying_liabilities": "0.0000000",
+      "selling_liabilities": "400.0000000",
+      "asset_type": "native"
+    }
+  ],
+  "signers": [
+    {
+      "weight": 1,
+      "key": "GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN",
+      "type": "ed25519_public_key"
+    }
+  ],
+  "data": {},
+  "num_sponsoring": 0,
+  "num_sponsored": 0,
+  "paging_token": "GARNY4VUEST2H6XKSBFRGNH7WQPA7NSAQF2NA7VTF3RTNTXCXCVND5BN"
+}
