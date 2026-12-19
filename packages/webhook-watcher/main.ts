@@ -11,12 +11,13 @@ if (!account || !url || secret.length < 16) {
   process.exit(1);
 }
 
+const deliveryOptions = { url, secret };
 const store = fileStore(stateFile);
 async function pass() {
   const outcome = await processOnce({
     read: (cursor) => fetchIncomingPayments(account, { cursor }),
     store,
-    send: (payment) => deliverWithRetry(payment, { url, secret }),
+    send: (payment) => deliverWithRetry(payment, deliveryOptions),
   });
   if (outcome.delivered > 0) console.log(`Sent ${outcome.delivered} incoming payment message(s).`);
   if (outcome.error) console.error(outcome.error);
