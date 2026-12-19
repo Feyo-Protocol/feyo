@@ -1,4 +1,4 @@
-import { isValidStellarPublicKey } from "../stellar/address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
 import {
   isVerifiedTestnetPaymentEvidence,
   type TestnetPaymentAsset,
@@ -46,7 +46,7 @@ export function createVerifiedTestnetReceipt(evidence: unknown): VerifiedTestnet
     !HASH_PATTERN.test(evidence.transactionHash) ||
     !Number.isSafeInteger(evidence.ledger) || evidence.ledger <= 0 ||
     !isValidStellarPublicKey(evidence.source) ||
-    !isValidStellarPublicKey(evidence.destination) ||
+    !isValidStellarDestinationAddress(evidence.destination) ||
     !evidence.operationId ||
     Number.isNaN(Date.parse(evidence.ledgerClosedAt)) ||
     Number.isNaN(Date.parse(evidence.verifiedAt))

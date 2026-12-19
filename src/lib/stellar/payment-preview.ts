@@ -10,7 +10,7 @@ import {
 import type { PaymentAsset, PaymentIntent } from "../payments/intent";
 import { parsePaymentAmount } from "../payments/money";
 import { assessIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 
 /**
@@ -303,7 +303,7 @@ export function decodeUnsignedTestnetPaymentXdr(
   const operation = tx.operations[0];
   if (operation.type !== "payment") return invalid("Preview operation must be a classic payment.");
   if (operation.source !== undefined) return invalid("Operation-level source accounts are not supported.");
-  if (!isValidStellarPublicKey(operation.destination)) return invalid("Payment destination must be a G... public key.");
+  if (!isValidStellarDestinationAddress(operation.destination)) return invalid("Payment destination must be a valid G... or muxed M... address.");
   const asset: PaymentAsset = operation.asset.isNative()
     ? { type: "native", code: "XLM" }
     : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" };
@@ -373,11 +373,12 @@ export async function buildUnsignedTestnetPaymentPreview(
   if (!isValidStellarPublicKey(source)) {
     return failure("invalid_source", "Connect a Stellar Testnet wallet with a valid public address (G...). No Horizon request was made.");
   }
-  if (!isValidStellarPublicKey(intent.destination)) {
-    return failure("invalid_destination", "The intent destination must be a valid Stellar public key (G...). No Horizon request was made.");
+  const parsedDestination = parseStellarDestination(intent.destination);
+  if (!parsedDestination) {
+    return failure("invalid_destination", "The intent destination must be a valid Stellar G... or muxed M... payment address. No Horizon request was made.");
   }
-  if (source === intent.destination) {
-    return failure("same_source_and_destination", "Source and destination are the same account. No Horizon request was made.");
+  if (source === parsedDestination.baseAddress) {
+    return failure("same_source_and_destination", "Source and destination resolve to the same on-ledger account. No Horizon request was made.");
   }
   if (intent.asset.type === "issued" && (source === intent.asset.issuer || intent.destination === intent.asset.issuer)) {
     return failure("unsupported_asset", "Issuer account payments require separate handling. Use distinct non-issuer source and destination accounts.");
@@ -420,7 +421,7 @@ export async function buildUnsignedTestnetPaymentPreview(
     try {
       const [sourceResponse, destinationResponse, feeResponse] = await Promise.all([
         getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal, intent.asset),
-        getHorizonJson(`/accounts/${encodeURIComponent(intent.destination)}`, fetchImpl, controller.signal, intent.asset),
+        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal, intent.asset),
         getHorizonJson("/fee_stats", fetchImpl, controller.signal),
       ]);
 
@@ -440,12 +441,12 @@ export async function buildUnsignedTestnetPaymentPreview(
       const account = parseSourceAccount(sourceResponse.body, source);
       const signerError = paymentSignerError(sourceResponse.body, source);
       if (signerError) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
-      parseDestinationAccount(destinationResponse.body, intent.destination);
+      parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress);
       const fee = parseFeeStats(feeResponse.body);
 
       if (intent.asset.type === "issued") {
         const readiness = assessIssuedAssetPaymentAccounts(
-          sourceResponse.body, destinationResponse.body, source, intent.destination,
+          sourceResponse.body, destinationResponse.body, source, parsedDestination.baseAddress,
           intent.asset, amount.value.minorUnits.toString(), fee.toString(),
         );
         if (!readiness.ok) return failure("issued_asset_not_ready", readiness.message);

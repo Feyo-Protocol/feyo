@@ -10,6 +10,7 @@ import {
 import { readTestnetSourceSequence } from "../lib/stellar/source-sequence";
 import { STELLAR_TESTNET_PASSPHRASE } from "../lib/stellar/network";
 import type { WalletProvider, WalletState } from "./types";
+import { decodeUnsignedTestnetPaymentBatchXdr, isReviewedUnsignedTestnetPaymentBatch, validateSignedTestnetPaymentBatch, type ReviewedUnsignedTestnetPaymentBatch } from "../lib/payments/batch";
 
 export type SigningErrorCode =
   | "not_approved" | "not_reviewed" | "stale_preview" | "wallet_unavailable"
@@ -33,6 +34,56 @@ function fail(code: SigningErrorCode, message: string): SigningResult {
 }
 
 /** No wallet response or signed envelope is logged or persisted by this boundary. */
+export async function signReviewedTestnetPaymentBatch(
+  review: ReviewedUnsignedTestnetPaymentBatch,
+  provider: WalletProvider,
+  getWalletState: () => WalletState,
+  options: SigningOptions = {},
+  walletName = "your wallet"
+): Promise<SigningResult> {
+  if (options.approved !== true) return fail("not_approved", `Choose Sign in ${walletName} after reviewing every batch row.`);
+  if (!isReviewedUnsignedTestnetPaymentBatch(review)) return fail("not_reviewed", "A current in-session batch review is required before signing.");
+  const preview = review.preview;
+  const now = options.now ?? (() => new Date());
+  const decoded = decodeUnsignedTestnetPaymentBatchXdr(preview.unsignedXdr);
+  if (!decoded.ok || decoded.value.source !== preview.source || decoded.value.sequence !== preview.sequence || decoded.value.feeStroops !== preview.totalFeeStroops ||
+    decoded.value.rows.length !== preview.rows.length || decoded.value.rows.some((row, index) => row.destination !== preview.rows[index].destination || row.amountStroops !== preview.rows[index].amountStroops || row.asset.type !== preview.rows[index].asset.type || row.asset.code !== preview.rows[index].asset.code || (row.asset.type === "issued" && preview.rows[index].asset.type === "issued" && row.asset.issuer !== preview.rows[index].asset.issuer)) ||
+    BigInt(preview.sourceAccountSequence) + BigInt(1) !== BigInt(preview.sequence) || BigInt(preview.maxTime) <= BigInt(Math.floor(now().getTime() / 1000))) return fail("stale_preview", "The reviewed batch no longer matches its unsigned transaction or has expired.");
+  if (options.signal?.aborted) return fail("cancelled", "Batch signing was cancelled.");
+  if (!provider.signTransaction) return fail("wallet_unavailable", `${walletName} signing is unavailable.`);
+  const checkWallet = async (): Promise<SigningResult | null> => {
+    const state = getWalletState();
+    if (state.status !== "connected" || state.account?.address !== preview.source) return fail("account_changed", "The connected account changed. Rebuild the batch.");
+    if (state.account.network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE || state.account.network.network.toUpperCase() !== "TESTNET") return fail("wrong_network", "The wallet must be on Stellar Testnet.");
+    try {
+      const [connection, address, network] = await Promise.all([provider.isConnected(), provider.getAddress(), provider.getNetworkDetails ? provider.getNetworkDetails() : provider.getNetwork()]);
+      if (connection.error || !connection.isConnected) return fail("wallet_unavailable", `Could not confirm ${walletName} connectivity.`);
+      if (address.error || address.address !== preview.source) return fail("account_changed", `The active ${walletName} account changed.`);
+      if (network.error || network.network.toUpperCase() !== "TESTNET" || network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) return fail("wrong_network", `${walletName} must be on Stellar Testnet.`);
+      return null;
+    } catch { return fail("wallet_unavailable", `Could not confirm the active ${walletName} account and network.`); }
+  };
+  const before = await checkWallet();
+  if (before) return before;
+  const currentSequence = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+  if (!currentSequence.ok) return fail(currentSequence.code === "cancelled" ? "cancelled" : "horizon_unavailable", "Could not confirm the reviewed source sequence; rebuild the batch.");
+  if (currentSequence.sequence !== preview.sourceAccountSequence) return fail("sequence_changed", "The source sequence changed; rebuild the batch.");
+  const active = await checkWallet();
+  if (active) return active;
+  try {
+    const result = await provider.signTransaction(preview.unsignedXdr, { networkPassphrase: STELLAR_TESTNET_PASSPHRASE, address: preview.source });
+    if (options.signal?.aborted) return fail("cancelled", "Batch signing was cancelled.");
+    const after = await checkWallet();
+    if (after) return after;
+    if (BigInt(preview.maxTime) <= BigInt(Math.floor(now().getTime() / 1000))) return fail("stale_preview", "The reviewed batch expired during signing.");
+    if (result.error) return result.error.code === -4 ? fail("user_rejected", `Signing was declined in ${walletName}.`) : fail("provider_failed", `${walletName} could not sign the reviewed batch.`);
+    if (result.signerAddress !== preview.source || !result.signedTxXdr || !validateSignedTestnetPaymentBatch(preview, result.signedTxXdr)) return fail("invalid_signature", `${walletName} returned a changed batch or invalid signature.`);
+    const sequenceAfter = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
+    if (!sequenceAfter.ok || sequenceAfter.sequence !== preview.sourceAccountSequence) return fail(sequenceAfter.ok ? "sequence_changed" : "horizon_unavailable", "The source sequence changed or could not be rechecked after signing. Do not submit this batch.");
+    return { ok: true, signedXdr: result.signedTxXdr, signed: true, submitted: false };
+  } catch { return fail("provider_failed", `${walletName} could not sign the reviewed batch.`); }
+}
+
 export async function signReviewedTestnetPayment(
   review: ReviewedUnsignedTestnetPayment,
   provider: WalletProvider,

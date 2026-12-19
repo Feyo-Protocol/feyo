@@ -115,3 +115,8 @@ Measure authentic progress: verified Testnet payment walkthroughs, independent v
 ## Roadmap review procedure
 
 At every significant merge or release, and at least once before each prospective Wave: review main/PRs/issues, confirm actual deployed behavior, update issue dependencies and decision log, move features between statuses **only with evidence**, and record changes in [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md). Keep the public MDX roadmap accurate; internal program logistics belong in the [maintainer playbook](MAINTAINER_PLAYBOOK.md).
+
+
+## PR #109 review — 2026-12-19
+
+Implemented on the contributor branch, pending final CI and merge: unpublished framework-free checkout possible-match helpers (#101), exact-row Testnet batch review/sign/save/separate submission and recovery (#102), full muxed-destination handling through receipts (#103), and seeded parser properties with reproducible shrinking (#105). Existing classic payment/claim locks and encrypted backups also recognize batch attempts. Validation uses generated in-memory signers, mocked wallet messages and deterministic ledger fixtures. No new real-wallet transfer, npm publication or Mainnet readiness is claimed. Record final review, merge and deployment evidence in PROJECT_HANDOFF.md.

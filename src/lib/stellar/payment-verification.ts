@@ -1,5 +1,5 @@
 import { MAX_STROOPS, parsePaymentAmount } from "../payments/money";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey, parseStellarDestination } from "./address";
 import {
   STELLAR_TESTNET_HORIZON_URL,
   STELLAR_TESTNET_PASSPHRASE,
@@ -83,10 +83,10 @@ export function prepareTestnetPaymentVerification(
   if (!isValidStellarPublicKey(source)) {
     issues.push({ field: "source", message: "Source must be a valid Stellar G... public key." });
   }
-  if (!isValidStellarPublicKey(destination)) {
+  if (!isValidStellarDestinationAddress(destination)) {
     issues.push({
       field: "destination",
-      message: "Destination must be a valid Stellar G... public key.",
+      message: "Destination must be a valid Stellar G... or muxed M... payment address.",
     });
   }
 
@@ -291,8 +291,8 @@ function validateExpectedPayment(input: unknown): string[] {
   if (!isValidStellarPublicKey(input.source)) {
     issues.push("Source must be a valid Stellar public key.");
   }
-  if (!isValidStellarPublicKey(input.destination)) {
-    issues.push("Destination must be a valid Stellar public key.");
+  if (!isValidStellarDestinationAddress(input.destination)) {
+    issues.push("Destination must be a valid Stellar G... or muxed M... payment address.");
   }
   if (
     typeof input.amountStroops !== "bigint" ||
@@ -343,6 +343,7 @@ async function readJson(
 
 interface ParsedTransaction {
   hash: string;
+  source: string;
   ledger: number;
   successful: boolean;
   createdAt: string;
@@ -383,6 +384,7 @@ function parseTransaction(
     ok: true,
     value: {
       hash: expectedHash,
+      source: payload.source_account as string,
       ledger: payload.ledger as number,
       successful: payload.successful,
       createdAt: payload.created_at,
@@ -397,6 +399,27 @@ interface ParsedPaymentOperation {
   destination: string;
   amountStroops: bigint;
   asset: TestnetPaymentAsset;
+}
+
+/** Horizon keeps `to` as the base G-account and adds muxed fields when present. */
+function parseHorizonDestination(value: Record<string, unknown>): string | null {
+  const legacy = parseStellarDestination(value.to);
+  if (!legacy) return null;
+  const muxedAddress = value.to_muxed;
+  const muxedId = value.to_muxed_id;
+  if (muxedAddress === undefined && muxedId === undefined) return legacy.address;
+  if (typeof muxedAddress !== "string") return null;
+  const parsedMuxed = parseStellarDestination(muxedAddress);
+  if (!parsedMuxed || parsedMuxed.baseAddress !== legacy.baseAddress) return null;
+  if (muxedId !== undefined) {
+    const id = typeof muxedId === "string" && /^(?:0|[1-9]\d{0,19})$/.test(muxedId)
+      ? muxedId
+      : typeof muxedId === "number" && Number.isSafeInteger(muxedId) && muxedId >= 0
+        ? String(muxedId)
+        : null;
+    if (id === null || id !== (parsedMuxed.muxedId ?? "0")) return null;
+  }
+  return parsedMuxed.address;
 }
 
 function parsePaymentOperation(
@@ -428,8 +451,9 @@ function parsePaymentOperation(
   if (typeof value.id !== "string" || value.id.length === 0) {
     return { ok: false, details: `Payment operation at index ${index} had no valid id.` };
   }
-  if (!isValidStellarPublicKey(value.from) || !isValidStellarPublicKey(value.to)) {
-    return { ok: false, details: `Payment operation at index ${index} had invalid endpoints.` };
+  const destination = parseHorizonDestination(value);
+  if (!isValidStellarPublicKey(value.from) || destination === null) {
+    return { ok: false, details: `Payment operation at index ${index} had invalid or contradictory endpoints.` };
   }
   if (value.source_account !== value.from) {
     return {
@@ -477,7 +501,7 @@ function parsePaymentOperation(
     value: {
       id: value.id,
       source: value.from,
-      destination: value.to,
+      destination,
       amountStroops: amount.value.minorUnits,
       asset,
     },
@@ -806,6 +830,79 @@ export async function verifyTestnetPayment(
     paymentOperationCount: payments.length,
     message: "The transaction succeeded, but no classic payment operation exactly matched the expectation.",
   };
+}
+
+export interface ExpectedTestnetPaymentBatch {
+  network: "testnet";
+  transactionHash: string;
+  source: string;
+  rows: Array<Omit<ExpectedTestnetPayment, "network" | "transactionHash" | "source">>;
+}
+
+export type TestnetPaymentBatchVerificationResult =
+  | { status: "verified"; transactionHash: string; ledger: number; evidence: VerifiedTestnetPaymentEvidence[] }
+  | { status: "failed" | "not_found" | "unavailable" | "malformed" | "invalid_request"; transactionHash: string; message: string; details?: string }
+  | { status: "mismatched"; transactionHash: string; ledger: number; rowIndexes: number[]; message: string };
+
+/** Verifies a whole batch as a one-to-one multiset of successful classic payment operations. */
+export async function verifyTestnetPaymentBatch(
+  input: ExpectedTestnetPaymentBatch,
+  options: VerifyTestnetPaymentOptions = {},
+): Promise<TestnetPaymentBatchVerificationResult> {
+  const transactionHash = typeof input?.transactionHash === "string" ? input.transactionHash.toLowerCase() : "";
+  const invalid = (message: string): TestnetPaymentBatchVerificationResult => ({ status: "invalid_request", transactionHash, message });
+  if (input?.network !== "testnet" || !TRANSACTION_HASH_PATTERN.test(transactionHash) || !isValidStellarPublicKey(input.source) || !Array.isArray(input.rows) || input.rows.length < 1 || input.rows.length > 100) return invalid("Batch verification requires a Testnet hash, valid source and 1–100 expected rows.");
+  for (const [index, row] of input.rows.entries()) {
+    const issues = validateExpectedPayment({ network: "testnet", transactionHash, source: input.source, ...row });
+    if (issues.length) return invalid(`Expected batch row ${index + 1} is invalid: ${issues.join(" ")}`);
+  }
+  const client = options.client ?? createTestnetHorizonVerificationClient();
+  if (client.horizonUrl !== STELLAR_TESTNET_HORIZON_URL || client.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) return invalid("Batch verifier client is outside the official Stellar Testnet boundary.");
+  let transactionResponse: Response;
+  try { transactionResponse = await client.getTransaction(transactionHash, options.signal); }
+  catch (error) { return { status: "unavailable", transactionHash, message: "Could not reach Testnet Horizon for batch transaction evidence.", details: error instanceof Error ? error.message : String(error) }; }
+  if (transactionResponse.status === 404) return { status: "not_found", transactionHash, message: "Batch transaction is not currently recorded by Testnet Horizon." };
+  if (!transactionResponse.ok) return { status: "unavailable", transactionHash, message: `Testnet Horizon returned HTTP ${transactionResponse.status} for the batch transaction.` };
+  const txJson = await readJson(transactionResponse, transactionHash, "transaction");
+  if (!txJson.ok) return { status: "malformed", transactionHash, message: "Horizon transaction response was malformed.", details: txJson.result.status === "malformed" ? txJson.result.details : undefined };
+  const tx = parseTransaction(txJson.payload, transactionHash);
+  if (!tx.ok) return { status: "malformed", transactionHash, message: tx.details };
+  if (tx.value.source !== input.source) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: input.rows.map((_, index) => index), message: "Transaction source does not match the reviewed batch payer." };
+  if (!tx.value.successful) return { status: "failed", transactionHash, message: "Testnet recorded the batch transaction as failed; no row is verified." };
+  let operationsResponse: Response;
+  try { operationsResponse = await client.getOperations(transactionHash, options.signal); }
+  catch (error) { return { status: "unavailable", transactionHash, message: "Could not read batch operation evidence.", details: error instanceof Error ? error.message : String(error) }; }
+  if (!operationsResponse.ok) return { status: "unavailable", transactionHash, message: `Testnet Horizon returned HTTP ${operationsResponse.status} for batch operations.` };
+  const operationsJson = await readJson(operationsResponse, transactionHash, "operations");
+  if (!operationsJson.ok) return { status: "malformed", transactionHash, message: "Horizon operation response was malformed.", details: operationsJson.result.status === "malformed" ? operationsJson.result.details : undefined };
+  if (!isRecord(operationsJson.payload) || !isRecord(operationsJson.payload._embedded) || !Array.isArray(operationsJson.payload._embedded.records)) return { status: "malformed", transactionHash, message: "Horizon batch operation records were malformed." };
+  const records = operationsJson.payload._embedded.records;
+  if (records.length !== tx.value.operationCount || tx.value.operationCount !== input.rows.length) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: input.rows.map((_, index) => index), message: "The transaction operation count does not equal the reviewed batch row count." };
+  const ids = records.map(item => isRecord(item) ? item.id : undefined);
+  if (new Set(ids).size !== records.length) return { status: "malformed", transactionHash, message: "Duplicate operation identities are not distinct batch evidence." };
+  const payments: ParsedPaymentOperation[] = [];
+  for (const [index, item] of records.entries()) {
+    const parsed = parsePaymentOperation(item, transactionHash, index);
+    if (!parsed.ok) return { status: "malformed", transactionHash, message: parsed.details };
+    if (parsed.kind !== "payment") return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: input.rows.map((_, rowIndex) => rowIndex), message: "Batch transaction contains a non-payment operation." };
+    payments.push(parsed.value);
+  }
+  const unused = new Set(payments.map((_, index) => index));
+  const matched: Array<{ row: ExpectedTestnetPaymentBatch["rows"][number]; payment: ParsedPaymentOperation }> = [];
+  const missing: number[] = [];
+  for (const [rowIndex, row] of input.rows.entries()) {
+    const expected = { network: "testnet" as const, transactionHash, source: input.source, ...row };
+    const found = [...unused].find((paymentIndex) => operationMismatches(payments[paymentIndex], expected).length === 0);
+    if (found === undefined) missing.push(rowIndex);
+    else { unused.delete(found); matched.push({ row, payment: payments[found] }); }
+  }
+  if (missing.length || unused.size) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: missing.length ? missing : [...unused], message: "One or more expected rows were missing, changed or duplicated by extra payment operations." };
+  const evidence = matched.map(({ payment }) => {
+    const value: VerifiedTestnetPaymentEvidence = Object.freeze({ network: "testnet", networkPassphrase: STELLAR_TESTNET_PASSPHRASE, horizonUrl: client.horizonUrl, transactionHash: tx.value.hash, ledger: tx.value.ledger, ledgerClosedAt: tx.value.createdAt, operationId: payment.id, source: payment.source, destination: payment.destination, amountStroops: payment.amountStroops.toString(), asset: Object.freeze({ ...payment.asset }), verifiedAt: (options.now ?? (() => new Date()))().toISOString() });
+    trustedEvidence.add(value);
+    return value;
+  });
+  return { status: "verified", transactionHash, ledger: tx.value.ledger, evidence };
 }
 
 function expectedFingerprint(expected: ExpectedTestnetPayment): string {

@@ -1,4 +1,4 @@
-import { isValidStellarPublicKey } from "../stellar/address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
 import { parsePaymentAmount } from "./money";
 
 /** An exact issued asset: the same code with another issuer is a different asset. */
@@ -40,7 +40,7 @@ function checkAsset(asset: unknown): { ok: true; asset: "XLM" | RequestIssuedAss
 }
 
 export function createTestnetPaymentRequest(destination: string, amount: string, asset: "XLM" | RequestIssuedAsset = "XLM"): RequestResult {
-  if (!isValidStellarPublicKey(destination)) return { ok: false, message: "Enter a valid recipient public G-address." };
+  if (!isValidStellarDestinationAddress(destination)) return { ok: false, message: "Enter a valid recipient G-address or muxed M-address." };
   const checkedAsset = checkAsset(asset);
   if (!checkedAsset.ok) return checkedAsset;
   const parsed = parsePaymentAmount(amount);

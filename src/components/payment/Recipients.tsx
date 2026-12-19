@@ -10,7 +10,7 @@ import {
   lookalikes,
   type Contact,
 } from "../../lib/payments/contacts";
-import { isValidStellarPublicKey } from "../../lib/stellar/address";
+import { isValidStellarDestinationAddress, parseStellarDestination } from "../../lib/stellar/address";
 
 function read() {
   try {
@@ -29,6 +29,12 @@ function subscribe(refresh: () => void) {
 }
 function useContacts() {
   return parseContacts(useSyncExternalStore(subscribe, read, () => null));
+}
+
+function MuxedAddressDetails({ address }: { address: string }) {
+  const parsed = parseStellarDestination(address);
+  if (!parsed || parsed.muxedId === undefined) return null;
+  return <small>Muxed destination · base account <code>{parsed.baseAddress}</code> · recipient ID <code>{parsed.muxedId}</code></small>;
 }
 
 export function RecipientWarning({ address }: { address: string }) {
@@ -106,6 +112,7 @@ export function Recipients({
         <p>
           Selected <bdi>{saved.label}</bdi>
           <code>{address}</code>
+          <MuxedAddressDetails address={address} />
         </p>
       )}
       <details>
@@ -134,7 +141,7 @@ export function Recipients({
         <button
           className="refresh-button"
           type="button"
-          disabled={!isValidStellarPublicKey(address)}
+          disabled={!isValidStellarDestinationAddress(address)}
           onClick={save}
         >
           {saved ? "Rename recipient" : "Save recipient"}
@@ -144,6 +151,7 @@ export function Recipients({
           <div key={c.address}>
             <bdi>{c.label}</bdi>
             <code>{c.address}</code>
+            <MuxedAddressDetails address={c.address} />
             <button
               className="refresh-button"
               type="button"

@@ -81,7 +81,7 @@ async function createDraft(page, address = walletAddress) {
   await page.goto('/app');
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(page.getByTestId('wallet-public-address')).toHaveText(address);
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await page.locator('#amount').fill('1.8700001');
   await page.getByRole('button', { name: /Create local draft/ }).click();
 }
@@ -141,7 +141,7 @@ test('issued-asset review shows the exact issuer and blocks a missing recipient 
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(page.locator('#asset option')).toHaveCount(2);
   await page.locator('#asset').selectOption({ index: 1 });
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await page.locator('#amount').fill('1.25');
   await page.getByRole('button', { name: /Create local draft/ }).click();
   const preview = page.locator('.unsigned-preview');
@@ -337,7 +337,7 @@ test('changing the wallet account discards a built preview', async ({ page }) =>
 
 test('without a connected wallet the preview explains what is required', async ({ page }) => {
   await page.goto('/app');
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await page.locator('#amount').fill('2');
   await page.getByRole('button', { name: /Create local draft/ }).click();
   const preview = page.locator('.unsigned-preview');

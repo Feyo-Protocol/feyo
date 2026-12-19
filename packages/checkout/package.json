@@ -1,0 +1,25 @@
+{
+  "name": "@feyo/testnet-checkout-kit",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "Framework-free Testnet payment request links and read-only possible-match watching for Feyo integrations.",
+  "license": "Apache-2.0",
+  "main": "./dist/packages/checkout/index.js",
+  "types": "./dist/packages/checkout/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/packages/checkout/index.d.ts",
+      "default": "./dist/packages/checkout/index.js"
+    }
+  },
+  "files": [
+    "dist/packages/checkout/index.js",
+    "dist/packages/checkout/index.d.ts",
+    "dist/src/lib/**/*.js",
+    "dist/src/lib/**/*.d.ts",
+    "README.md"
+  ],
+  "engines": { "node": ">=22.13.0" },
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "peerDependencies": { "@stellar/stellar-sdk": "^17.3.0" }
+}

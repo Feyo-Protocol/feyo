@@ -54,7 +54,7 @@ export function discoverRoutes(appDir, componentsDir) {
         const content = fs.readFileSync(full, "utf8");
         const anchors = new Set();
 
-        for (const line of content.split("\n")) {
+        for (const line of content.split(/\r?\n/)) {
           const match = line.match(/^#{1,6}\s+(.+)$/);
           if (match) {
             anchors.add(slugifyHeading(match[1]));
@@ -98,7 +98,7 @@ export function discoverRoutes(appDir, componentsDir) {
  */
 export function extractLinks(filePath, content) {
   const links = [];
-  const lines = content.split("\n");
+  const lines = content.split(/\r?\n/);
   let inCodeBlock = false;
 
   const mdLinkRegex = /\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
