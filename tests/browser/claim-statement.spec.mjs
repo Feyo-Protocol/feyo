@@ -61,6 +61,8 @@ async function setup(page, mode = "approve") {
   });
   await page.goto("/app"); await page.getByRole("button", { name: "Connect Freighter" }).click();
   await expect(page.getByTestId("wallet-public-address")).toHaveText(account);
+  await page.getByRole("button", { name: "Open account statement", exact: true }).click();
+  if (await page.getByRole("button", { name: "Open claimable balances", exact: true }).count()) await page.getByRole("button", { name: "Open claimable balances", exact: true }).click();
   return state;
 }
 const claimPanel = page => page.getByRole("region", { name: "Claimable balances", exact: true });
