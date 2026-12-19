@@ -7,11 +7,15 @@
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
+**Contributor work in progress 2026-12-18 (#97–#100).** The branch adds local encrypted backups and a limited native-balance RPC fallback plus RPC recipient and unsigned preview reads. Co-signing and SAC transfer helpers are not yet integrated into wallet signing or submission; do not claim those payment features are implemented or deployed. See the [handoff](PROJECT_HANDOFF.md).
+
 **Proposed 2026-12-18 (#83–#86).** The payment safety branch adds optional Testnet RPC comparison, single-key checks, browser protection headers and local recipient warnings. Release depends on review and real Freighter validation. See [the handoff](PROJECT_HANDOFF.md).
 
 ## Proposed in #79–82
 
 Review the second wallet against a real Testnet extension, the separate read-only MCP package, receipt rechecks and the manual funded Testnet workflow. Automated payments with temporary signers provide protocol coverage. Real-wallet and deployment evidence remain separate release gates.
+
+**Proposed contributor work (#90, #91, #106; 2026-12-18):** local-only transaction inspection, separately reviewed Testnet claims and ledger-anchored account reports. See the handoff for verified checks and known gaps. Passkey wallet work (#104) remains gated by written maintainer approval.
 
 ## North star
 
@@ -111,3 +115,8 @@ Measure authentic progress: verified Testnet payment walkthroughs, independent v
 ## Roadmap review procedure
 
 At every significant merge or release, and at least once before each prospective Wave: review main/PRs/issues, confirm actual deployed behavior, update issue dependencies and decision log, move features between statuses **only with evidence**, and record changes in [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md). Keep the public MDX roadmap accurate; internal program logistics belong in the [maintainer playbook](MAINTAINER_PLAYBOOK.md).
+
+
+## PR #109 review — 2026-12-19
+
+Implemented on the contributor branch, pending final CI and merge: unpublished framework-free checkout possible-match helpers (#101), exact-row Testnet batch review/sign/save/separate submission and recovery (#102), full muxed-destination handling through receipts (#103), and seeded parser properties with reproducible shrinking (#105). Existing classic payment/claim locks and encrypted backups also recognize batch attempts. Validation uses generated in-memory signers, mocked wallet messages and deterministic ledger fixtures. No new real-wallet transfer, npm publication or Mainnet readiness is claimed. Record final review, merge and deployment evidence in PROJECT_HANDOFF.md.

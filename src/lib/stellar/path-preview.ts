@@ -31,7 +31,7 @@ function assetBalance(data: Rec, asset: PaymentAsset): bigint | null {
     matches[0].is_authorized_to_maintain_liabilities === true)) return null;
   const amount = parsePaymentAmount(matches[0].balance);
   // The parser intentionally disallows zero; a zero balance cannot cover any send.
-  if (typeof matches[0].balance === "string" && /^0(?:\.0+)?$/.test(matches[0].balance)) return 0n;
+  if (typeof matches[0].balance === "string" && /^0(?:\.0+)?$/.test(matches[0].balance)) return BigInt(0);
   return amount.ok ? amount.value.minorUnits : null;
 }
 async function getJson(path: string, fetchImpl: typeof fetch, signal: AbortSignal) {
@@ -108,7 +108,7 @@ export function pathPreviewMatches(preview: PathPreview): boolean {
     preview.createdAt < preview.quote.expiresAt &&
     preview.sourceAccountSequence !== undefined &&
     integer.test(preview.sourceAccountSequence) &&
-    BigInt(preview.sourceAccountSequence)+1n === BigInt(preview.sequence);
+    BigInt(preview.sourceAccountSequence)+BigInt(1) === BigInt(preview.sequence);
 }
 
 export async function buildUnsignedStrictReceivePath(
@@ -138,7 +138,7 @@ export async function buildUnsignedStrictReceivePath(
       ]);
       if (payer.account_id !== source || payee.account_id !== destination ||
         typeof payer.sequence !== "string" || !integer.test(payer.sequence) ||
-        BigInt(payer.sequence) >= 9_223_372_036_854_775_806n)
+        BigInt(payer.sequence) >= BigInt("9223372036854775806"))
         throw Error("Source or destination account data changed.");
       const signerError = paymentSignerError(payer,source);
       if (signerError) throw Error(signerError);
@@ -149,16 +149,16 @@ export async function buildUnsignedStrictReceivePath(
         typeof fees.last_ledger_base_fee !== "string" ||
         !/^[1-9]\d*$/.test(fees.last_ledger_base_fee))
         throw Error("Horizon fee statistics were not available.");
-      const fee = [100n,BigInt(base),BigInt(fees.last_ledger_base_fee)]
+      const fee = [BigInt(100),BigInt(base),BigInt(fees.last_ledger_base_fee)]
         .reduce((x,y)=>x>y?x:y);
-      if (fee>100_000n) throw Error("Fee exceeds the Testnet safety ceiling.");
+      if (fee>BigInt(100_000)) throw Error("Fee exceeds the Testnet safety ceiling.");
       const max = parsePaymentAmount(quote.sendMax);
       if (!max.ok) throw Error("Invalid maximum source debit.");
       const sourceBalance = assetBalance(payer,quote.sourceAsset);
       const nativeBalance = assetBalance(payer,{type:"native",code:"XLM"});
       if (sourceBalance === null || nativeBalance === null ||
         sourceBalance < max.value.minorUnits ||
-        nativeBalance < fee + (quote.sourceAsset.type==="native" ? max.value.minorUnits : 0n))
+        nativeBalance < fee + (quote.sourceAsset.type==="native" ? max.value.minorUnits : BigInt(0)))
         throw Error("Source account lacks the exact asset or sufficient balance.");
       if (quote.destinationAsset.type === "issued" && assetBalance(payee,quote.destinationAsset) === null)
         throw Error("Destination's exact issuer trustline is not available.");
@@ -174,7 +174,7 @@ export async function buildUnsignedStrictReceivePath(
         destAmount:quote.destinationAmount,path:quote.path.map(asAsset),
       })).build().toXDR();
       const preview:PathPreview={kind:"strict_receive_path",source,destination,quote,
-        unsignedXdr,feeStroops:String(fee),sequence:String(BigInt(payer.sequence)+1n),
+        unsignedXdr,feeStroops:String(fee),sequence:String(BigInt(payer.sequence)+BigInt(1)),
         sourceAccountSequence:payer.sequence,minTime:String(minTime),maxTime:String(maxTime),
         createdAt:now,signed:false,submitted:false};
       if (!pathPreviewMatches(preview)) throw Error("Decoded transaction mismatches the quoted payment.");

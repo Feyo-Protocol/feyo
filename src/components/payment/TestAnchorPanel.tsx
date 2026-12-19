@@ -14,6 +14,7 @@ export function TestAnchorPanel({ adapter, account }: { adapter: WalletAdapter; 
 
   useEffect(() => {
     let active = true;
+    const guard = sequence;
     const controller = new AbortController();
     const version = ++sequence.current;
     token.current = null;
@@ -24,7 +25,7 @@ export function TestAnchorPanel({ adapter, account }: { adapter: WalletAdapter; 
     });
     return () => {
       active = false;
-      sequence.current++;
+      guard.current++;
       token.current = null;
       controller.abort();
     };

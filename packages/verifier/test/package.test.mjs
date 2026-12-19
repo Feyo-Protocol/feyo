@@ -1,9 +1,10 @@
+import { installConsumer } from "../../test-utils/install-consumer.mjs";
 // Packs @feyo/testnet-payment-verifier, installs the tarball in a temporary folder outside the
 // repository and exercises it only through the package entry, with a mocked fetch (no network).
 // Run after `npm run verifier:build` (the `verifier:test` script does both).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageDir, "../..");
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const npmCli = process.env.npm_execpath;
 const SOURCE = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const DESTINATION = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
 const ISSUER = "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD";
@@ -21,24 +22,22 @@ const HASH = "ab".repeat(32);
 let work;
 let consumer;
 let packedFiles;
+let packedTarball;
 let verifier;
 
 function install(dir, tarball) {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "consumer", private: true }));
-  // Offline: only the tarball is installed; the peer SDK is linked from this checkout instead of downloaded.
-  execFileSync(npm, ["install", "--offline", "--ignore-scripts", "--legacy-peer-deps", "--no-audit", "--no-fund", tarball], { cwd: dir, stdio: "pipe" });
-  mkdirSync(join(dir, "node_modules/@stellar"), { recursive: true });
-  symlinkSync(join(repoRoot, "node_modules/@stellar/stellar-sdk"), join(dir, "node_modules/@stellar/stellar-sdk"), "dir");
+  installConsumer({ repoRoot, dir, tarball, packageDir, npmCli });
 }
 
 before(() => {
   work = mkdtempSync(join(tmpdir(), "feyo-verifier-"));
   assert.ok(!work.startsWith(repoRoot), "the install test must run outside the repository");
-  const [packed] = JSON.parse(execFileSync(npm, ["pack", "--json", "--pack-destination", work], { cwd: packageDir, encoding: "utf8" }));
+  assert.ok(npmCli, "run this package test through npm so npm_execpath is available");
+  const [packed] = JSON.parse(execFileSync(process.execPath, [npmCli, "pack", "--json", "--pack-destination", work], { cwd: packageDir, encoding: "utf8" }));
   packedFiles = packed.files.map((file) => file.path).sort();
+  packedTarball = join(work, packed.filename);
   consumer = join(work, "consumer");
-  install(consumer, join(work, packed.filename));
+  install(consumer, packedTarball);
   verifier = createRequire(join(consumer, "index.js"))("@feyo/testnet-payment-verifier");
 });
 
@@ -137,8 +136,7 @@ test("evidence that is copied, sent as JSON or made by another installed copy is
   assert.equal(verifier.isVerifiedTestnetPaymentEvidence(JSON.parse(JSON.stringify(evidence))), false);
 
   const second = join(work, "second-consumer");
-  mkdirSync(second);
-  cpSync(join(consumer, "node_modules"), join(second, "node_modules"), { recursive: true, verbatimSymlinks: true });
+  install(second, packedTarball);
   const otherCopy = createRequire(join(second, "index.js"))("@feyo/testnet-payment-verifier");
   assert.notEqual(otherCopy, verifier);
   assert.equal(otherCopy.isVerifiedTestnetPaymentEvidence(evidence), false);
@@ -149,7 +147,7 @@ test("evidence that is copied, sent as JSON or made by another installed copy is
 
 test("the README example runs as an ES module with a mocked fetch", () => {
   const readme = readFileSync(join(packageDir, "README.md"), "utf8");
-  const example = readme.match(/## Example \(Node\)[\s\S]*?```js\n([\s\S]*?)```/)[1];
+  const example = readme.match(/## Example \(Node\)[\s\S]*?```js\r?\n([\s\S]*?)```/)[1];
   writeFileSync(join(consumer, "verify.mjs"), example);
   writeFileSync(join(consumer, "mock-fetch.mjs"), `
     const HASH = ${JSON.stringify(HASH)};

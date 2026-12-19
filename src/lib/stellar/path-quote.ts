@@ -146,11 +146,11 @@ export function reviewStrictReceiveQuote(
       !Array.isArray(quote.path) || quote.path.length > 5 ||
       !quote.path.every(validAsset))
     return {ok:false,reason:"Invalid quoted asset path or send amount."};
-  const maxStroops = (amount.value.minorUnits * BigInt(10_000 + slippageBps) + 9_999n) / 10_000n;
-  const maxInteger = 9_223_372_036_854_775_807n;
+  const maxStroops = (amount.value.minorUnits * BigInt(10_000 + slippageBps) + BigInt(9_999)) / BigInt(10_000);
+  const maxInteger = BigInt("9223372036854775807");
   if (maxStroops > maxInteger) return {ok:false,reason:"Send limit exceeds Stellar's maximum."};
-  const integer = maxStroops / 10_000_000n;
-  const decimals = (maxStroops % 10_000_000n).toString().padStart(7,"0").replace(/0+$/,"");
+  const integer = maxStroops / BigInt(10_000_000);
+  const decimals = (maxStroops % BigInt(10_000_000)).toString().padStart(7,"0").replace(/0+$/,"");
   const sendMax = decimals ? `${integer}.${decimals}` : String(integer);
   return {ok:true,quote:{...quote,sendMax,slippageBps,expiresAt:quote.quotedAt + MAX_QUOTE_AGE_MS}};
 }

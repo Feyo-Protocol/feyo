@@ -58,16 +58,18 @@ export function PathPaymentPanel({
     setAck(false);setNotice("");setBusy("idle");
   };
   useEffect(()=>{
+    let active = true;
+    const guard = seq;
     // Deferred to avoid a synchronous state update in an effect.
     const refresh = () => {
-      if (!source) return;
+      if (!active || !source) return;
       const storage = store();
       setAttempt(storage
         ? readPathAttempt(storage, source)
         : {status:"invalid",reason:"Local storage unavailable."});
     };
     queueMicrotask(refresh);
-    return ()=>{pending.current?.abort();seq.current++;};
+    return ()=>{active = false; pending.current?.abort(); guard.current++;};
   },[source]);
   async function search() {
     if(!source)return;

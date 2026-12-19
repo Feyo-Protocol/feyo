@@ -107,7 +107,7 @@ export function validateAnchorChallenge(
       if (op.type !== "manageData" || op.source !== endpoints.signingKey)
         return reject("Challenge contains an unexpected operation.");
     }
-    if (parsed.clientAccountId !== account || tx.source !== endpoints.signingKey)
+    if (parsed.clientAccountID !== account || tx.source !== endpoints.signingKey)
       return reject("Challenge account or signing key does not match.");
     return {ok:true,transaction:tx};
   } catch {

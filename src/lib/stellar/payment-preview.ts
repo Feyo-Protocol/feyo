@@ -1,3 +1,4 @@
+import { readRpcAccount, readRpcFeeStats } from "./rpc-accounts";
 import { paymentSignerError, signerLimit } from "./signers";
 import {
   Account,
@@ -9,7 +10,7 @@ import {
 import type { PaymentAsset, PaymentIntent } from "../payments/intent";
 import { parsePaymentAmount } from "../payments/money";
 import { assessIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 
 /**
@@ -98,6 +99,7 @@ export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPay
   sourceNativeBalance: string;
   observedAt: string;
   latestLedger?: number;
+  rpcUsed?: boolean;
   signed: false;
   submitted: false;
 }
@@ -146,18 +148,33 @@ class PreviewAbort extends Error {
   }
 }
 
-type HorizonJson = { status: number; body: unknown; latestLedger?: number };
+type HorizonJson = { status: number; body: unknown; latestLedger?: number; rpcUsed?: boolean };
 
 async function getHorizonJson(
   path: string,
   fetchImpl: typeof fetch,
-  signal: AbortSignal
+  signal: AbortSignal,
+  asset?: PaymentAsset
 ): Promise<HorizonJson> {
-  const response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, {
+  async function fallback(): Promise<HorizonJson> {
+    if (signal.aborted) throw Error("Cancelled");
+    if (path === "/fee_stats") return { status: 200, body: await readRpcFeeStats(fetchImpl, signal), rpcUsed: true };
+    const address = decodeURIComponent(path.slice("/accounts/".length));
+    const assets = asset?.type === "issued" ? [new Asset(asset.code, asset.issuer)] : [];
+    const account = await readRpcAccount(address, assets, fetchImpl, signal, true);
+    return { status: account.status === "found" ? 200 : 404, body: account.status === "found" ? account.account : null, latestLedger: account.ledger, rpcUsed: true };
+  }
+  let response: Response;
+  try {
+    response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, {
     method: "GET",
     headers: { Accept: "application/json" },
     signal,
   });
+  } catch {
+    return fallback();
+  }
+  if (response.status >= 500) return fallback();
   if (response.status === 404) return { status: 404, body: null };
   if (!response.ok) {
     throw new PreviewAbort(
@@ -286,7 +303,7 @@ export function decodeUnsignedTestnetPaymentXdr(
   const operation = tx.operations[0];
   if (operation.type !== "payment") return invalid("Preview operation must be a classic payment.");
   if (operation.source !== undefined) return invalid("Operation-level source accounts are not supported.");
-  if (!isValidStellarPublicKey(operation.destination)) return invalid("Payment destination must be a G... public key.");
+  if (!isValidStellarDestinationAddress(operation.destination)) return invalid("Payment destination must be a valid G... or muxed M... address.");
   const asset: PaymentAsset = operation.asset.isNative()
     ? { type: "native", code: "XLM" }
     : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" };
@@ -356,11 +373,12 @@ export async function buildUnsignedTestnetPaymentPreview(
   if (!isValidStellarPublicKey(source)) {
     return failure("invalid_source", "Connect a Stellar Testnet wallet with a valid public address (G...). No Horizon request was made.");
   }
-  if (!isValidStellarPublicKey(intent.destination)) {
-    return failure("invalid_destination", "The intent destination must be a valid Stellar public key (G...). No Horizon request was made.");
+  const parsedDestination = parseStellarDestination(intent.destination);
+  if (!parsedDestination) {
+    return failure("invalid_destination", "The intent destination must be a valid Stellar G... or muxed M... payment address. No Horizon request was made.");
   }
-  if (source === intent.destination) {
-    return failure("same_source_and_destination", "Source and destination are the same account. No Horizon request was made.");
+  if (source === parsedDestination.baseAddress) {
+    return failure("same_source_and_destination", "Source and destination resolve to the same on-ledger account. No Horizon request was made.");
   }
   if (intent.asset.type === "issued" && (source === intent.asset.issuer || intent.destination === intent.asset.issuer)) {
     return failure("unsupported_asset", "Issuer account payments require separate handling. Use distinct non-issuer source and destination accounts.");
@@ -402,8 +420,8 @@ export async function buildUnsignedTestnetPaymentPreview(
   const work = (async (): Promise<BuildUnsignedTestnetPaymentPreviewResult> => {
     try {
       const [sourceResponse, destinationResponse, feeResponse] = await Promise.all([
-        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal),
-        getHorizonJson(`/accounts/${encodeURIComponent(intent.destination)}`, fetchImpl, controller.signal),
+        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal, intent.asset),
+        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal, intent.asset),
         getHorizonJson("/fee_stats", fetchImpl, controller.signal),
       ]);
 
@@ -423,12 +441,12 @@ export async function buildUnsignedTestnetPaymentPreview(
       const account = parseSourceAccount(sourceResponse.body, source);
       const signerError = paymentSignerError(sourceResponse.body, source);
       if (signerError) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
-      parseDestinationAccount(destinationResponse.body, intent.destination);
+      parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress);
       const fee = parseFeeStats(feeResponse.body);
 
       if (intent.asset.type === "issued") {
         const readiness = assessIssuedAssetPaymentAccounts(
-          sourceResponse.body, destinationResponse.body, source, intent.destination,
+          sourceResponse.body, destinationResponse.body, source, parsedDestination.baseAddress,
           intent.asset, amount.value.minorUnits.toString(), fee.toString(),
         );
         if (!readiness.ok) return failure("issued_asset_not_ready", readiness.message);
@@ -493,6 +511,7 @@ export async function buildUnsignedTestnetPaymentPreview(
           sourceNativeBalance: account.nativeBalance,
           observedAt: observedAt.toISOString(),
           ...(sourceResponse.latestLedger === undefined ? {} : { latestLedger: sourceResponse.latestLedger }),
+          ...((sourceResponse.rpcUsed || destinationResponse.rpcUsed || feeResponse.rpcUsed) ? { rpcUsed: true } : {}),
           signed: false as const,
           submitted: false as const,
         }),

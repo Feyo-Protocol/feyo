@@ -1,6 +1,6 @@
 import type { Result } from "../result";
 import { parsePaymentAmount } from "../payments/money";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
 
 /**
@@ -91,6 +91,24 @@ function parseAsset(record: Record<string, unknown>): IncomingAsset | null {
 
 type Classified = { kind: "payment"; payment: IncomingPayment } | { kind: keyof LeftOutCounts };
 
+function parsePaymentDestination(record: Record<string, unknown>): ReturnType<typeof parseStellarDestination> {
+  const legacy = parseStellarDestination(record.to);
+  if (!legacy) return null;
+  if (record.to_muxed === undefined && record.to_muxed_id === undefined) return legacy;
+  if (typeof record.to_muxed !== "string") return null;
+  const muxed = parseStellarDestination(record.to_muxed);
+  if (!muxed || muxed.baseAddress !== legacy.baseAddress) return null;
+  if (record.to_muxed_id !== undefined) {
+    const id = typeof record.to_muxed_id === "string" && /^(?:0|[1-9]\d{0,19})$/.test(record.to_muxed_id)
+      ? record.to_muxed_id
+      : typeof record.to_muxed_id === "number" && Number.isSafeInteger(record.to_muxed_id) && record.to_muxed_id >= 0
+        ? String(record.to_muxed_id)
+        : null;
+    if (id === null || id !== (muxed.muxedId ?? "0")) return null;
+  }
+  return muxed;
+}
+
 /** Strictly classifies one Horizon `/payments` record for `account`. */
 export function classifyPaymentRecord(record: unknown, account: string): Classified {
   if (!isRecord(record)) return { kind: "malformed" };
@@ -99,9 +117,10 @@ export function classifyPaymentRecord(record: unknown, account: string): Classif
   if (record.type === "path_payment_strict_receive" || record.type === "path_payment_strict_send") return { kind: "path_payment" };
   if (record.type !== "payment") return { kind: "other" };
   if (record.transaction_successful !== true) return { kind: "malformed" };
-  const { id, paging_token, transaction_hash, from, to, amount, created_at } = record;
-  if (!isValidStellarPublicKey(from) || !isValidStellarPublicKey(to)) return { kind: "malformed" };
-  if (to !== account) return { kind: from === account ? "outgoing" : "malformed" };
+  const { id, paging_token, transaction_hash, from, amount, created_at } = record;
+  const destination = parsePaymentDestination(record);
+  if (!isValidStellarPublicKey(from) || !destination) return { kind: "malformed" };
+  if (destination.baseAddress !== account) return { kind: from === account ? "outgoing" : "malformed" };
   if (from === account) return { kind: "outgoing" };
   if (typeof id !== "string" || !OPERATION_ID.test(id) || paging_token !== id) return { kind: "malformed" };
   if (typeof transaction_hash !== "string" || !HASH.test(transaction_hash)) return { kind: "malformed" };
@@ -109,7 +128,7 @@ export function classifyPaymentRecord(record: unknown, account: string): Classif
   if (typeof created_at !== "string" || Number.isNaN(Date.parse(created_at))) return { kind: "malformed" };
   const asset = parseAsset(record);
   if (!asset) return { kind: "malformed" };
-  return { kind: "payment", payment: { operationId: id, pagingToken: paging_token, transactionHash: transaction_hash, from, to, amount, asset, createdAt: created_at } };
+  return { kind: "payment", payment: { operationId: id, pagingToken: paging_token, transactionHash: transaction_hash, from, to: destination.address, amount, asset, createdAt: created_at } };
 }
 
 /** Parses a Horizon `/accounts/{id}/payments?order=desc` page. One bad record is counted, never hides the others. */

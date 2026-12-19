@@ -71,7 +71,7 @@ test('recipient preflight checks a valid native-XLM Testnet destination', async 
   });
 
   await page.goto('/app');
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await expect(page.getByRole('heading', { name: 'Recipient readiness' })).toBeVisible();
   const result = page.locator('.recipient-readiness__result');
   await expect(result).toContainText('Funded destination observed');
@@ -86,7 +86,7 @@ test('invalid recipient input makes no Horizon account request', async ({ page }
   });
 
   await page.goto('/app');
-  await page.getByLabel('Recipient public address').fill('G-not-a-valid-public-key');
+  await page.getByLabel('Recipient G-address or muxed M-address').fill('G-not-a-valid-public-key');
   await expect(page.locator('.recipient-readiness')).toContainText('No request is made for an invalid address');
   expect(accountRequests).toBe(0);
 });
@@ -97,7 +97,7 @@ test('unfunded Testnet destination is shown as an observation, not a payment gua
   });
 
   await page.goto('/app');
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   const result = page.locator('.recipient-readiness__result');
   await expect(result).toContainText('Destination not present on Testnet');
   await expect(result).toContainText('cannot create or fund it');
@@ -123,7 +123,7 @@ test('changing the destination suppresses the previous recipient response', asyn
   });
 
   await page.goto('/app');
-  const recipient = page.getByLabel('Recipient public address');
+  const recipient = page.getByLabel('Recipient G-address or muxed M-address');
   await recipient.fill(recipientAddress);
   await recipient.fill(alternateRecipient);
   const result = page.locator('.recipient-readiness__result');
@@ -167,7 +167,7 @@ test('recipient readiness rechecks on wallet account change and ignores the prev
 
   await page.goto('/app');
   await connectMockWallet(page);
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await expect.poll(() => recipientCalls).toBe(1);
 
   await changeMockWallet(page, { address: alternateRecipient });
@@ -221,7 +221,7 @@ test('recipient readiness checks the selected issued asset by exact issuer', asy
   await connectMockWallet(page);
   await expect(page.locator('#asset option')).toHaveCount(2);
   await page.locator('#asset').selectOption({ index: 1 });
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
 
   const result = page.locator('.recipient-readiness__result');
   await expect(result).toContainText('Matching USDC trustline observed');

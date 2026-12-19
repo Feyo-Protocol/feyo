@@ -6,15 +6,14 @@ import { sameAsset } from "./path-quote";
 import { decodeUnsignedPathXdr, pathPreviewMatches, type PathPreview } from "./path-preview";
 import type { PaymentAsset } from "../payments/intent";
 
-const STANDARD_PREFIX = "feyo.testnet.payment-attempt.v1.";
-const PATH_PREFIX = "feyo.testnet.path-attempt.v3.";
+import { hasOtherTestnetAttempt, pathAttemptStorageKey } from "./attempt-keys";
+export { pathAttemptStorageKey } from "./attempt-keys";
 const HEX = /^[a-f0-9]{64}$/;
 const bytesToHex = (tx: Transaction) =>
   Array.from(tx.hash(), (value) => value.toString(16).padStart(2, "0")).join("");
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const pathAttemptStorageKey = (source: string) => PATH_PREFIX + source;
 export interface StoredPathAttempt {
   version: 3;
   attemptId: string;
@@ -74,17 +73,17 @@ function write(storage: Store, attempt: StoredPathAttempt): boolean {
     return storage.getItem(pathAttemptStorageKey(attempt.preview.source)) === raw;
   } catch { return false; }
 }
-function hasStandard(storage: Pick<Storage,"getItem">, source: string) {
-  try { return storage.getItem(STANDARD_PREFIX + source) !== null; }
+function hasOtherAttempt(storage: Pick<Storage,"getItem">, source: string) {
+  try { return hasOtherTestnetAttempt(storage, source, pathAttemptStorageKey(source)); }
   catch { return true; }
 }
-function withSourceLock<T>(source: string, work:()=>Promise<T>, blocked:T,
+async function withSourceLock<T>(source: string, work:()=>Promise<T>, blocked:T,
   withLock?: (name:string,fn:()=>Promise<T>)=>Promise<T>):Promise<T> {
   const name = "feyo:testnet:submit:" + source;
   if (withLock) return withLock(name,work);
   if (typeof navigator === "undefined" || !navigator.locks?.request)
     return Promise.resolve(blocked);
-  return navigator.locks.request(name,{mode:"exclusive"},work).catch(()=>blocked);
+  try { return await navigator.locks.request(name,{mode:"exclusive"},work); } catch { return blocked; }
 }
 export interface PathPersistOptions {
   storage: Store;
@@ -100,7 +99,7 @@ export function persistSignedPath(
 ):Promise<PathPersistResult> {
   const blocked:PathPersistResult={ok:false,reason:"Browser locking is unavailable."};
   return withSourceLock(preview.source,async()=>{
-    if (hasStandard(options.storage,preview.source) ||
+    if (hasOtherAttempt(options.storage,preview.source) ||
       readPathAttempt(options.storage,preview.source).status !== "empty")
       return {ok:false,reason:"Another payment attempt is unresolved for this source."};
     const time=(options.now??(()=>new Date()))().getTime();
@@ -233,7 +232,7 @@ export function submitPersistedPath(
     const saved=readPathAttempt(options.storage,attempt.preview.source);
     if (saved.status!=="stored"||saved.attempt.attemptId!==attempt.attemptId||
       saved.attempt.signedXdr!==attempt.signedXdr||
-      hasStandard(options.storage,attempt.preview.source))
+      hasOtherAttempt(options.storage,attempt.preview.source))
       return {status:"blocked",reason:"Stored signed envelope changed or another payment is unresolved."};
     if (!await options.confirmWallet()||options.signal?.aborted)
       return {status:"blocked",reason:"Wallet account/network changed."};
@@ -245,7 +244,7 @@ export function submitPersistedPath(
     const seq=await readTestnetSourceSequence(attempt.preview.source,{
       fetchImpl:options.fetchImpl,signal:options.signal,
     });
-    if(!seq.ok||BigInt(seq.sequence)+1n!==BigInt(attempt.preview.sequence))
+    if(!seq.ok||BigInt(seq.sequence)+BigInt(1)!==BigInt(attempt.preview.sequence))
       return {status:"blocked",reason:"Sequence changed; do not broadcast a stale envelope."};
     if (!await options.confirmWallet()||options.signal?.aborted)
       return {status:"blocked",reason:"Wallet changed before broadcast."};

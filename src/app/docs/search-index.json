@@ -72,6 +72,12 @@
     "summary": "The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned"
   },
   {
+    "href": "/docs/architecture#local-encrypted-backup",
+    "title": "Architecture",
+    "section": "Local encrypted backup",
+    "summary": "In the contributor branch for issue #100, the workspace offers a password-encrypted export of saved recipients and local signed payment and claim attempts. Session drafts are n"
+  },
+  {
     "href": "/docs/contributing",
     "title": "Contributing",
     "section": "",
@@ -216,6 +222,12 @@
     "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
   },
   {
+    "href": "/docs/mcp#local-policy-gated-proposals",
+    "title": "MCP server",
+    "section": "Local, policy-gated proposals",
+    "summary": "proposetestnetpayment offers a human-review link only when the local"
+  },
+  {
     "href": "/docs/mcp#planned-capabilities",
     "title": "MCP server",
     "section": "Planned capabilities",
@@ -256,6 +268,12 @@
     "title": "Testnet payment requests",
     "section": "Manual smoke check",
     "summary": "Create a request for a disposable funded Testnet recipient and a small amount. Open it in another tab; confirm the full recipient and exact amount. Verify that no signature pro"
+  },
+  {
+    "href": "/docs/payment-requests#qr-codes-and-camera-scanning-95",
+    "title": "Testnet payment requests",
+    "section": "QR codes and camera scanning (#95)",
+    "summary": "The request screen encodes the complete local request URL (v1 native XLM or"
   },
   {
     "href": "/docs/payments",
@@ -300,6 +318,18 @@
     "summary": "import { createPaymentIntent, createPaymentIntentId } from \"@/lib/payments/intent\";"
   },
   {
+    "href": "/docs/payments#website-checkout-kit",
+    "title": "Payment intents",
+    "section": "Website checkout kit",
+    "summary": "The framework-free @feyo/testnet-checkout-kit package (packages/checkout) creates reusable request links and watches incoming Testnet records for possible matches. It never hol"
+  },
+  {
+    "href": "/docs/payments#csv-batch-payouts",
+    "title": "Payment intents",
+    "section": "CSV batch payouts",
+    "summary": "Open Batch payouts to upload a CSV (or view the fixture-only batch example to see CSV review and per-row result rendering without signing) with the exact header recipient,amoun"
+  },
+  {
     "href": "/docs/payments#boundaries",
     "title": "Payment intents",
     "section": "Boundaries",
@@ -322,6 +352,18 @@
     "title": "Payment intents",
     "section": "Receipt links",
     "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
+  },
+  {
+    "href": "/docs/payments#receipt-qr-links-95",
+    "title": "Payment intents",
+    "section": "Receipt QR links (#95)",
+    "summary": "The receipt page renders an offline QR code for its complete receipt claim"
+  },
+  {
+    "href": "/docs/payments#strict-receive-testnet-path-payments-92",
+    "title": "Payment intents",
+    "section": "Strict-receive Testnet path payments (#92)",
+    "summary": "The path payment panel in the Testnet workspace searches Horizon"
   },
   {
     "href": "/docs/roadmap",
@@ -424,5 +466,23 @@
     "title": "Stellar",
     "section": "Safety notes",
     "summary": "Network, asset issuer, destination, and amount must be treated as security-sensitive inputs. Any future integration needs test coverage for malformed addresses, wrong-network a"
+  },
+  {
+    "href": "/docs/stellar#claimable-balances",
+    "title": "Stellar",
+    "section": "Claimable balances",
+    "summary": "In the Testnet workspace, request claimable balances for the connected account. Inspect the entire issuer, amount, sponsor and claim condition. Feyo refuses unknown predicates,"
+  },
+  {
+    "href": "/docs/stellar#account-statements",
+    "title": "Stellar",
+    "section": "Account statements",
+    "summary": "Choose inclusive UTC start and end dates in the workspace. Feyo reads bounded Testnet effect and transaction histories and checks the total against a ledger-anchored balance sn"
+  },
+  {
+    "href": "/docs/stellar#stellar-development-foundation-test-anchor-sign-in-sep-10-and-sep-24-93",
+    "title": "Stellar",
+    "section": "Stellar Development Foundation test anchor sign-in (SEP-10 and SEP-24) (#93)",
+    "summary": "On the Feyo Testnet workspace, the test anchor panel displays public SEP-24"
   }
 ]

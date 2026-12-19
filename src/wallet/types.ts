@@ -78,6 +78,7 @@ export interface WalletAdapter {
   refresh(): Promise<WalletState>;
   disconnect(): WalletState;
   confirmActiveTestnetAccount(source: string): Promise<boolean>;
+  signReviewedClaim?(preview: import("../lib/stellar/claim-attempt").ClaimPreview, approved: boolean, options?: { signal?: AbortSignal }): Promise<{ ok: true; value: string } | { ok: false; message: string }>;
   signReviewedPath(
     preview: import("../lib/stellar/path-preview").PathPreview,
     options: {approved:boolean;fetchImpl?:typeof fetch;now?:()=>number;signal?:AbortSignal},
@@ -88,6 +89,10 @@ export interface WalletAdapter {
   ): Promise<import("../lib/anchors/sep10").AnchorAuthResult>;
   signReviewedPayment(
     review: import("../lib/stellar/payment-preview").ReviewedUnsignedTestnetPayment,
+    options: import("./payment-signing").SigningOptions
+  ): Promise<import("./payment-signing").SigningResult>;
+  signReviewedBatch(
+    review: import("../lib/payments/batch").ReviewedUnsignedTestnetPaymentBatch,
     options: import("./payment-signing").SigningOptions
   ): Promise<import("./payment-signing").SigningResult>;
 }

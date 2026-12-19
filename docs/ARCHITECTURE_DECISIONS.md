@@ -128,8 +128,34 @@ A receipt fragment is an untrusted claim. A fresh verifier result is required be
 
 Only the opt-in payment harness provisions ephemeral Testnet signers. It reports public hashes and outcomes. Automated ledger checks cannot establish extension compatibility or replace independent review.
 
+## ADR-015 — Read-only inspection, account reports and isolated claims (2026-12-18; contributor proposal)
 
-### ADR-015 — Local agent proposals remain untrusted human-review links (2026-12-18; proposed in #94)
+The XDR inspector decodes locally without storage, signing, simulation or network requests. The selected passphrase is only a hash input. Classic risk notes are advisory; Soroban invocations are not explained.
+
+A claim is a separate, one-operation reviewed Testnet envelope, never a payment intent or receipt. The claim signer checks the active wallet and exact signed hash and signature. The claim record is persisted before a deliberate POST; the same per-account Web Lock and separate attempt keys prevent a saved claim and payment from being broadcast concurrently in Feyo. Ambiguous outcomes remain saved until independent exact-envelope ledger evidence or a sufficiently late ledger with repeated 404s establishes expiry. #77 must use these same coordination safeguards if merged; no trustline flow is added by this change.
+
+Reports roll forward from account creation and roll backward from a ledger-anchored snapshot, use exact integer stroops and treat unknown types or missing history as unreconciled. Pool revoke attribution remains explicitly unsupported. No external dependency, real wallet transaction or Mainnet functionality is added. #104 remains pending written maintainer approval.
+
+## Local encrypted export and restore (issue #100, contributor branch)
+
+Use the browser Web Crypto API with PBKDF2-SHA256 (600,000 iterations), a random 128-bit salt, AES-256-GCM and a fresh 96-bit nonce. The authenticated versioned file includes only recognized persistent Testnet records (recipient list, payment attempt and claim attempt); session drafts remain ephemeral. File contents and passwords never go to a server. Restore decrypts before preview, reuses the existing record validators, skips invalid records and requires explicit confirmation. Existing unresolved records remain untouched, even if the user imports a different attempt. Recheck local state while holding the same source-account locks used by submission; refuse conflicting claim/payment imports. A storage failure attempts rollback; browser storage is not a transactional database and catastrophic storage failure requires manual recovery.
+
+## In-progress signature collection, contract previews and RPC reads (issues #97–99)
+
+The standalone cosigning helper verifies current Ed25519 signer weight on the exact Testnet hash and canonicalizes signatures; it does not yet provide wallet coordination or durable broadcast. The SAC helper derives the contract ID, constructs transfer parameters and applies only matching source-account authorization and bounded simulation fees; it is not connected to signing, persistent attempts or network verification. RPC reads accept explicit account/trustline ledger keys and normalize exact amounts; getLedgerEntries cannot enumerate unknown trustlines, so the balance fallback is explicitly native-only rather than misrepresenting an incomplete portfolio. Recipient and unsigned preview reads can fall back to exact account/trustline keys, the destination memo data key, and RPC inclusion-fee estimates after network failures or HTTP 5xx. Full portfolio enumeration, timeouts, and all signer types remain open. Existing classic-payment signing, submission and verification rules remain unchanged.
+
+
+## ADR-016 — Bounded checkout reads and coordinated batch attempts (2026-12-19; PR #109)
+
+The unpublished checkout package reuses request and incoming-payment modules. A possible match is not an invoice or settled order. An independent wall-clock timer, cancellation and pagehide bound watching; HTTP 429 backs off. A scan is capped at 1000 records and reports incomplete history. No wallet, signing or broadcast is exposed.
+
+A batch is one bounded Testnet classic-payment transaction with at most 100 exact rows. Decode and compare every operation and display string before opaque in-session review. Preserve the full muxed destination and integer ID; account readiness reads use its base G-address. Memo-required recipients fail closed because batch memos are unsupported. Aggregate spend checks deduct native reserve and selling liabilities, and combine issued-asset payouts per exact issuer and recipient trustline.
+
+Version-4 batch records retain the exact signed envelope, hash, source, attempt identity and decoded review. Keep v1–v3 readers. Batch, ordinary payment, path, claim and restore operations share the same per-account Web Lock and recognize all four persistent keys, including invalid unresolved records. Signing saves; a separate click submits. Reconciliation only reads the original hash. Explicit identical-envelope retry checks current wallet, source sequence/signers, fee, balances, reserve and recipient readiness; a rebuilt readiness envelope is never signed or sent. Persist broadcast intent before POST. Complete-operation deadlines cover fetch and body reads even if abort is ignored. Ambiguous results remain saved.
+
+Batch evidence requires matching hash/source and a distinct successful operation ID for every exact destination, asset and stroop amount. Caller flags, copied outcomes and mismatches cannot clear attempts. Clearing requires the module's current resolution bound to source, attempt identity and hash; expiry requires finite later-ledger evidence plus repeated hash absence. Context and other-tab changes discard stale UI work. Browser-local coordination cannot control another application or changes after the final network read. Fixture coverage is separate from real extension compatibility, funded transfers and independent security review; no new live evidence or Mainnet support is claimed.
+
+## ADR-017 — Local agent proposals remain untrusted human-review links (2026-12-18; proposed in #94)
 
 **Context:** Agents may prepare a Testnet payment request but must never receive
 wallet signing or submission capabilities. **Decision:** The standalone local
@@ -143,7 +169,7 @@ failure, malformed fields and secrets. Real wallet execution is outside scope.
 **Status:** Contribution branch, not merged or deployed.
 
 
-### ADR-016 — Offline QR encoding and deliberate camera access (2026-12-18; proposed in #95)
+## ADR-018 — Offline QR encoding and deliberate camera access (2026-12-18; proposed in #95)
 
 **Decision:** Encode Testnet request and receipt links locally as SVG QR
 codes without contacting third-party servers or adding dependencies.
@@ -156,7 +182,7 @@ not proof. **Status:** unmerged contribution, pending browser testing and
 manual real-phone scan evidence.
 
 
-### ADR-017 — SEP-10 challenge signatures are not payment signatures (2026-12-18; proposed #93)
+## ADR-019 — SEP-10 challenge signatures are not payment signatures (2026-12-18; proposed #93)
 
 **Context:** Test anchor authentication signs a server-originated challenge,
 which is untrusted input. **Decision:** Only the fixed
@@ -172,7 +198,7 @@ a separate read-only operation; never initiate deposits or withdrawals.
 are separate gates.
 
 
-### ADR-018 — Strict-receive paths use a separate saved v3 payment lifecycle (2026-12-18; proposed #92)
+## ADR-020 — Strict-receive paths use a separate saved v3 payment lifecycle (2026-12-18; proposed #92)
 
 **Context:** Route quotes change in seconds, and a strict-receive payment
 must guarantee the destination receives exactly its requested asset amount
@@ -183,7 +209,7 @@ amounts, source balance, destination trustline, time bounds, signer
 threshold and fee limits. Its decoder verifies every signed field.
 A dedicated wallet method signs only reviewed, strict-receive XDR and
 never submits. Storage version 3 and the pre-existing per-source Web Lock
-coordinate with version 1/2 classic payment attempts; never replace or
+coordinate with version 1/2/3 classic payments, version 4 batches and saved claims; never replace or
 erase an unresolved envelope. Reconciliation requires exact-hash successful
 path operation evidence; insufficient or unavailable data stays pending.
 An expiry needs another closed ledger and second hash lookup. **Status:**

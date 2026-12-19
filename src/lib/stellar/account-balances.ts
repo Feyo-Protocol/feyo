@@ -1,4 +1,5 @@
 import type { Result } from "../result";
+import { readRpcAccount } from "./rpc-accounts";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
 
@@ -54,6 +55,7 @@ export interface TestnetAccountBalances {
   address: string;
   network: "testnet";
   balances: StellarAssetBalance[];
+  rpcLedger?: number;
 }
 
 export interface FetchTestnetBalancesOptions {
@@ -221,22 +223,37 @@ export async function fetchTestnetAccountBalances(
   const horizonUrl = (options.horizonUrl ?? STELLAR_TESTNET_HORIZON_URL).replace(/\/+$/, "");
   const url = `${horizonUrl}/accounts/${encodeURIComponent(address)}`;
 
+  // RPC can query explicit ledger keys, not enumerate an account's trustlines.
+  // Report this limited observation separately; never pretend it is the full portfolio.
+  async function fallback(original: Result<TestnetAccountBalances, StellarBalanceError>): Promise<Result<TestnetAccountBalances, StellarBalanceError>> {
+    if (options.signal?.aborted) return original;
+    try {
+      const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000);
+      const rpc = await readRpcAccount(address as string, [], fetchImpl, signal);
+      if (signal.aborted) return original;
+      if (rpc.status === "not_found") return { ok: false, error: { code: "unfunded_account", message: "Account not found on Stellar Testnet RPC." } };
+      const parsed = parseTestnetAccountBalances(rpc.account, address as string);
+      if (parsed.ok) return { ok: true, value: { ...parsed.value, rpcLedger: rpc.ledger } };
+    } catch { /* retain the original provider failure */ }
+    return original;
+  }
+
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: "GET",
       headers: { Accept: "application/json" },
-      signal: options.signal,
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
     });
   } catch (error) {
-    return {
+    return fallback({
       ok: false,
       error: {
         code: "network_error",
         message: "Could not reach Stellar Testnet Horizon. Check connectivity and try again.",
         details: error instanceof Error ? error.message : String(error),
       },
-    };
+    });
   }
 
   if (response.status === 404) {
@@ -252,14 +269,15 @@ export async function fetchTestnetAccountBalances(
   }
 
   if (!response.ok) {
-    return {
+    const error = {
       ok: false,
       error: {
         code: "endpoint_unavailable",
         message: `Stellar Testnet Horizon returned HTTP ${response.status}. Try again later.`,
         httpStatus: response.status,
       },
-    };
+    } as const;
+    return response.status >= 500 ? fallback(error) : error;
   }
 
   let payload: unknown;

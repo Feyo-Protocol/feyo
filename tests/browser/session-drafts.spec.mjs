@@ -78,7 +78,7 @@ async function connect(page) {
 }
 
 async function createDraft(page, amount) {
-  await page.getByLabel('Recipient public address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
   await page.locator('#amount').fill(amount);
   await page.getByRole('button', { name: /Create local draft/ }).click();
 }

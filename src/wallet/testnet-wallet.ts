@@ -1,10 +1,11 @@
+import { signReviewedClaim, type ClaimPreview } from "../lib/stellar/claim-attempt";
 import { isValidStellarPublicKey } from "../lib/stellar/address";
 import {
   STELLAR_TESTNET_NAME,
   STELLAR_TESTNET_PASSPHRASE,
 } from "../lib/stellar/network";
 import type { ReviewedUnsignedTestnetPayment } from "../lib/stellar/payment-preview";
-import { signReviewedTestnetPayment, type SigningOptions, type SigningResult } from "./payment-signing";
+import { signReviewedTestnetPayment, signReviewedTestnetPaymentBatch, type SigningOptions, type SigningResult } from "./payment-signing";
 import { signInTestAnchor, type AnchorSignInOptions, type AnchorAuthResult } from "../lib/anchors/sep10";
 import { signReviewedPath, type PathPreview } from "../lib/stellar/path-preview";
 import {
@@ -272,9 +273,18 @@ export class TestnetWallet implements WalletAdapter {
     return signInTestAnchor(account, this.provider, () => this.state, options);
   }
 
+  public signReviewedClaim(preview: ClaimPreview, approved: boolean, options: { signal?: AbortSignal } = {}) {
+    return signReviewedClaim(preview, this.provider, () => this.confirmActiveTestnetAccount(preview.source), approved, options);
+  }
+
   /** Authorize one reviewed Testnet envelope in the wallet; never submit it. */
   public signReviewedPayment(review: ReviewedUnsignedTestnetPayment, options: SigningOptions): Promise<SigningResult> {
     return signReviewedTestnetPayment(review, this.provider, () => this.state, options, this.name);
+  }
+
+  /** Sign one reviewed, decoded multi-payment batch; never submit it. */
+  public signReviewedBatch(review: import("../lib/payments/batch").ReviewedUnsignedTestnetPaymentBatch, options: import("./payment-signing").SigningOptions): Promise<SigningResult> {
+    return signReviewedTestnetPaymentBatch(review, this.provider, () => this.state, options, this.name);
   }
 
   /** Submission needs a fresh extension check, not a cached connection snapshot. */

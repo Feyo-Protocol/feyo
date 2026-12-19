@@ -45,3 +45,7 @@ Submission retries are hash-centric. Issue #49 persists an intent fingerprint, i
 `Submitted` means only that a submission call was attempted or acknowledged. `Confirming` means the exact hash is awaiting trustworthy evidence. Neither state is `Verified`.
 
 The submission path is deployed after PR #50 and one real-wallet native-XLM Testnet transfer matched independent ledger evidence. The user reported `Verified · Testnet` in Feyo. Issued-asset attempts additionally bind the exact code and issuer into saved attempt identity and recheck both trustlines before broadcast. Existing native-XLM saved attempts remain readable. Issued-asset execution has fixture and automated Testnet coverage with a temporary signer. Real-wallet testing remains open. This does not cover all wallet/browser failure paths or establish Mainnet or off-ramp settlement.
+
+## Local encrypted backup
+
+In the contributor branch for issue #100, the workspace offers a password-encrypted export of saved recipients and local signed payment and claim attempts. Session drafts are not persisted. An encrypted backup stays on the device; keep the password and file private, because signed XDR is a bearer authorization until expiry. Restore previews additions and replacements, skips invalid records, and protects existing unresolved attempts from replacement. There is no server synchronization or password recovery.

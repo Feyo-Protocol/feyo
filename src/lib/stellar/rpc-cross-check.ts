@@ -4,7 +4,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_PASSPHRASE } from "./network";
 import type { VerifiedTestnetPaymentEvidence } from "./payment-verification";
 
@@ -119,7 +119,7 @@ function compare(expected: Expected, value: unknown): RpcComparison {
     const amount = parsePaymentAmount(op.amount);
     if (
       !isValidStellarPublicKey(source) ||
-      !isValidStellarPublicKey(op.destination) ||
+      !isValidStellarDestinationAddress(op.destination) ||
       !amount.ok
     )
       return malformed;
