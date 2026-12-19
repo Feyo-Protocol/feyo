@@ -65,8 +65,12 @@ test("using a template only fills the form and never swaps an asset", () => {
   const wrongIssuer = fillFromTemplate(template, [{ code: "USDC", issuer: OTHER_ISSUER }], []);
   assert.ok(!wrongIssuer.ok);
   assert.match(wrongIssuer.error.message, /no longer holds USDC/);
-  const lookalike = "GBBD" + "A".repeat(48) + "LFA5";
+  const lookalike = RECIPIENT.slice(0, 4) + "A".repeat(48) + RECIPIENT.slice(-4);
   const warned = fillFromTemplate({ ...template, asset: { type: "native" } }, [], [{ label: "Landlord", address: lookalike }]);
   assert.ok(warned.ok);
-  assert.equal(warned.value.lookalikes.length, 1);
+  assert.deepEqual(warned.value.lookalikes, [{ label: "Landlord", address: lookalike }]);
+  const differentSuffix = "GBBD" + "A".repeat(48) + "LFA5";
+  const notWarned = fillFromTemplate({ ...template, asset: { type: "native" } }, [], [{ label: "Other", address: differentSuffix }]);
+  assert.ok(notWarned.ok);
+  assert.deepEqual(notWarned.value.lookalikes, []);
 });
