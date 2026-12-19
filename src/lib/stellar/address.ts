@@ -55,3 +55,8 @@ export function parseStellarDestination(address: unknown): ParsedStellarDestinat
 export function isValidStellarDestinationAddress(address: unknown): address is string {
   return parseStellarDestination(address) !== null;
 }
+
+/** Contract destinations are supported only by the dedicated SAC flow. */
+export function isContractDestination(value: unknown): value is string {
+  return typeof value === "string" && /^C[A-Z2-7]{55}$/.test(value) && StrKey.isValidContract(value);
+}

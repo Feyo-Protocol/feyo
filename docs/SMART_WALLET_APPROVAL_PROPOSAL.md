@@ -1,6 +1,6 @@
 # Issue #104 — smart-wallet technical approval and implementation decision
 
-Status: **Testnet development approved** by [maintainer comment](https://github.com/Feyo-Protocol/feyo/issues/104#issuecomment-7864299140). Contributor reports subsequent explicit approval of the exact connected-wallet fee-payer flow; genuine live creation and receiving evidence remain outstanding. Do not treat fixture verification as live evidence.
+Status: **Testnet development approved** by [maintainer comment](https://github.com/Feyo-Protocol/feyo/issues/104#issuecomment-7864299140). The recorded approval covers scoped development, dependency pins and the connected-wallet fee-payer approach. A separate concrete live deployment approval has not been independently verified; genuine live creation and receiving evidence remain outstanding. Do not treat fixture verification as live evidence.
 
 ## Proposed contract and library
 
@@ -29,9 +29,9 @@ Read the smart account balance from the Stellar Asset Contract. Payment *to* `C.
 - Losing every registered passkey can make assets permanently inaccessible. Recovery/multiple passkeys are explicitly **out of scope**; explain this before setup.
 - Tests: deterministic SDK fixtures and WebAuthn virtual authenticator, wrong-network, cancelled prompt, malformed addresses, XLM SAC balance parsing, and one genuine Testnet deployment with a public transaction hash. No Mainnet.
 
-## Approval requested
+## Approval boundary
 
-Please approve or reject this contract/library, SDK upgrade, fee payer and deployment approach in issue #104. No corresponding implementation should be labeled complete before this approval and a real verified Testnet deployment.
+Scoped Testnet draft development is approved in the linked maintainer comment. Before a funded live test, submit the generated unsigned deployment, exact public payer/address and fee limits for the separately required review. No genuine new wallet or receiving payment is inferred from fixture results or existing uploaded code. The original live acceptance criteria remain open.
 
 ## Implementation and reviewed transaction shape (2026-12-19)
 
@@ -40,5 +40,13 @@ Please approve or reject this contract/library, SDK upgrade, fee payer and deplo
 - Browser WebAuthn ES256 discoverable, user-verified credential; validate challenge, RP hash and origin, export only uncompressed public key and credential ID. No attestation identifiers or private credential material stored. CreateContractV2 with source G-account as deployer, SHA256(credential ID) salt, exactly one External(WebAuthn verifier, public key + ID) signer and empty policy map. The contract address is the Testnet contract-ID preimage hash; it is **prospective** until independent successful hash and instance verification.
 - Fixed 100-stroop base fee, at most 1,000,000 resource-fee stroops, 300-second time bound. Simulation must return the derived address, one exact source-account authorization with no children, consistent resource fee and unmodified transaction. Review public payer, address, WASM, verifier, fee, hash. Fresh extension account/network and sequence checked before signature and separate broadcast; wallet signature must bind exact envelope.
 - Cross-tab attempt lock shared with payments, claims, batches and paths; persist original hash before RPC broadcast, never store or expose signed deployment XDR. Read exact hash and compare constructor plus pinned wallet/verifier instance code before marking created; no automatic retry or replacement when ambiguous. Pending attempts remain blocked if independent evidence is unavailable. The public registration metadata and confirmed hash restore across reload; the balance is freshly read via XLM SAC.
-- Receiving uses the confirmed public C-address, coordinated with [#98 follow-up PR #140](https://github.com/Feyo-Protocol/feyo/pull/140), which is not yet merged at the time of writing. Do not treat the copyable address or browser fixture as live payment settlement. No smart-wallet spending, recovery, Mainnet or third-party fee payer.
+- Receiving uses the confirmed public C-address, coordinated with [#98 follow-up PR #140](https://github.com/Feyo-Protocol/feyo/pull/140), now merged. Its application live-wallet smoke remains deferred and unperformed. Do not treat the copyable address or browser fixture as live payment settlement. No smart-wallet spending, recovery, Mainnet or third-party fee payer.
 - Virtual-authenticator browser tests exercise the complete fixture lifecycle, cancelled/unsupported/failed prompt, not-found deployment and reload. Real wallet signing/deployment and actual payment reception must be documented separately using independently retrieved public evidence; no signed XDR, keys or credential IDs in PR screenshots.
+
+## Maintainer review safeguards (2026-12-19)
+
+Complete-operation cancellation bounds WebAuthn, wallet signing and queued locks. Public metadata changes invalidate approval; all six account-attempt kinds are rechecked before durable intent and broadcast. Saved deployment identity binds the exact constructor and credential metadata. Independent creation requires the original hash, a successful operation result and unique exact WASM instances at a sufficiently recent ledger. Read-only recovery uses the durable attempt hash even if the separate convenience-cache write failed.
+
+Public deployment attempt records participate in encrypted transaction backup validation and interlocks. These backups do not contain the passkey or registration metadata. The deployment flow retains failed/unknown records conservatively: it offers no new-sequence retry or automatic failed/expired-attempt clearing. The original hash must be checked independently; broader resolution UX is a remaining limitation, not permission to delete unresolved records.
+
+The Node test compiler preserves native dynamic imports with NodeNext, and the public signer ScVal crosses the SDK package boundary by canonical XDR serialization. This exercises the actual ESM-only kit helper without mixing ESM/CommonJS XDR wrapper identities. Package pins and constructor policy remain unchanged.

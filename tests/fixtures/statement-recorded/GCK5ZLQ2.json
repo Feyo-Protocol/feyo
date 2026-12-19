@@ -1,0 +1,303 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+    "effectsPath": "/accounts/GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47/effects?order=asc",
+    "transactionsPath": "/accounts/GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333677",
+    "snapshotLedger": "6333677",
+    "snapshotAt": "2026-12-19T14:54:00Z",
+    "capturedUtc": "2026-12-19T14:54:18Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+  "balances": [
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "balance": "0.0000000"
+    },
+    {
+      "asset_type": "native",
+      "balance": "4.9999700"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0027199731532828673-0000000001",
+      "paging_token": "27199731532828673-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-19T13:51:50Z",
+      "starting_balance": "5.0000000"
+    },
+    {
+      "id": "0027199731532828673-0000000003",
+      "paging_token": "27199731532828673-3",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-19T13:51:50Z",
+      "weight": 1,
+      "public_key": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "key": ""
+    },
+    {
+      "id": "0027199735827816449-0000000001",
+      "paging_token": "27199735827816449-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-12-19T13:51:55Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "limit": "922337203685.4775807"
+    },
+    {
+      "id": "0027199748712706049-0000000001",
+      "paging_token": "27199748712706049-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T13:52:10Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199753007677441-0000000001",
+      "paging_token": "27199753007677441-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-19T13:52:15Z",
+      "asset": "EQH:GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "balance_id": "00000000fb5f625357fd5d75ff7ce796f1ee48cbaff0350449495f928346f58ab63ef795",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199753007677441-0000000003",
+      "paging_token": "27199753007677441-3",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_claimant_created",
+      "type_i": 51,
+      "created_at": "2026-12-19T13:52:15Z",
+      "asset": "EQH:GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "balance_id": "00000000fb5f625357fd5d75ff7ce796f1ee48cbaff0350449495f928346f58ab63ef795",
+      "amount": "2.0000000",
+      "predicate": {
+        "not": {
+          "abs_before": "2027-01-18T13:52:06Z",
+          "abs_before_epoch": "1800280326"
+        }
+      }
+    },
+    {
+      "id": "0027199753007677441-0000000005",
+      "paging_token": "27199753007677441-5",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-19T13:52:15Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199753007677441-0000000006",
+      "paging_token": "27199753007677441-6",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-19T13:52:15Z",
+      "balance_id": "00000000fb5f625357fd5d75ff7ce796f1ee48cbaff0350449495f928346f58ab63ef795",
+      "sponsor": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47"
+    },
+    {
+      "id": "0027199774482501633-0000000001",
+      "paging_token": "27199774482501633-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T13:52:40Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199778777489409-0000000001",
+      "paging_token": "27199778777489409-1",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-19T13:52:45Z",
+      "asset": "EQH:GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "balance_id": "000000006be79825d43def4c13afa09e11f92388d0a1d06b1cffb1c44cea18f8a7a89ea6",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199778777489409-0000000003",
+      "paging_token": "27199778777489409-3",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_claimant_created",
+      "type_i": 51,
+      "created_at": "2026-12-19T13:52:45Z",
+      "asset": "EQH:GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "balance_id": "000000006be79825d43def4c13afa09e11f92388d0a1d06b1cffb1c44cea18f8a7a89ea6",
+      "amount": "2.0000000",
+      "predicate": {
+        "not": {
+          "abs_before": "2027-01-18T13:52:37Z",
+          "abs_before_epoch": "1800280357"
+        }
+      }
+    },
+    {
+      "id": "0027199778777489409-0000000005",
+      "paging_token": "27199778777489409-5",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-19T13:52:45Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "EQH",
+      "asset_issuer": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "amount": "2.0000000"
+    },
+    {
+      "id": "0027199778777489409-0000000006",
+      "paging_token": "27199778777489409-6",
+      "account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-19T13:52:45Z",
+      "balance_id": "000000006be79825d43def4c13afa09e11f92388d0a1d06b1cffb1c44cea18f8a7a89ea6",
+      "sponsor": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "389a49e1eef6cc70b62e38f04190cd4857e3e534f5605b116cce1dabaa583b9b",
+      "paging_token": "27199731532828672",
+      "ledger": 6332931,
+      "successful": true,
+      "created_at": "2026-12-19T13:51:50Z",
+      "fee_account": "GBUND6M2FWXEHPOZWEWY3RRQ5FPHPBK2IEHAGDLRNZFDZTPSO3G45BSR",
+      "fee_charged": "100",
+      "source_account": "GBUND6M2FWXEHPOZWEWY3RRQ5FPHPBK2IEHAGDLRNZFDZTPSO3G45BSR",
+      "operation_count": 1
+    },
+    {
+      "hash": "e2dcd169f00261913160a753f01c9b53b3c89a04962081b8568e284a5576b1e9",
+      "paging_token": "27199735827816448",
+      "ledger": 6332932,
+      "successful": true,
+      "created_at": "2026-12-19T13:51:55Z",
+      "fee_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "fee_charged": "100",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "operation_count": 1
+    },
+    {
+      "hash": "0f7628b086471c1e755a92f94431489ac27c0a039ad203ab9bd859c9e0b1c600",
+      "paging_token": "27199748712706048",
+      "ledger": 6332935,
+      "successful": true,
+      "created_at": "2026-12-19T13:52:10Z",
+      "fee_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "fee_charged": "100",
+      "source_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "operation_count": 1
+    },
+    {
+      "hash": "bf4bc98d0ae533f30229ae46ee5d37f61808962a654a94ba1dd91e9cfcff35b2",
+      "paging_token": "27199753007677440",
+      "ledger": 6332936,
+      "successful": true,
+      "created_at": "2026-12-19T13:52:15Z",
+      "fee_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "fee_charged": "100",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "operation_count": 1
+    },
+    {
+      "hash": "185209106669a23fbaf1cf835fd608135cba4cf4932941ce6cffcb80fde2b378",
+      "paging_token": "27199774482501632",
+      "ledger": 6332941,
+      "successful": true,
+      "created_at": "2026-12-19T13:52:40Z",
+      "fee_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "fee_charged": "100",
+      "source_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "operation_count": 1
+    },
+    {
+      "hash": "352db069aa2bdacf517bef473b5dfd3ade46f124b75cfb220f78ec7f50ee8305",
+      "paging_token": "27199778777489408",
+      "ledger": 6332942,
+      "successful": true,
+      "created_at": "2026-12-19T13:52:45Z",
+      "fee_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "fee_charged": "100",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27199731532828673",
+      "type": "create_account",
+      "transaction_hash": "389a49e1eef6cc70b62e38f04190cd4857e3e534f5605b116cce1dabaa583b9b",
+      "source_account": "GBUND6M2FWXEHPOZWEWY3RRQ5FPHPBK2IEHAGDLRNZFDZTPSO3G45BSR",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:51:50Z"
+    },
+    {
+      "id": "27199735827816449",
+      "type": "change_trust",
+      "transaction_hash": "e2dcd169f00261913160a753f01c9b53b3c89a04962081b8568e284a5576b1e9",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:51:55Z"
+    },
+    {
+      "id": "27199748712706049",
+      "type": "payment",
+      "transaction_hash": "0f7628b086471c1e755a92f94431489ac27c0a039ad203ab9bd859c9e0b1c600",
+      "source_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:52:10Z"
+    },
+    {
+      "id": "27199753007677441",
+      "type": "create_claimable_balance",
+      "transaction_hash": "bf4bc98d0ae533f30229ae46ee5d37f61808962a654a94ba1dd91e9cfcff35b2",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:52:15Z"
+    },
+    {
+      "id": "27199774482501633",
+      "type": "payment",
+      "transaction_hash": "185209106669a23fbaf1cf835fd608135cba4cf4932941ce6cffcb80fde2b378",
+      "source_account": "GA6YAVDLLUEXULQ7PMRQ5DZ5BWYOK7KOYI3DVUS4LNGSAMFSY73H4AQ7",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:52:40Z"
+    },
+    {
+      "id": "27199778777489409",
+      "type": "create_claimable_balance",
+      "transaction_hash": "352db069aa2bdacf517bef473b5dfd3ade46f124b75cfb220f78ec7f50ee8305",
+      "source_account": "GCK5ZLQ2GPWCEEYX5GOPIKH2B4QVVTZCSNDR5AX22V5NMABGFOCKSV47",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T13:52:45Z"
+    }
+  ]
+}

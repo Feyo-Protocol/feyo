@@ -1,3 +1,4 @@
+import { readHorizon, rpcDeadline, type ReadObservation } from "./read-provider";
 import type { Result } from "../result";
 import { readRpcAccount } from "./rpc-accounts";
 import { isValidStellarPublicKey } from "./address";
@@ -27,6 +28,7 @@ export interface StellarBalanceError {
   code: StellarBalanceErrorCode;
   message: string;
   details?: string;
+  observation?: ReadObservation;
   /** Present for `endpoint_unavailable` responses. */
   httpStatus?: number;
 }
@@ -56,6 +58,7 @@ export interface TestnetAccountBalances {
   network: "testnet";
   balances: StellarAssetBalance[];
   rpcLedger?: number;
+  observation?: ReadObservation;
 }
 
 export interface FetchTestnetBalancesOptions {
@@ -64,6 +67,7 @@ export interface FetchTestnetBalancesOptions {
   /** Override for a self-hosted Testnet Horizon instance or test harness. */
   horizonUrl?: string;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 /** Tracks the latest account request so a late response cannot replace newer UI state. */
@@ -223,71 +227,24 @@ export async function fetchTestnetAccountBalances(
   const horizonUrl = (options.horizonUrl ?? STELLAR_TESTNET_HORIZON_URL).replace(/\/+$/, "");
   const url = `${horizonUrl}/accounts/${encodeURIComponent(address)}`;
 
-  // RPC can query explicit ledger keys, not enumerate an account's trustlines.
-  // Report this limited observation separately; never pretend it is the full portfolio.
-  async function fallback(original: Result<TestnetAccountBalances, StellarBalanceError>): Promise<Result<TestnetAccountBalances, StellarBalanceError>> {
-    if (options.signal?.aborted) return original;
-    try {
-      const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000);
-      const rpc = await readRpcAccount(address as string, [], fetchImpl, signal);
-      if (signal.aborted) return original;
-      if (rpc.status === "not_found") return { ok: false, error: { code: "unfunded_account", message: "Account not found on Stellar Testnet RPC." } };
-      const parsed = parseTestnetAccountBalances(rpc.account, address as string);
-      if (parsed.ok) return { ok: true, value: { ...parsed.value, rpcLedger: rpc.ledger } };
-    } catch { /* retain the original provider failure */ }
-    return original;
+  const timeout = options.timeoutMs ?? 8_000;
+  const read = await readHorizon(url, fetchImpl, timeout, options.signal);
+  if (read.kind === "malformed") return malformed("Response body was not valid JSON.");
+  if (read.kind === "response" && read.status < 500) {
+    if (read.status === 404) return { ok: false, error: { code: "unfunded_account", message: "This account is not funded on Stellar Testnet. Fund it with Friendbot or another Testnet source before querying balances.", httpStatus: 404, observation: read.observation } };
+    if (read.status < 200 || read.status >= 300) return { ok: false, error: { code: "endpoint_unavailable", message: `Stellar Testnet Horizon returned HTTP ${read.status}. Try again later.`, httpStatus: read.status, observation: read.observation } };
+    const parsed = parseTestnetAccountBalances(read.body, address);
+    return parsed.ok ? { ok: true, value: { ...parsed.value, observation: read.observation } } : parsed;
   }
-
-  let response: Response;
+  // RPC can only query explicit ledger keys, not enumerate unknown trustlines.
   try {
-    response = await fetchImpl(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
-    });
-  } catch (error) {
-    return fallback({
-      ok: false,
-      error: {
-        code: "network_error",
-        message: "Could not reach Stellar Testnet Horizon. Check connectivity and try again.",
-        details: error instanceof Error ? error.message : String(error),
-      },
-    });
+    const rpc = await rpcDeadline(signal => readRpcAccount(address, [], fetchImpl, signal), timeout, options.signal);
+    const observation = { provider: "Stellar RPC" as const, ledger: rpc.ledger };
+    if (rpc.status === "not_found") return { ok: false, error: { code: "unfunded_account", message: "Account not found on Stellar Testnet RPC.", observation } };
+    const parsed = parseTestnetAccountBalances(rpc.account, address);
+    if (parsed.ok) return { ok: true, value: { ...parsed.value, rpcLedger: rpc.ledger, observation } };
+    return { ok: false, error: { ...parsed.error, message: "Stellar RPC returned malformed account data.", observation } };
+  } catch {
+    return { ok: false, error: { code: read.kind === "response" ? "endpoint_unavailable" : "network_error", message: "Could not read account balances from Horizon or Stellar RPC.", ...(read.kind === "response" ? { httpStatus: read.status } : { details: read.details }) } };
   }
-
-  if (response.status === 404) {
-    return {
-      ok: false,
-      error: {
-        code: "unfunded_account",
-        message:
-          "This account is not funded on Stellar Testnet. Fund it with Friendbot or another Testnet source before querying balances.",
-        httpStatus: 404,
-      },
-    };
-  }
-
-  if (!response.ok) {
-    const error = {
-      ok: false,
-      error: {
-        code: "endpoint_unavailable",
-        message: `Stellar Testnet Horizon returned HTTP ${response.status}. Try again later.`,
-        httpStatus: response.status,
-      },
-    } as const;
-    return response.status >= 500 ? fallback(error) : error;
-  }
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch (error) {
-    return malformed(
-      `Response body was not valid JSON: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-
-  return parseTestnetAccountBalances(payload, address);
 }

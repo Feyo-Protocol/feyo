@@ -7,7 +7,7 @@
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
-**Contributor work in progress 2026-12-18 (#97–#100).** The branch adds local encrypted backups and a limited native-balance RPC fallback plus RPC recipient and unsigned preview reads. Co-signing and SAC transfer helpers are not yet integrated into wallet signing or submission; do not claim those payment features are implemented or deployed. See the [handoff](PROJECT_HANDOFF.md).
+**Merged RPC reads and payment follow-up (2026-12-19).** PR #139 merged bounded timeout fallback, recorded supported account/trustline parity and per-read provider/ledger observations. Native-only RPC portfolios explicitly exclude unknown trustlines. This contributor branch adds the shared-account and SAC review/sign/save/submit/recovery flow; review, CI, deployment and actual application wallet evidence remain separate. See the [handoff](PROJECT_HANDOFF.md).
 
 **Proposed 2026-12-18 (#83–#86).** The payment safety branch adds optional Testnet RPC comparison, single-key checks, browser protection headers and local recipient warnings. Release depends on review and real Freighter validation. See [the handoff](PROJECT_HANDOFF.md).
 
@@ -15,9 +15,11 @@
 
 Review the second wallet against a real Testnet extension, the separate read-only MCP package, receipt rechecks and the manual funded Testnet workflow. Automated payments with temporary signers provide protocol coverage. Real-wallet and deployment evidence remain separate release gates.
 
-**Proposed contributor work (#90, #91, #106; 2026-12-18):** local-only transaction inspection, separately reviewed Testnet claims and ledger-anchored account reports. See the handoff for verified checks and known gaps. Passkey wallet work (#104) remains gated by written maintainer approval.
+**Contributor follow-up (#90, #91, #106; 2026-12-19):** inspection, separately reviewed Testnet claims and initial ledger-anchored reports merged in #108. PR #141 adds recorded per-asset reconciliation, affected-trustor pool revocation accounting and explicit unknown evidence; review/CI and deployment remain separate. The maintainer [approved the scoped #104 Testnet draft](https://github.com/Feyo-Protocol/feyo/issues/104#issuecomment-7864299140); exact dependencies, contract identities and connected-wallet fee-payer integration still require review, and live deployment requires a separate concrete pre-broadcast check. See the handoff for evidence and remaining limits.
 
 **In PR #107 (2026-12-19):** strict-receive Testnet path quotes, separate review/sign/save/submit and independently verified path receipts; explicit test-anchor authentication and public SEP-24 information; policy-disabled-by-default MCP proposals; offline request/receipt QR codes and deliberate camera scanning. Maintainer corrections add fresh readiness checks, conservative recovery, bounded operations, import-boundary tests and independently decoded QR fixtures. Code and fixture validation do not establish live integration. The maintainer deferred real anchor sign-in and phone-scan evidence; follow-up steps are in [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md). Merge, deployment and live evidence remain distinct.
+
+**Passkey setup under review (#104 / PR #142; 2026-12-19):** the branch implements browser WebAuthn registration, prospective Testnet address derivation, explicit connected-wallet deployment review/sign/submission, independent creation/instance checks and fresh XLM SAC reads after reload. Virtual-authenticator and fixture checks are separate from genuine creation and receiving evidence, which remain outstanding. No smart-wallet spending, recovery, Mainnet or relayer is included.
 
 ## North star
 

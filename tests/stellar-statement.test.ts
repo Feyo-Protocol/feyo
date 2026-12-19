@@ -135,3 +135,18 @@ test("history pagination does not skip or duplicate records and stops at snapsho
   repeat = true;
   assert.equal((await fetchAccountStatement(source, "2026-12-18", "2026-12-18", options)).ok, false);
 });
+test("independently observed absent merged account has zero balance only with complete removal history", async () => {
+  const effects = [effect(1,"account_created",{starting_balance:"10"}),effect(2,"account_debited",{...xlmFields,amount:"10"}),effect(2,"account_removed",{},2)];
+  const make = (complete:boolean) => (async (url:string) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("/effects")) return Response.json({_embedded:{records:complete?effects:effects.slice(0,2)}});
+    if (path.endsWith("/transactions")) return Response.json({_embedded:{records:[]}});
+    if (path==="/ledgers/2") return Response.json({sequence:2,closed_at:stamp});
+    return Response.json({status:404,type:"https://stellar.org/horizon-errors/not_found"},{status:404,headers:{"Latest-Ledger":"2"}});
+  }) as typeof fetch;
+  const valid = await fetchAccountStatement(source,"2026-12-18","2026-12-18",{fetchImpl:make(true),now:()=>new Date(stamp)});
+  assert.ok(valid.ok);assert.equal(valid.value.statement.reconciled,true);
+  const incomplete = await fetchAccountStatement(source,"2026-12-18","2026-12-18",{fetchImpl:make(false),now:()=>new Date(stamp)});
+  assert.ok(incomplete.ok);assert.equal(incomplete.value.statement.reconciled,false);
+  assert.ok(incomplete.value.statement.unknownEffects.some(e=>e.type==="history_end"));
+});

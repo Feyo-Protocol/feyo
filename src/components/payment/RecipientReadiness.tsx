@@ -1,5 +1,6 @@
 "use client";
 
+import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useState } from "react";
 import type { PaymentAsset } from "@/lib/payments/intent";
 import { parseStellarDestination } from "@/lib/stellar/address";
@@ -102,7 +103,7 @@ export function RecipientReadiness({
       </div>
 
       {parsedDestination?.muxedId !== undefined && (
-        <p className="recipient-readiness__message">Muxed destination <code>{parsedDestination.address}</code> represents base account <code>{parsedDestination.baseAddress}</code> with recipient ID <code>{parsedDestination.muxedId}</code>. Horizon readiness is checked against the base account; the payment retains the full M-address. If you were also given a memo, ask the recipient which format they require; combining both can confuse the receiver. Feyo does not accept memos here.</p>
+        <p className="recipient-readiness__message">Muxed destination <code>{parsedDestination.address}</code> represents base account <code>{parsedDestination.baseAddress}</code> with recipient ID <code>{parsedDestination.muxedId}</code>. Readiness is checked against the base account; the payment retains the full M-address. If you were also given a memo, ask the recipient which format they require; combining both can confuse the receiver. Feyo does not accept memos here.</p>
       )}
 
       {!requestIsValid ? (
@@ -130,7 +131,7 @@ export function RecipientReadiness({
             No trustline for {state.asset.code} from issuer <code title={state.asset.issuer}>{shortAddress(state.asset.issuer)}</code> was returned.
             {state.sameCodeDifferentIssuerFound
               ? " A trustline with the same code but a different issuer is not a match."
-              : " The account response may omit trustlines hidden by issuer authorization rules."}
+              : state.rpcUsed ? " RPC queried only this exact asset; other trustlines were not enumerated." : " The account response may omit trustlines hidden by issuer authorization rules."}
           </p>
         </div>
       ) : state.status === "trustline_present" ? (
@@ -144,7 +145,7 @@ export function RecipientReadiness({
             <div><dt>Balance vs. limit</dt><dd>{state.trustline.balanceVsLimit === "at_or_above_reported_limit" ? "At or above reported limit" : state.trustline.balanceVsLimit === "below_reported_limit" ? "Below reported limit" : "Unknown"}</dd></div>
             {state.trustline.buyingLiabilities !== undefined && <div><dt>Buying liabilities</dt><dd>{state.trustline.buyingLiabilities} {state.asset.code}</dd></div>}
             {state.trustline.sellingLiabilities !== undefined && <div><dt>Selling liabilities</dt><dd>{state.trustline.sellingLiabilities} {state.asset.code}</dd></div>}
-            {state.latestLedger !== undefined && <div><dt>{state.rpcUsed ? "Latest Stellar RPC ledger" : "Latest Horizon ledger"}</dt><dd>{state.latestLedger.toLocaleString("en-US")}</dd></div>}
+
           </dl>
           {state.trustline.clawbackEnabled && <p>Issuer clawback is enabled for this trustline.</p>}
           <p className="recipient-readiness__caveat">This is a point-in-time observation. Liabilities, issuer policy changes and future network state can still prevent a payment; Feyo does not guarantee that an incoming payment will succeed.</p>
@@ -168,6 +169,7 @@ export function RecipientReadiness({
         <p className="recipient-readiness__message" role="status">Recipient readiness lookup was cancelled.</p>
       )}
 
+      {state?.observation && <p className="data-source-note">{observationLabel(state.observation)}</p>}
       <p className="recipient-readiness__footnote">
         Public Stellar Testnet account data only. This check does not create accounts or trustlines and does not guarantee that a future payment will be accepted.
       </p>

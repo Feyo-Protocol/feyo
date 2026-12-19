@@ -1,3 +1,4 @@
+import { readHorizon, rpcDeadline, type ReadObservation } from "./read-provider";
 import { readRpcAccount, readRpcFeeStats } from "./rpc-accounts";
 import { paymentSignerError, signerLimit } from "./signers";
 import {
@@ -63,6 +64,7 @@ export type UnsignedPaymentPreviewErrorCode =
 export interface UnsignedPaymentPreviewError {
   code: UnsignedPaymentPreviewErrorCode;
   message: string;
+  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation };
 }
 
 /** Facts decoded back out of the unsigned XDR, never copied from inputs. */
@@ -100,6 +102,7 @@ export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPay
   observedAt: string;
   latestLedger?: number;
   rpcUsed?: boolean;
+  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation };
   signed: false;
   submitted: false;
 }
@@ -116,6 +119,8 @@ export interface BuildUnsignedTestnetPaymentPreviewOptions {
   timeoutMs?: number;
   /** Envelope validity window. Defaults to 300 seconds; bounded to 60-900. */
   validitySeconds?: number;
+  /** Only the dedicated shared-account flow may set this. Regular signing still checks its own signer policy. */
+  sharedAccount?: boolean;
   now?: () => Date;
 }
 
@@ -135,64 +140,33 @@ function decimalToStroops(value: string): bigint {
   return BigInt(whole) * BigInt(10_000_000) + BigInt(fraction.padEnd(7, "0"));
 }
 
-function getLatestLedger(response: Response): number | undefined {
-  const raw = response.headers.get("latest-ledger");
-  if (!raw || !/^[1-9]\d*$/.test(raw)) return undefined;
-  const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : undefined;
-}
-
 class PreviewAbort extends Error {
   constructor(readonly result: { ok: false; error: UnsignedPaymentPreviewError }) {
     super(result.error.message);
   }
 }
 
-type HorizonJson = { status: number; body: unknown; latestLedger?: number; rpcUsed?: boolean };
+type HorizonJson = { status: number; body: unknown; observation: ReadObservation; latestLedger?: number; rpcUsed?: boolean };
 
-async function getHorizonJson(
-  path: string,
-  fetchImpl: typeof fetch,
-  signal: AbortSignal,
-  asset?: PaymentAsset
-): Promise<HorizonJson> {
-  async function fallback(): Promise<HorizonJson> {
-    if (signal.aborted) throw Error("Cancelled");
-    if (path === "/fee_stats") return { status: 200, body: await readRpcFeeStats(fetchImpl, signal), rpcUsed: true };
+async function getHorizonJson(path: string, fetchImpl: typeof fetch, signal: AbortSignal, timeoutMs: number, asset?: PaymentAsset): Promise<HorizonJson> {
+  const read = await readHorizon(`${STELLAR_TESTNET_HORIZON_URL}${path}`, fetchImpl, timeoutMs, signal);
+  if (read.kind === "malformed") throw new PreviewAbort(failure("malformed_response", "Stellar Testnet Horizon returned a response that was not valid JSON."));
+  if (read.kind === "response" && read.status < 500) {
+    if (read.status !== 404 && (read.status < 200 || read.status >= 300)) throw new PreviewAbort(failure("horizon_unavailable", `Stellar Testnet Horizon returned HTTP ${read.status}. No preview was built.`));
+    const bodyLedger = isRecord(read.body) && path === "/fee_stats" ? Number(read.body.last_ledger) : 0;
+    const observation = { ...read.observation, ledger: read.observation.ledger ?? (Number.isSafeInteger(bodyLedger) && bodyLedger > 0 ? bodyLedger : undefined) };
+    return { status: read.status, body: read.body, latestLedger: observation.ledger, observation };
+  }
+  return rpcDeadline(async inner => {
+    if (path === "/fee_stats") {
+      const fee = await readRpcFeeStats(fetchImpl, inner);
+      return { status: 200, body: fee, rpcUsed: true, observation: { provider: "Stellar RPC", ledger: fee.latestLedger } };
+    }
     const address = decodeURIComponent(path.slice("/accounts/".length));
     const assets = asset?.type === "issued" ? [new Asset(asset.code, asset.issuer)] : [];
-    const account = await readRpcAccount(address, assets, fetchImpl, signal, true);
-    return { status: account.status === "found" ? 200 : 404, body: account.status === "found" ? account.account : null, latestLedger: account.ledger, rpcUsed: true };
-  }
-  let response: Response;
-  try {
-    response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    signal,
-  });
-  } catch {
-    return fallback();
-  }
-  if (response.status >= 500) return fallback();
-  if (response.status === 404) return { status: 404, body: null };
-  if (!response.ok) {
-    throw new PreviewAbort(
-      failure(
-        "horizon_unavailable",
-        `Stellar Testnet Horizon returned HTTP ${response.status}. No preview was built.`
-      )
-    );
-  }
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    throw new PreviewAbort(
-      failure("malformed_response", "Stellar Testnet Horizon returned a response that was not valid JSON.")
-    );
-  }
-  return { status: response.status, body, latestLedger: getLatestLedger(response) };
+    const account = await readRpcAccount(address, assets, fetchImpl, inner, true);
+    return { status: account.status === "found" ? 200 : 404, body: account.status === "found" ? account.account : null, latestLedger: account.ledger, rpcUsed: true, observation: { provider: "Stellar RPC", ledger: account.ledger } };
+  }, timeoutMs, signal);
 }
 
 interface SourceAccountContext {
@@ -398,7 +372,7 @@ export async function buildUnsignedTestnetPaymentPreview(
   if (
     !Number.isSafeInteger(validitySeconds) ||
     validitySeconds < MIN_PREVIEW_VALIDITY_SECONDS ||
-    validitySeconds > MAX_PREVIEW_VALIDITY_SECONDS
+    validitySeconds > (options.sharedAccount ? 86_400 : MAX_PREVIEW_VALIDITY_SECONDS)
   ) {
     return failure(
       "invalid_request",
@@ -419,28 +393,41 @@ export async function buildUnsignedTestnetPaymentPreview(
 
   const work = (async (): Promise<BuildUnsignedTestnetPaymentPreviewResult> => {
     try {
-      const [sourceResponse, destinationResponse, feeResponse] = await Promise.all([
-        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal, intent.asset),
-        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal, intent.asset),
-        getHorizonJson("/fee_stats", fetchImpl, controller.signal),
+      const reads = await Promise.allSettled([
+        getHorizonJson(`/accounts/${encodeURIComponent(source)}`, fetchImpl, controller.signal, timeoutMs, intent.asset),
+        getHorizonJson(`/accounts/${encodeURIComponent(parsedDestination.baseAddress)}`, fetchImpl, controller.signal, timeoutMs, intent.asset),
+        getHorizonJson("/fee_stats", fetchImpl, controller.signal, timeoutMs),
       ]);
+      // A confirmed missing account remains missing even if a different read failed.
+      if (reads.some(read => read.status === "rejected")) {
+        if (reads[0].status === "fulfilled" && reads[0].value.status === 404) return failure("unfunded_source", "The connected source account does not exist on Stellar Testnet.");
+        if (reads[1].status === "fulfilled" && reads[1].value.status === 404) return failure("unfunded_destination", "The destination account does not exist on Stellar Testnet.");
+      }
+      const [sourceResponse, destinationResponse, feeResponse] = reads.map(read => {
+        if (read.status === "rejected") throw read.reason;
+        return read.value;
+      });
 
+      const observations = { source: sourceResponse.observation, recipient: destinationResponse.observation, fee: feeResponse.observation };
+      function observedFailure(code: UnsignedPaymentPreviewErrorCode, message: string): BuildUnsignedTestnetPaymentPreviewResult {
+        return { ok: false, error: { code, message, observations } };
+      }
       if (sourceResponse.status === 404) {
-        return failure("unfunded_source", "The connected source account does not exist on Stellar Testnet. Fund it with Friendbot before preparing a payment.");
+        return observedFailure("unfunded_source", "The connected source account does not exist on Stellar Testnet. Fund it with Friendbot before preparing a payment.");
       }
       if (destinationResponse.status === 404) {
-        return failure(
+        return observedFailure(
           "unfunded_destination",
           "The destination account does not exist on Stellar Testnet. A classic payment cannot create it; account creation is out of scope for this preview."
         );
       }
       if (feeResponse.status === 404) {
-        return failure("fee_unavailable", "Horizon fee statistics were not available. No preview was built.");
+        return observedFailure("fee_unavailable", "Horizon fee statistics were not available. No preview was built.");
       }
 
       const account = parseSourceAccount(sourceResponse.body, source);
       const signerError = paymentSignerError(sourceResponse.body, source);
-      if (signerError) return failure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
+      if (signerError && !(options.sharedAccount && signerError === signerLimit)) return observedFailure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
       parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress);
       const fee = parseFeeStats(feeResponse.body);
 
@@ -449,11 +436,11 @@ export async function buildUnsignedTestnetPaymentPreview(
           sourceResponse.body, destinationResponse.body, source, parsedDestination.baseAddress,
           intent.asset, amount.value.minorUnits.toString(), fee.toString(),
         );
-        if (!readiness.ok) return failure("issued_asset_not_ready", readiness.message);
+        if (!readiness.ok) return observedFailure("issued_asset_not_ready", readiness.message);
       }
 
       if ((intent.asset.type === "native" ? amount.value.minorUnits : BigInt(0)) + fee > decimalToStroops(account.nativeBalance)) {
-        return failure(
+        return observedFailure(
           "insufficient_source_balance",
           `The source account reports ${account.nativeBalance} XLM, which is less than the amount plus fee. Minimum reserve requirements also apply.`
         );
@@ -512,6 +499,7 @@ export async function buildUnsignedTestnetPaymentPreview(
           observedAt: observedAt.toISOString(),
           ...(sourceResponse.latestLedger === undefined ? {} : { latestLedger: sourceResponse.latestLedger }),
           ...((sourceResponse.rpcUsed || destinationResponse.rpcUsed || feeResponse.rpcUsed) ? { rpcUsed: true } : {}),
+          observations,
           signed: false as const,
           submitted: false as const,
         }),
@@ -530,7 +518,7 @@ export async function buildUnsignedTestnetPaymentPreview(
     timeoutId = setTimeout(() => {
       controller.abort();
       resolve(failure("horizon_unavailable", `Reading Testnet account and fee context exceeded ${timeoutMs} ms and was cancelled. No preview was built.`));
-    }, timeoutMs);
+    }, timeoutMs + 10);
   });
 
   const cancelled = new Promise<BuildUnsignedTestnetPaymentPreviewResult>((resolve) => {

@@ -1,0 +1,99 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+    "effectsPath": "/accounts/GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS/effects?order=asc",
+    "transactionsPath": "/accounts/GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333782",
+    "snapshotLedger": "6333782",
+    "snapshotAt": "2026-12-19T15:02:45Z",
+    "capturedUtc": "2026-12-19T15:02:58Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+  "balances": [],
+  "absentAccount": true,
+  "effects": [
+    {
+      "id": "0027202531851522049-0000000001",
+      "paging_token": "27202531851522049-1",
+      "account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-19T14:46:10Z",
+      "starting_balance": "10000.0000000"
+    },
+    {
+      "id": "0027202531851522049-0000000003",
+      "paging_token": "27202531851522049-3",
+      "account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-19T14:46:10Z",
+      "weight": 1,
+      "public_key": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "key": ""
+    },
+    {
+      "id": "0027202540441473025-0000000001",
+      "paging_token": "27202540441473025-1",
+      "account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-19T14:46:20Z",
+      "asset_type": "native",
+      "amount": "9999.9999900"
+    },
+    {
+      "id": "0027202540441473025-0000000003",
+      "paging_token": "27202540441473025-3",
+      "account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "type": "account_removed",
+      "type_i": 1,
+      "created_at": "2026-12-19T14:46:20Z"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "2c97ef79f07872f71fbe4f3e8b2b5ed87f589fa938ebe5a3c9a1e79759731508",
+      "paging_token": "27202531851522048",
+      "ledger": 6333583,
+      "successful": true,
+      "created_at": "2026-12-19T14:46:10Z",
+      "fee_account": "GCWNU4JWC6C4RN7VTUU5W3SC3CUHJ2JPPIA4XII5SIAQWD2JONNW3TH2",
+      "fee_charged": "100",
+      "source_account": "GCWNU4JWC6C4RN7VTUU5W3SC3CUHJ2JPPIA4XII5SIAQWD2JONNW3TH2",
+      "operation_count": 1
+    },
+    {
+      "hash": "35130c1d2dec5da8c4bd1066016fd869c48b503e27336b81f64c50a08fed815e",
+      "paging_token": "27202540441473024",
+      "ledger": 6333585,
+      "successful": true,
+      "created_at": "2026-12-19T14:46:20Z",
+      "fee_account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "fee_charged": "100",
+      "source_account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27202531851522049",
+      "type": "create_account",
+      "transaction_hash": "2c97ef79f07872f71fbe4f3e8b2b5ed87f589fa938ebe5a3c9a1e79759731508",
+      "source_account": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:46:10Z"
+    },
+    {
+      "id": "27202540441473025",
+      "type": "account_merge",
+      "transaction_hash": "35130c1d2dec5da8c4bd1066016fd869c48b503e27336b81f64c50a08fed815e",
+      "source_account": "GB2WLY4H2JB3DTDGBMCF435OMQ6HIYI23B2LBGPQFBSIUMGNW2ZW4TRS",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:46:20Z"
+    }
+  ]
+}

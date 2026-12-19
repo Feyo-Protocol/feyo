@@ -66,6 +66,12 @@
     "summary": "Feyo should not need to hold a user's private key to coordinate a payment. Authorization, signing, provider access, and verification must remain separable so that each can be r"
   },
   {
+    "href": "/docs/architecture#read-only-provider-fallback",
+    "title": "Architecture",
+    "section": "Read-only provider fallback",
+    "summary": "The issue #99 follow-up adds bounded Horizon-to-Stellar RPC fallback for balance, recipient and unsigned preview reads on transport failure, timeout or HTTP 5xx. A confirmed Ho"
+  },
+  {
     "href": "/docs/architecture#sequences-fees-time-bounds-and-retries",
     "title": "Architecture",
     "section": "Sequences, fees, time bounds, and retries",
@@ -366,6 +372,18 @@
     "summary": "The path payment panel in the Testnet workspace searches Horizon"
   },
   {
+    "href": "/docs/payments#shared-account-and-contract-payments",
+    "title": "Payment intents",
+    "section": "Shared-account and contract payments",
+    "summary": "In the Testnet workspace, create a classic payment draft, enter the shared G-address and pick a validity window (up to 24 hours). Build the shared payment and export its signin"
+  },
+  {
+    "href": "/docs/payments#experimental-testnet-passkey-setup",
+    "title": "Payment intents",
+    "section": "Experimental Testnet passkey setup",
+    "summary": "The workspace can register a device passkey and derive a prospective contract address. The connected classic wallet pays deployment fees; no relayer or private-key entry is use"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",
@@ -376,6 +394,12 @@
     "title": "Roadmap",
     "section": "Contribution under review: additional Testnet tools",
     "summary": "PR #107 implements strict-receive path payments with separate signing and"
+  },
+  {
+    "href": "/docs/roadmap#passkey-setup-under-review",
+    "title": "Roadmap",
+    "section": "Passkey setup under review",
+    "summary": "The contribution implements experimental Testnet passkey registration, a separately reviewed connected-wallet deployment and independently checked contract identity and XLM bal"
   },
   {
     "href": "/docs/roadmap#what-is-in-the-deployed-foundation",

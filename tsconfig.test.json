@@ -1,8 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "outDir": ".test-build",
     "noEmit": false,
     "incremental": false,
@@ -19,5 +19,8 @@
     "tests/**/*.ts",
     "tests/**/*.tsx"
   ],
-  "exclude": ["node_modules", ".test-build"]
+  "exclude": [
+    "node_modules",
+    ".test-build"
+  ]
 }

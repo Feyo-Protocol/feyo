@@ -30,7 +30,7 @@ test("RPC missing and malformed entries are distinct", async () => {
 });
 
 test("balance read falls back only on Horizon network failure or server errors", async () => {
-  const { fetchTestnetAccountBalances } = await import("../src/lib/stellar/account-balances");
+  const { fetchTestnetAccountBalances } = await import("../src/lib/stellar/account-balances.js");
   let rpcRequests = 0;
   const fetchImpl: typeof fetch = async (url) => {
     if (String(url).includes("horizon-testnet")) return new Response(null, { status: 503 });
@@ -51,4 +51,43 @@ test("balance read falls back only on Horizon network failure or server errors",
   assert.ok(!missing.ok);
   assert.equal(missing.error.code, "unfunded_account");
   assert.equal(rpcRequests, 1);
+});
+
+test("SDK-generated edge cases supplement (not replace) recorded parity", async () => {
+  const { parseRpcAccount, parseRpcTrustline } = await import("../src/lib/stellar/rpc-accounts.js");
+  const { Asset } = await import("@stellar/stellar-sdk");
+  const other = Keypair.random();
+  const asset = new Asset("EDGE", other.publicKey());
+  const signer = new xdr.Signer({ key: xdr.SignerKey.signerKeyTypeEd25519(other.rawPublicKey()), weight: 3 });
+  const liabilities = new xdr.Liabilities({ buying: BigInt(17), selling: BigInt(23) });
+  const account = new xdr.AccountEntry({
+    ...data.value, balance: BigInt(500000000), flags: 3, numSubEntries: 2,
+    thresholds: Uint8Array.of(1, 2, 3, 4), signers: [signer],
+    ext: xdr.AccountEntryExt.v1(new xdr.AccountEntryExtensionV1({ liabilities,
+      ext: xdr.AccountEntryExtensionV1Ext.v2(new xdr.AccountEntryExtensionV2({
+        numSponsored: 1, numSponsoring: 2, signerSponsoringIDs: [other.xdrPublicKey()], ext: xdr.AccountEntryExtensionV2Ext.v0(),
+      })),
+    })),
+  });
+  const parsed = parseRpcAccount(xdr.LedgerEntryData.account(account), address);
+  assert.deepEqual(parsed.thresholds, { low_threshold: 2, med_threshold: 3, high_threshold: 4 });
+  assert.deepEqual(parsed.signers[1], { key: other.publicKey(), weight: 3, type: "ed25519_public_key" });
+  assert.deepEqual(parsed.flags, { auth_required: true, auth_revocable: true, auth_immutable: false, auth_clawback_enabled: false });
+  assert.equal(parsed.num_sponsored, 1);
+  assert.equal(parsed.num_sponsoring, 2);
+  assert.equal(parsed.balances[0].buying_liabilities, "0.0000017");
+  assert.equal(parsed.balances[0].selling_liabilities, "0.0000023");
+  const trustline = new xdr.TrustLineEntry({
+    accountId: key.xdrPublicKey(), asset: asset.toTrustLineXdrObject(), balance: BigInt(100), limit: BigInt(200),
+    flags: 6, ext: xdr.TrustLineEntryExt.v1(new xdr.TrustLineEntryV1({ liabilities, ext: xdr.TrustLineEntryV1Ext.v0() })),
+  });
+  const line = parseRpcTrustline(xdr.LedgerEntryData.trustline(trustline), address, asset);
+  assert.equal(line.is_authorized, false);
+  assert.equal(line.is_authorized_to_maintain_liabilities, true);
+  assert.equal(line.is_clawback_enabled, true);
+  assert.equal(line.buying_liabilities, "0.0000017");
+  assert.equal(line.selling_liabilities, "0.0000023");
+  assert.throws(() => parseRpcAccount(xdr.LedgerEntryData.account(new xdr.AccountEntry({ ...account, flags: 16 })), address));
+  assert.throws(() => parseRpcAccount(xdr.LedgerEntryData.account(new xdr.AccountEntry({ ...account, signers: [new xdr.Signer({ key: xdr.SignerKey.signerKeyTypeHashX(new Uint8Array(32)), weight: 1 })] })), address));
+  assert.throws(() => parseRpcTrustline(xdr.LedgerEntryData.trustline(new xdr.TrustLineEntry({ ...trustline, flags: 8 })), address, asset));
 });

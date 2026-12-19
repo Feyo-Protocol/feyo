@@ -1,0 +1,349 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+    "effectsPath": "/accounts/GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN/effects?order=asc",
+    "transactionsPath": "/accounts/GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333634",
+    "snapshotLedger": "6333634",
+    "snapshotAt": "2026-12-19T14:50:25Z",
+    "capturedUtc": "2026-12-19T14:50:43Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+  "balances": [
+    {
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "3b2189f0b71889ef5c26a697e0ff4870039bb0cf8dc552cb665743a5d9c5ded7",
+      "balance": "4000.0000000"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "ARBT",
+      "asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "balance": "96173.3886453"
+    },
+    {
+      "asset_type": "native",
+      "balance": "5778.9997407"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0027201883311480833-0000000001",
+      "paging_token": "27201883311480833-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-19T14:33:35Z",
+      "starting_balance": "10000.0000000"
+    },
+    {
+      "id": "0027201883311480833-0000000003",
+      "paging_token": "27201883311480833-3",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-19T14:33:35Z",
+      "weight": 1,
+      "public_key": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "key": ""
+    },
+    {
+      "id": "0027201891901399041-0000000001",
+      "paging_token": "27201891901399041-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-12-19T14:33:45Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "ARBT",
+      "asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "limit": "922337203685.4775807"
+    },
+    {
+      "id": "0027201891901399042-0000000001",
+      "paging_token": "27201891901399042-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-12-19T14:33:45Z",
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "3b2189f0b71889ef5c26a697e0ff4870039bb0cf8dc552cb665743a5d9c5ded7",
+      "limit": "922337203685.4775807"
+    },
+    {
+      "id": "0027201891901399042-0000000002",
+      "paging_token": "27201891901399042-2",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "liquidity_pool_created",
+      "type_i": 93,
+      "created_at": "2026-12-19T14:33:45Z",
+      "liquidity_pool": {
+        "id": "3b2189f0b71889ef5c26a697e0ff4870039bb0cf8dc552cb665743a5d9c5ded7",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "0.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "0.0000000"
+          },
+          {
+            "asset": "ARBT:GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+            "amount": "0.0000000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "0027201891901399043-0000000001",
+      "paging_token": "27201891901399043-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:33:45Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "ARBT",
+      "asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "amount": "100000.0000000"
+    },
+    {
+      "id": "0027201891901399044-0000000001",
+      "paging_token": "27201891901399044-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "liquidity_pool_deposited",
+      "type_i": 90,
+      "created_at": "2026-12-19T14:33:45Z",
+      "liquidity_pool": {
+        "id": "3b2189f0b71889ef5c26a697e0ff4870039bb0cf8dc552cb665743a5d9c5ded7",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "4000.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "4000.0000000"
+          },
+          {
+            "asset": "ARBT:GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+            "amount": "4000.0000000"
+          }
+        ]
+      },
+      "reserves_deposited": [
+        {
+          "asset": "native",
+          "amount": "4000.0000000"
+        },
+        {
+          "asset": "ARBT:GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+          "amount": "4000.0000000"
+        }
+      ],
+      "shares_received": "4000.0000000"
+    },
+    {
+      "id": "0027201909081247745-0000000004",
+      "paging_token": "27201909081247745-4",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "trade",
+      "type_i": 33,
+      "created_at": "2026-12-19T14:34:05Z",
+      "seller": "GDLQSKZH4HECYOIT43JN3D2DARLESIZOLJH57IMKWY3ZUS47JC4NEZXA",
+      "offer_id": "1373444",
+      "sold_amount": "142.0237892",
+      "sold_asset_type": "credit_alphanum4",
+      "sold_asset_code": "ARBT",
+      "sold_asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "bought_amount": "132.0821240",
+      "bought_asset_type": "native"
+    },
+    {
+      "id": "0027201917671198721-0000000001",
+      "paging_token": "27201917671198721-1",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:34:15Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "ARBT",
+      "asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "amount": "473.3884309"
+    },
+    {
+      "id": "0027201917671198721-0000000002",
+      "paging_token": "27201917671198721-2",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-19T14:34:15Z",
+      "asset_type": "native",
+      "amount": "500.0000000"
+    },
+    {
+      "id": "0027201917671198721-0000000003",
+      "paging_token": "27201917671198721-3",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "liquidity_pool_trade",
+      "type_i": 92,
+      "created_at": "2026-12-19T14:34:15Z",
+      "liquidity_pool": {
+        "id": "3b2189f0b71889ef5c26a697e0ff4870039bb0cf8dc552cb665743a5d9c5ded7",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "4000.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "4363.2433882"
+          },
+          {
+            "asset": "ARBT:GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+            "amount": "3668.6353583"
+          }
+        ]
+      },
+      "sold": {
+        "asset": "ARBT:GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+        "amount": "473.3884309"
+      },
+      "bought": {
+        "asset": "native",
+        "amount": "500.0000000"
+      }
+    },
+    {
+      "id": "0027201917671202817-0000000004",
+      "paging_token": "27201917671202817-4",
+      "account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "type": "trade",
+      "type_i": 33,
+      "created_at": "2026-12-19T14:34:15Z",
+      "seller": "GDLQSKZH4HECYOIT43JN3D2DARLESIZOLJH57IMKWY3ZUS47JC4NEZXA",
+      "offer_id": "1373444",
+      "sold_amount": "157.9759964",
+      "sold_asset_type": "credit_alphanum4",
+      "sold_asset_code": "ARBT",
+      "sold_asset_issuer": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "bought_amount": "146.9176767",
+      "bought_asset_type": "native"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "64ad5434f116a2830869cf49f9893026e6a86146a407e1824a434faccb70e347",
+      "paging_token": "27201883311480832",
+      "ledger": 6333432,
+      "successful": true,
+      "created_at": "2026-12-19T14:33:35Z",
+      "fee_account": "GCWMBHWPOJHKW2PBUC6ITXV4QXHGEJZA3I6YQYIBTJQLRTB5JMMIDILW",
+      "fee_charged": "100",
+      "source_account": "GCWMBHWPOJHKW2PBUC6ITXV4QXHGEJZA3I6YQYIBTJQLRTB5JMMIDILW",
+      "operation_count": 1
+    },
+    {
+      "hash": "94690e5ac9e5907dcb279faa6e91338a9000d0ba184c7ec69e187388e617f28e",
+      "paging_token": "27201891901399040",
+      "ledger": 6333434,
+      "successful": true,
+      "created_at": "2026-12-19T14:33:45Z",
+      "fee_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "fee_charged": "400",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "operation_count": 4
+    },
+    {
+      "hash": "20dd13992b68eb388a886d816c7d199c12b1789746fc3ff9bd330f7d286b10ae",
+      "paging_token": "27201904786300928",
+      "ledger": 6333437,
+      "successful": true,
+      "created_at": "2026-12-19T14:34:00Z",
+      "fee_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "fee_charged": "100",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "operation_count": 1
+    },
+    {
+      "hash": "333689ca3a813c222298a211b406ba1751de72fd0e17d7477363668df802208b",
+      "paging_token": "27201917671198720",
+      "ledger": 6333440,
+      "successful": true,
+      "created_at": "2026-12-19T14:34:15Z",
+      "fee_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "fee_charged": "100",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27201883311480833",
+      "type": "create_account",
+      "transaction_hash": "64ad5434f116a2830869cf49f9893026e6a86146a407e1824a434faccb70e347",
+      "source_account": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:33:35Z"
+    },
+    {
+      "id": "27201891901399041",
+      "type": "change_trust",
+      "transaction_hash": "94690e5ac9e5907dcb279faa6e91338a9000d0ba184c7ec69e187388e617f28e",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:33:45Z"
+    },
+    {
+      "id": "27201891901399042",
+      "type": "change_trust",
+      "transaction_hash": "94690e5ac9e5907dcb279faa6e91338a9000d0ba184c7ec69e187388e617f28e",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:33:45Z"
+    },
+    {
+      "id": "27201891901399043",
+      "type": "payment",
+      "transaction_hash": "94690e5ac9e5907dcb279faa6e91338a9000d0ba184c7ec69e187388e617f28e",
+      "source_account": "GDCLXF7IID2DM3LHY4IJ74GFWRJAZNOHHKZIQKXNULSJWP2K2EK4S3S6",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:33:45Z"
+    },
+    {
+      "id": "27201891901399044",
+      "type": "liquidity_pool_deposit",
+      "transaction_hash": "94690e5ac9e5907dcb279faa6e91338a9000d0ba184c7ec69e187388e617f28e",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:33:45Z"
+    },
+    {
+      "id": "27201909081247745",
+      "type": "path_payment_strict_send",
+      "transaction_hash": "bf8d8af02e5242485b467a07c1c17c2e14e4141328594b58fc6a94d3879d068a",
+      "source_account": "GDLQSKZH4HECYOIT43JN3D2DARLESIZOLJH57IMKWY3ZUS47JC4NEZXA",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:34:05Z"
+    },
+    {
+      "id": "27201917671198721",
+      "type": "path_payment_strict_send",
+      "transaction_hash": "333689ca3a813c222298a211b406ba1751de72fd0e17d7477363668df802208b",
+      "source_account": "GAVVJBY52NGRKQU6W627GPSHOL23257Z7PNLWAGJZ5POKYHCEDLCK3PN",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:34:15Z"
+    },
+    {
+      "id": "27201917671202817",
+      "type": "path_payment_strict_send",
+      "transaction_hash": "c4c90973f19eb43791ce479317e39cd7f9f5bfa542817b6ad284eb8b1f00ee9f",
+      "source_account": "GDLQSKZH4HECYOIT43JN3D2DARLESIZOLJH57IMKWY3ZUS47JC4NEZXA",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:34:15Z"
+    }
+  ]
+}

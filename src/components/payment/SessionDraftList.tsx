@@ -1,6 +1,6 @@
 "use client";
 
-import { parseStellarDestination } from "../../lib/stellar/address";
+import { isContractDestination, parseStellarDestination } from "../../lib/stellar/address";
 import { useId, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
 
@@ -83,7 +83,7 @@ export function SessionDraftList({ drafts, selectedId, onSelect, onClear, onClea
                 <dl>
                   <div><dt>Asset</dt><dd>{draftAssetLabel(draft)}</dd></div>
                   {draft.asset.type === "issued" && <div><dt>Issuer</dt><dd><code>{draft.asset.issuer}</code></dd></div>}
-                  <div><dt>Recipient</dt><dd><code>{draft.destination}</code>{parseStellarDestination(draft.destination)?.muxedId !== undefined && <small>Base account <code>{parseStellarDestination(draft.destination)?.baseAddress}</code> · recipient ID <code>{parseStellarDestination(draft.destination)?.muxedId}</code></small>}</dd></div>
+                  <div><dt>{isContractDestination(draft.destination) ? "Contract recipient" : "Recipient"}</dt><dd><code>{draft.destination}</code>{parseStellarDestination(draft.destination)?.muxedId !== undefined && <small>Base account <code>{parseStellarDestination(draft.destination)?.baseAddress}</code> · recipient ID <code>{parseStellarDestination(draft.destination)?.muxedId}</code></small>}</dd></div>
                   <div><dt>Created</dt><dd><time dateTime={draft.createdAt}>{formatDraftCreatedAt(draft.createdAt)}</time></dd></div>
                   <div><dt>Intent</dt><dd><code>{draft.intentId}</code></dd></div>
                 </dl>
