@@ -42,10 +42,11 @@ async function fixture(page,{issued=false,anchorInvalid=false}={}){
       {asset_type:'native',balance:'100',selling_liabilities:'0'},
       ...[new Asset('USD',issuer),new Asset('EUR',euroIssuer)].map(a=>({...assetFields(a),balance:'10',selling_liabilities:'0',buying_liabilities:'0',limit:'100',is_authorized:true}))]});
   });
-  async function connect(){await page.goto('/app');await page.getByRole('button',{name:'Connect Freighter',exact:true}).click();await expect(page.getByTestId('wallet-public-address')).toHaveText(source);await page.evaluate(()=>{window.__feyoMockWallet.signing='approve';});}
+  async function connect(){await page.goto('/app');await page.getByRole('button',{name:'Connect Freighter',exact:true}).click();await expect(page.getByTestId('wallet-public-address')).toHaveText(source);await page.evaluate(()=>{window.__feyoMockWallet.signing='approve';});await page.getByRole('button',{name:'Open test anchor',exact:true}).click();}
   return {state,source,connect};
 }
 async function reviewPath(page){
+  if (await page.getByRole('button',{name:'Open path payments',exact:true}).count()) await page.getByRole('button',{name:'Open path payments',exact:true}).click();
   const panel=page.locator('.path-panel');await panel.getByLabel('Path recipient public address').fill(recipient);
   await panel.getByLabel('Destination asset type').selectOption('issued');await panel.getByLabel('Exact asset code',{exact:true}).fill('USD');
   await panel.getByLabel('Full issuer public address').fill(issuer);await panel.getByLabel('Exact destination amount').fill('1');

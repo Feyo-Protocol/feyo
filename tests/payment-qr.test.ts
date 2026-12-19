@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import receivingFixture from "./fixtures/qr/receiving-address.json";
 import decodedFixtures from "./fixtures/qr/decoded.json";
 import { encodeQr } from "../src/lib/payments/qr";
 import { parseScannedFeyoLink } from "../src/lib/payments/scan";
@@ -47,5 +48,16 @@ test("QR output matches independently encoded and decoded known-answer fixtures 
     assert.equal((grid.length-17)/4,fixture.version);
     const fingerprint=createHash("sha256").update(grid.map(row=>row.map(Number).join("")).join("\n")).digest("hex");
     assert.equal(fingerprint,fixture.matrixSha256,`independent QR v${fixture.version} fixture`);
+  }
+});
+
+test("the plain receiving address matches an independently encoded and decoded QR", async () => {
+  const recorded = receivingFixture;
+  for (const fixture of recorded.cases) {
+    assert.equal(fixture.input, issuer);
+    assert.equal(fixture.decoded, issuer);
+    const grid = encodeQr(issuer);
+    const digest = createHash("sha256").update(grid.map(row => row.map(Number).join("")).join("\n")).digest("hex");
+    assert.equal(digest, fixture.matrixSha256);
   }
 });
