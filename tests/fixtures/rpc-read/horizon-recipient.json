@@ -1,0 +1,99 @@
+{
+  "_links": {
+    "self": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN"
+    },
+    "transactions": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/transactions{?cursor,limit,order}",
+      "templated": true
+    },
+    "operations": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/operations{?cursor,limit,order}",
+      "templated": true
+    },
+    "payments": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/payments{?cursor,limit,order}",
+      "templated": true
+    },
+    "effects": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/effects{?cursor,limit,order}",
+      "templated": true
+    },
+    "offers": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/offers{?cursor,limit,order}",
+      "templated": true
+    },
+    "trades": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/trades{?cursor,limit,order}",
+      "templated": true
+    },
+    "data": {
+      "href": "https://horizon-testnet.stellar.org/accounts/GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN/data/{key}",
+      "templated": true
+    }
+  },
+  "id": "GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN",
+  "account_id": "GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN",
+  "sequence": "27111414120316931",
+  "sequence_ledger": 6312379,
+  "sequence_time": "1797585550",
+  "subentry_count": 3,
+  "last_modified_ledger": 6312379,
+  "last_modified_time": "2026-12-18T09:19:10Z",
+  "thresholds": {
+    "low_threshold": 0,
+    "med_threshold": 0,
+    "high_threshold": 0
+  },
+  "flags": {
+    "auth_required": false,
+    "auth_revocable": false,
+    "auth_immutable": false,
+    "auth_clawback_enabled": false
+  },
+  "balances": [
+    {
+      "balance": "1.0000000",
+      "limit": "922337203685.4775807",
+      "buying_liabilities": "0.0000000",
+      "selling_liabilities": "0.0000000",
+      "last_modified_ledger": 6312378,
+      "is_authorized": true,
+      "is_authorized_to_maintain_liabilities": true,
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FEYO",
+      "asset_issuer": "GBDP6Z72YOI36BQTRVECXC63UDQIACJZJMITDU5W5TGTBMHFE2FRGS4B"
+    },
+    {
+      "balance": "0.0000000",
+      "limit": "922337203685.4775807",
+      "buying_liabilities": "0.0000000",
+      "selling_liabilities": "0.0000000",
+      "last_modified_ledger": 6312372,
+      "is_authorized": true,
+      "is_authorized_to_maintain_liabilities": true,
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FEYO",
+      "asset_issuer": "GCKKBQE2BAA2RJPIVQD42GM76ELBK7LYTSRI5UMABMXEEX2P2Y2LH4BF"
+    },
+    {
+      "balance": "25.9999700",
+      "buying_liabilities": "0.0000000",
+      "selling_liabilities": "0.0000000",
+      "asset_type": "native"
+    }
+  ],
+  "signers": [
+    {
+      "weight": 1,
+      "key": "GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN",
+      "type": "ed25519_public_key"
+    }
+  ],
+  "data": {
+    "config.memo_required": "MQ=="
+  },
+  "num_sponsoring": 0,
+  "num_sponsored": 0,
+  "paging_token": "GCQMLTJSUFP352IM72PF65FS7BF4FRBRROPXBP7DQKKVYCLAG3S3MCQN"
+}

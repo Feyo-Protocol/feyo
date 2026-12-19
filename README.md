@@ -23,7 +23,7 @@ Requests are reusable and do not authenticate a merchant or track a unique invoi
 ## What works today
 
 - Connect a wallet on Stellar Testnet, with account and network change handling and recoverable connection errors.
-- Read public XLM and issued-asset balances from Testnet Horizon, preserving asset issuer identity and handling loading, unfunded accounts, empty results, and request failures.
+- Read public XLM and issued-asset balances from Testnet Horizon, preserving asset issuer identity. The #99 follow-up supports limited native-only RPC fallback, explicit recipient/preview trustlines, and separate provider/ledger observations on transport failure, timeout or HTTP 5xx. Signing, submission and verification still require Horizon.
 - Validate payment drafts with exact decimal amounts, recipient addresses, and asset details; create and clear local drafts without signing or submission.
 - Independently verify a known Testnet transaction hash against the expected source, destination, exact amount, asset and issuer in the read-only workspace.
 - Inspect a destination account and exact issued-asset trustline through a non-blocking, read-only Testnet preflight; authorization and limit data are observations, not payment guarantees.
