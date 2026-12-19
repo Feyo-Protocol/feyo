@@ -30,7 +30,7 @@ test("RPC missing and malformed entries are distinct", async () => {
 });
 
 test("balance read falls back only on Horizon network failure or server errors", async () => {
-  const { fetchTestnetAccountBalances } = await import("../src/lib/stellar/account-balances");
+  const { fetchTestnetAccountBalances } = await import("../src/lib/stellar/account-balances.js");
   let rpcRequests = 0;
   const fetchImpl: typeof fetch = async (url) => {
     if (String(url).includes("horizon-testnet")) return new Response(null, { status: 503 });
@@ -54,7 +54,7 @@ test("balance read falls back only on Horizon network failure or server errors",
 });
 
 test("SDK-generated edge cases supplement (not replace) recorded parity", async () => {
-  const { parseRpcAccount, parseRpcTrustline } = await import("../src/lib/stellar/rpc-accounts");
+  const { parseRpcAccount, parseRpcTrustline } = await import("../src/lib/stellar/rpc-accounts.js");
   const { Asset } = await import("@stellar/stellar-sdk");
   const other = Keypair.random();
   const asset = new Asset("EDGE", other.publicKey());

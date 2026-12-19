@@ -1,3 +1,4 @@
+import { signSmartWalletDeployment, type DeploymentPreview } from "../lib/stellar/smart-wallet";
 import { withDeadline } from "../lib/async/bounded";
 import { checkWalletSignature, freshPolicy, type ExtendedPackage } from "../lib/stellar/extended-payment";
 import { signReviewedClaim, type ClaimPreview } from "../lib/stellar/claim-attempt";
@@ -263,6 +264,10 @@ export class TestnetWallet implements WalletAdapter {
       if (this.state === session) return this.disconnect();
     }
     return this.state;
+  }
+
+  signReviewedSmartWalletDeployment(preview: DeploymentPreview, approved: boolean, signal?: AbortSignal) {
+    return signSmartWalletDeployment(preview, this.provider, () => this.confirmActiveTestnetAccount(preview.payer), approved, signal);
   }
 
   /** Explicit dedicated package review. No submission or private key access. */

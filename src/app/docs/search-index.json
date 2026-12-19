@@ -378,6 +378,12 @@
     "summary": "In the Testnet workspace, create a classic payment draft, enter the shared G-address and pick a validity window (up to 24 hours). Build the shared payment and export its signin"
   },
   {
+    "href": "/docs/payments#experimental-testnet-passkey-setup",
+    "title": "Payment intents",
+    "section": "Experimental Testnet passkey setup",
+    "summary": "The workspace can register a device passkey and derive a prospective contract address. The connected classic wallet pays deployment fees; no relayer or private-key entry is use"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",
@@ -388,6 +394,12 @@
     "title": "Roadmap",
     "section": "Contribution under review: additional Testnet tools",
     "summary": "PR #107 implements strict-receive path payments with separate signing and"
+  },
+  {
+    "href": "/docs/roadmap#passkey-setup-under-review",
+    "title": "Roadmap",
+    "section": "Passkey setup under review",
+    "summary": "The contribution implements experimental Testnet passkey registration, a separately reviewed connected-wallet deployment and independently checked contract identity and XLM bal"
   },
   {
     "href": "/docs/roadmap#what-is-in-the-deployed-foundation",
