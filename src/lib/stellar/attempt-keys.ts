@@ -2,7 +2,8 @@ export const claimAttemptStorageKey = (source: string) => "feyo.testnet.claim-at
 export const paymentAttemptStorageKey = (source: string) => "feyo.testnet.payment-attempt.v1." + source;
 export const paymentBatchAttemptStorageKey = (source: string) => "feyo.testnet.payment-attempt.v4." + source;
 export const pathAttemptStorageKey = (source: string) => "feyo.testnet.path-attempt.v3." + source;
-export const testnetAttemptStorageKeys = (source: string) => [paymentAttemptStorageKey(source), claimAttemptStorageKey(source), paymentBatchAttemptStorageKey(source), pathAttemptStorageKey(source)];
+export const smartWalletAttemptStorageKey = (source: string) => "feyo.testnet.smart-wallet-attempt.v1." + source;
+export const testnetAttemptStorageKeys = (source: string) => [paymentAttemptStorageKey(source), claimAttemptStorageKey(source), paymentBatchAttemptStorageKey(source), pathAttemptStorageKey(source), smartWalletAttemptStorageKey(source)];
 /** Presence, even of an invalid record, blocks another transaction kind. Storage errors fail closed at the caller. */
 export const hasOtherTestnetAttempt = (storage: Pick<Storage, "getItem">, source: string, ownKey: string) =>
   testnetAttemptStorageKeys(source).some(key => key !== ownKey && storage.getItem(key) !== null);

@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — #104 passkey wallet follow-up (issue-scoped draft)
+
+- Branch `adebimpeabdulkabir6-boop:feat/104-passkey-wallet`, base `0b5b4fbd5babc04233c10b46621c99ce4a210cf5`. Maintainer Testnet development approval recorded in #104; contributor confirms separate approval for connected-wallet fee payer and cap. No merge or deployment claimed.
+- Pinned Smart Account Kit 0.11.1 / Stellar SDK 17.4.0; public signer helper only, no kit-managed deployer key or relayer. `src/lib/stellar/smart-wallet.ts`, `src/components/wallet/SmartWalletSetup.tsx` and wallet adapter implement WebAuthn, prospective address, bounded constructor preview, separate explicit extension signing and broadcast, durable original public hash, shared attempt coordination, exact independent deployment/instance verification and SAC balance refresh on reload. See SMART_WALLET_APPROVAL_PROPOSAL.md for pinned contracts and transaction shape.
+- Exact Node 22.23.3: npm ci, lint, both docs checks, typegen, tsc, build, 319 unit passes (1 opt-in live skip), and all 134 pinned-browser tests passed (5 smart-wallet tests: virtual authenticator, actual browser registration, fixture sign/submit/verify, reload and prompt failures). The full suite used the same pinned config with an isolated port. Exact-head GitHub CI remains pending. No real wallet signing or funded deployment was performed. Independent read-only Testnet RPC at ledger 6333846 returned the pinned WebAuthn verifier instance and account WASM code; no wallet creation is inferred.
+- Receiving depends on open #140 (#98), not a mock transfer. Next: deploy through the approved full Testnet flow with user-held wallet, record independently verified public C-address/hash/balance and one reviewed receiving payment, then maintainer review/CI. Keep #104 open until those receipts are provided; no recovery/spending/Mainnet.
+
 ## 2026-12-19 — Maintainer corrections for PR #107 (local validation passed)
 
 - The maintainer authorized completing and merging the existing contributor PR and explicitly deferred real test-anchor sign-in and real-phone scan evidence. Both observations remain **unperformed, not passed**. Follow [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md); no live wallet, funded path transfer, token exchange or phone operation was performed. No Drips allocation is claimed.

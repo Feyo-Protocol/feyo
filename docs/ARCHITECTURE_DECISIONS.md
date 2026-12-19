@@ -224,3 +224,7 @@ not merged/deployed; security review and exact-head test suite are required.
 - ADR-020: preview and pre-broadcast reuse fresh source/destination, signer, sequence, fee, reserve, liability and trustline-capacity checks. Repeated exact-hash absence needs a finite later closed-ledger time and valid ledger identity before expiry. Clearing requires a current-attempt capability under the same account lock; copied outcome flags cannot clear records. A dedicated receipt accepts only freshly retrieved, matching path evidence, including the actual debit, exact receive, path, operation and ledger identity.
 
 **Status:** maintained contribution pending final-head CI and merge. The maintainer explicitly deferred the real test-anchor sign-in and real-phone scan; these remain unperformed and must not be presented as passed. Follow [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md) before making live compatibility claims. No live wallet, funded transfer or Mainnet validation is implied.
+
+## Smart-wallet draft decision (#104)
+
+Use the pinned OpenZeppelin WebAuthn signer constructor with the connected classic Testnet account as deployer and fee payer, rather than a raw secret or shared-deployer relayer. See [the reviewed decision and transaction shape](SMART_WALLET_APPROVAL_PROPOSAL.md). Recovery, spending, Mainnet and third-party fee sponsorship are excluded. Recorded fixture success is not a real deployment.
