@@ -57,5 +57,8 @@ test("saved tokens add, reload and remove, and damaged storage reads as empty", 
   assert.deepEqual(parseSavedTokens(JSON.stringify([TOKEN, TOKEN])), []);
   assert.deepEqual(parseSavedTokens(JSON.stringify(["GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"])), []);
   const full = Array.from({ length: TOKEN_LIMIT }, (_, i) => StrKey.encodeContract(Buffer.alloc(32, i + 1)));
-  assert.equal(addSavedToken(full, OTHER_TOKEN).ok, false);
+  assert.deepEqual(addSavedToken(full, OTHER_TOKEN), { ok: true, value: full });
+  const newToken = StrKey.encodeContract(Buffer.alloc(32, TOKEN_LIMIT + 1));
+  assert.equal(full.includes(newToken), false);
+  assert.equal(addSavedToken(full, newToken).ok, false);
 });
