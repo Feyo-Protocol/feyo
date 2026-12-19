@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { Keypair, TransactionBuilder, xdr } from '@stellar/stellar-sdk';
 
@@ -77,11 +78,11 @@ async function mockHorizon(page, { recipientStatus = 200, threshold = 1 } = {}) 
   return submissions;
 }
 
-async function createDraft(page, address = walletAddress) {
+async function createDraft(page, address = walletAddress, destination = recipientAddress) {
   await page.goto('/app');
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(page.getByTestId('wallet-public-address')).toHaveText(address);
-  await page.getByLabel('Recipient G-address or muxed M-address').fill(recipientAddress);
+  await page.getByLabel('Recipient G-address or muxed M-address').fill(destination);
   await page.locator('#amount').fill('1.8700001');
   await page.getByRole('button', { name: /Create local draft/ }).click();
 }
@@ -409,3 +410,63 @@ test('Horizon outage shows RPC native balance, recipient and reviewed preview', 
   await expect(preview).toContainText('Data from Stellar RPC');
   await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM');
 });
+
+const recorded = name => JSON.parse(readFileSync(new URL(`../fixtures/rpc-read/${name}.json`, import.meta.url), 'utf8'));
+const recordedSource = recorded('horizon-account');
+const recordedRecipient = recorded('horizon-recipient');
+const rpcSource = recorded('rpc-account');
+const rpcRecipient = recorded('rpc-recipient');
+const rpcFees = recorded('rpc-fees');
+
+for (const failure of ['blocked', 'timeout', '503', '404', 'malformed XDR']) {
+  test(`recorded RPC read flow: Horizon ${failure}`, async ({ page }) => {
+    await installMockFreighter(page, recordedSource.account_id);
+    let fallbackCalls = 0;
+    await page.route('https://horizon-testnet.stellar.org/**', async route => {
+      if (failure === 'blocked') return route.abort('failed');
+      if (failure === 'timeout') return; // Held until the browser aborts its bounded request.
+      return route.fulfill({ status: failure === '404' ? 404 : 503, json: {} });
+    });
+    await page.route('https://soroban-testnet.stellar.org/**', async route => {
+      const request = route.request().postDataJSON();
+      if (!['getLedgerEntries', 'getFeeStats'].includes(request?.method)) return route.fulfill({ status: 400, json: {} });
+      fallbackCalls++;
+      if (request.method === 'getFeeStats') return route.fulfill({ json: rpcFees });
+      const response = request.params.keys.includes(rpcSource.result.entries[0].key) ? rpcSource : rpcRecipient;
+      const entries = response.result.entries.filter(entry => request.params.keys.includes(entry.key));
+      return route.fulfill({ json: { ...response, result: { ...response.result, entries: failure === 'malformed XDR' ? entries.map(entry => ({ ...entry, xdr: 'bad' })) : entries } } });
+    });
+    await createDraft(page, recordedSource.account_id, recordedRecipient.account_id);
+    const balances = page.locator('#balances');
+    const readiness = page.locator('.recipient-readiness').first();
+    const preview = page.locator('.unsigned-preview');
+    await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
+    if (failure === '404' || failure === 'malformed XDR') {
+      await expect(preview).toContainText('Preview not built', { timeout: 15_000 });
+      await expect(preview.getByTestId('unsigned-preview-xdr')).toHaveCount(0);
+      if (failure === '404') {
+        await expect(balances).toContainText('Account not funded');
+        await expect(readiness).toContainText('Destination not present on Testnet');
+        expect(fallbackCalls).toBe(0);
+      } else {
+        await expect(balances).toContainText('Could not read account balances');
+        await expect(readiness).toContainText('Horizon unavailable');
+      }
+    } else {
+      await expect(balances).toContainText('Data from Stellar RPC · ledger 6330194 · native balance only', { timeout: 15_000 });
+      await expect(balances).toContainText('23.9999700');
+      await expect(readiness).toContainText('Data from Stellar RPC · ledger 6330211', { timeout: 15_000 });
+      await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM', { timeout: 15_000 });
+      await expect(preview).toContainText('Data from Stellar RPC · ledger 6330194');
+      await expect(preview).toContainText('Data from Stellar RPC · ledger 6330211');
+      await expect(preview).toContainText('Data from Stellar RPC · ledger 6330212');
+      await expect(preview.getByTestId('unsigned-preview-badge')).toHaveText('Not signed · Not submitted');
+      if (failure === 'blocked' && process.env.FEYO_RPC_SCREENSHOTS) {
+        await balances.screenshot({ path: 'docs/evidence/rpc-balances.png' });
+        await readiness.screenshot({ path: 'docs/evidence/rpc-recipient.png' });
+        await preview.screenshot({ path: 'docs/evidence/rpc-preview.png' });
+      }
+    }
+    expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
+  });
+}

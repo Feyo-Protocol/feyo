@@ -1,3 +1,4 @@
+import { withDeadline } from "../lib/async/bounded";
 import { checkWalletSignature, freshPolicy, type ExtendedPackage } from "../lib/stellar/extended-payment";
 import { signReviewedClaim, type ClaimPreview } from "../lib/stellar/claim-attempt";
 import { isValidStellarPublicKey } from "../lib/stellar/address";
@@ -269,15 +270,19 @@ export class TestnetWallet implements WalletAdapter {
     const signer = this.state.account?.address;
     const session = this.state;
     try {
-      if (!options.approved || !signer || !this.provider.signTransaction || options.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Explicit review and active Testnet wallet required");
-      const before = await freshPolicy(pkg, options);
-      if (!before.policy.signers.some(s => s.key === signer && s.weight > 0) || (pkg.kind === "contract" && signer !== before.summary.source)) throw Error("Wallet is not a current eligible signer");
-      if (this.state !== session || options.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet context changed");
-      const result = await this.provider.signTransaction(pkg.unsignedXdr, { address: signer, networkPassphrase: STELLAR_TESTNET_PASSPHRASE });
-      if (result.error || result.signerAddress !== signer || options.signal?.aborted || this.state !== session || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet rejected or context changed");
-      const after = await freshPolicy(pkg, options);
-      if (this.state !== session || options.signal?.aborted) throw Error("Wallet context changed");
-      return { ok: true, signedXdr: checkWalletSignature(pkg, result.signedTxXdr, signer, after.account, BigInt(Math.floor((options.now ?? Date.now)() / 1000))) };
+      return await withDeadline(async signal => {
+        const guarded = { ...options, signal };
+        const snapshot: ExtendedPackage = JSON.parse(JSON.stringify(pkg));
+        if (!guarded.approved || !signer || !this.provider.signTransaction || guarded.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Explicit review and active Testnet wallet required");
+        const before = await freshPolicy(snapshot, guarded);
+        if (!before.policy.signers.some(s => s.key === signer && s.weight > 0) || (snapshot.kind === "contract" && signer !== before.summary.source)) throw Error("Wallet is not a current eligible signer");
+        if (this.state !== session || guarded.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet context changed");
+        const result = await this.provider.signTransaction(snapshot.unsignedXdr, { address: signer, networkPassphrase: STELLAR_TESTNET_PASSPHRASE });
+        if (result.error || result.signerAddress !== signer || guarded.signal?.aborted || this.state !== session || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet rejected or context changed");
+        const after = await freshPolicy(snapshot, guarded);
+        if (this.state !== session || guarded.signal?.aborted) throw Error("Wallet context changed");
+        return { ok: true as const, signedXdr: checkWalletSignature(snapshot, result.signedTxXdr, signer, after.account, BigInt(Math.floor((guarded.now ?? Date.now)() / 1000))) };
+      }, { signal: options.signal, timeoutMs: 30_000 });
     } catch { return { ok: false, message: "Wallet authorization refused or changed. No transaction was submitted." }; }
   }
 

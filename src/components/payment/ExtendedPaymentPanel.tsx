@@ -1,4 +1,6 @@
 "use client";
+import { withDeadline } from "@/lib/async/bounded";
+import { testnetAttemptStorageKeys } from "@/lib/stellar/attempt-keys";
 import { useEffect, useState, useRef } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
 import type { WalletAdapter } from "@/wallet/types";
@@ -35,10 +37,24 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
     controller.current = operation;
     setBusy(true);
     setMessage("");
-    try { await work(operation.signal); }
+    try { await withDeadline(signal => work(signal), { signal: operation.signal, timeoutMs: 30_000 }); }
     catch (error) { if (!operation.signal.aborted) setMessage(error instanceof Error ? error.message : "Payment action refused"); }
-    finally { if (!operation.signal.aborted) { setBusy(false); controller.current = null; } }
+    finally { if (controller.current === operation) { setBusy(false); controller.current = null; } }
   }
+  function stop() {
+    controller.current?.abort(); setApproved(false);
+    setMessage("Stopped waiting. Preserve any saved attempt and check its original hash before retrying.");
+  }
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key !== null && !testnetAttemptStorageKeys(source).includes(event.key)) return;
+      controller.current?.abort(); setApproved(false); setCopies([]); setSignedCopy(""); setWeight(undefined); setOutcome(undefined);
+      try { const stored = readExtendedAttempt(localStorage, source); setAttempt(stored.status === "stored" ? stored.attempt : undefined); } catch { /* Storage remains unavailable; signing fails closed below. */ }
+      setMessage("Saved transaction data changed in another tab. Check the original hash before continuing.");
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [source]);
   function reset(next: ExtendedPackage) {
     setSource(summarizePackage(next, now()).source); setPkg(next); setApproved(false); setCopies([]); setSignedCopy(""); setWeight(undefined); setExported(""); setSignatureInput(""); setOutcome(undefined);
   }
@@ -77,6 +93,8 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
         {pkg.kind === "shared" && <><button type="button" disabled={busy} onClick={() => void act(async () => setExported(exportSigningPackage(pkg, now())))}>Export signing package</button>{exported && <><label htmlFor="exported-package">Signing package (copy manually)</label><textarea id="exported-package" readOnly value={exported} rows={3}/><p>{bearerWarning}</p></>}</>}
         <label><input type="checkbox" checked={approved} disabled={busy} onChange={e => setApproved(e.target.checked)}/> I reviewed the exact transaction fields and expiry.</label>
         <button type="button" disabled={!approved || !account || !wallet.signReviewedExtended || busy || !!attempt} onClick={() => void act(async signal => {
+          const signingSource = summarizePackage(pkg, now()).source;
+          if (testnetAttemptStorageKeys(signingSource).some(key => localStorage.getItem(key) !== null)) throw Error("Resolve existing saved attempts before another signature.");
           const result = await wallet.signReviewedExtended!(pkg, { approved, signal });
           if (!result.ok) throw Error(result.message);
           if (signal.aborted) return;
@@ -112,7 +130,7 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
       </div>}
       {outcome && <div role="status"><strong>{outcome.status === "verified" ? "Verified · Testnet" : outcome.status}</strong><p>{outcome.message}</p>{outcome.ledger && <p>Ledger {outcome.ledger}</p>}<code>{outcome.transactionHash}</code></div>}
       {message && <p role="alert">{message}</p>}
-      {busy && <p role="status">Checking payment context…</p>}
+      {busy && <><p role="status">Checking payment context…</p><button type="button" onClick={stop}>Stop extended payment request</button></>}
     </div>
   </section>;
 }

@@ -16,7 +16,7 @@ import { extendedAttemptStorageKey, hasOtherTestnetAttempt } from "./attempt-key
 export type ExtendedPackage = { kind: "shared" | "contract"; unsignedXdr: string; asset: PaymentAsset };
 type Summary = ReturnType<typeof inspectCosignPackage> | ReturnType<typeof decodeContractTransfer>;
 type Policy = ReturnType<typeof readCosignPolicy>;
-type ReadOptions = { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => number };
+type ReadOptions = { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => number; timeoutMs?: number };
 const clock = (options: ReadOptions) => BigInt(Math.floor((options.now ?? Date.now)() / 1000));
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -149,12 +149,13 @@ export function readExtendedAttempt(storage: Pick<Storage, "getItem">, source: s
   } catch { return { status: "invalid" as const }; }
 }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-type LockOptions = { storage: Store; lock?: <T>(name: string, work: () => Promise<T>) => Promise<T> };
+type LockOptions = { storage: Store; signal?: AbortSignal; timeoutMs?: number; lock?: <T>(name: string, work: () => Promise<T>) => Promise<T> };
 async function withLock<T>(source: string, options: LockOptions, work: () => Promise<T>) {
   const name = "feyo:testnet:submit:" + source;
-  if (options.lock) return options.lock(name, work);
+  const run = () => withDeadline(() => work(), { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000 });
+  if (options.lock) return options.lock(name, run);
   if (typeof navigator === "undefined" || !navigator.locks?.request) throw Error("Browser account locking unavailable");
-  return navigator.locks.request(name, { mode: "exclusive" }, work);
+  return navigator.locks.request(name, { mode: "exclusive", signal: options.signal }, run);
 }
 function save(storage: Store, attempt: ExtendedAttempt) {
   const raw = JSON.stringify(attempt);
@@ -162,7 +163,7 @@ function save(storage: Store, attempt: ExtendedAttempt) {
   storage.setItem(key, raw);
   if (storage.getItem(key) !== raw) throw Error("Could not durably save attempt");
 }
-export async function persistExtendedAttempt(pkg: ExtendedPackage, copies: string[], options: ReadOptions & LockOptions) {
+async function persistAttempt(pkg: ExtendedPackage, copies: string[], options: ReadOptions & LockOptions) {
   const summary = summarizePackage(pkg, clock(options));
   return withLock(summary.source, options, async () => {
     const { account, policy } = await freshPolicy(pkg, options);
@@ -241,7 +242,7 @@ export async function reconcileExtended(attempt: ExtendedAttempt, options: ReadO
   }
   return { status: "pending", transactionHash, lookup: "unavailable", message: "Original hash result uncertain; retain saved attempt" };
 }
-export async function submitExtended(attempt: ExtendedAttempt, options: ReadOptions & LockOptions & { confirmWallet: () => Promise<boolean>; signer: string }) {
+async function submitAttempt(attempt: ExtendedAttempt, options: ReadOptions & LockOptions & { confirmWallet: () => Promise<boolean>; signer: string }) {
   return withLock(attempt.source, options, async () => {
     const key = extendedAttemptStorageKey(attempt.source);
     const initial = readExtendedAttempt(options.storage, attempt.source);
@@ -252,7 +253,7 @@ export async function submitExtended(attempt: ExtendedAttempt, options: ReadOpti
     const { summary, account } = await freshPolicy(initial.attempt.pkg, options);
     const checked = combine(initial.attempt.pkg, [initial.attempt.signedXdr], account, clock(options));
     if (!checked.ready || checked.signedXdr !== initial.attempt.signedXdr) throw Error("Current signature threshold not reached");
-    if (attempt.pkg.kind === "shared") {
+    if (initial.attempt.pkg.kind === "shared") {
       if (!await destinationAllowsNoMemo(summary.destination, options.fetchImpl ?? fetch, options.signal)) throw Error("Destination memo requirement unavailable");
       if (summary.asset.type === "issued" && !(await recheckIssuedAssetPaymentAccounts(summary.source, parseStellarDestination(summary.destination)!.baseAddress, summary.asset, summary.amountStroops, summary.feeStroops, options.fetchImpl ?? fetch, options.signal)).ok) throw Error("Issued trustline readiness changed");
     }
@@ -260,33 +261,50 @@ export async function submitExtended(attempt: ExtendedAttempt, options: ReadOpti
     // Immediately before broadcast, refresh the current policy and sequence again.
     const final = await freshPolicy(initial.attempt.pkg, options);
     if (!final.policy.signers.some(s => s.key === options.signer && s.weight > 0) ||
-      (attempt.pkg.kind === "contract" && options.signer !== summary.source) ||
+      (initial.attempt.pkg.kind === "contract" && options.signer !== summary.source) ||
       !combine(initial.attempt.pkg, [initial.attempt.signedXdr], final.account, clock(options)).ready ||
       options.signal?.aborted || options.storage.getItem(key) !== JSON.stringify(initial.attempt) || hasOtherTestnetAttempt(options.storage, attempt.source, key)) throw Error("Source, saved attempt or context changed");
     const marked = { ...initial.attempt, broadcastRequested: true };
     save(options.storage, marked);
     try {
-      if (attempt.pkg.kind === "contract") await rpc("sendTransaction", { transaction: marked.signedXdr }, options);
+      if (initial.attempt.pkg.kind === "contract") await rpc("sendTransaction", { transaction: marked.signedXdr }, options);
       else await withDeadline(async signal => { await (options.fetchImpl ?? fetch)(`${STELLAR_TESTNET_HORIZON_URL}/transactions`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ tx: marked.signedXdr }), signal }); }, options);
     } catch { /* submission can be ambiguous; always recover original hash */ }
     return reconcileExtended(marked, options);
   });
 }
-export async function clearExtended(attempt: ExtendedAttempt, options: ReadOptions & LockOptions) {
+async function clearAttempt(attempt: ExtendedAttempt, options: ReadOptions & LockOptions) {
   return withLock(attempt.source, options, async () => {
     const current = readExtendedAttempt(options.storage, attempt.source);
     if (current.status !== "stored" || current.attempt.attemptId !== attempt.attemptId || current.attempt.signedXdr !== attempt.signedXdr) throw Error("Saved attempt changed");
     let result = await reconcileExtended(current.attempt, options);
     const summary = validateAttempt(current.attempt);
-    if (attempt.pkg.kind === "shared" && result.status === "pending" && result.lookup === "not_found" && clock(options) > BigInt(summary.maxTime)) {
+    if (current.attempt.pkg.kind === "shared" && result.status === "pending" && result.lookup === "not_found" && clock(options) > BigInt(summary.maxTime)) {
       const ledger = await latestTestnetLedgerAfter(summary.maxTime, options.fetchImpl ?? fetch, options.signal);
       if (ledger) {
         result = await reconcileExtended(current.attempt, options);
-        if (result.status === "pending" && result.lookup === "not_found" && attempt.pkg.kind === "shared") result = { status: "expired", transactionHash: attempt.transactionHash, message: "Hash absent after expiry", ledger };
+        if (result.status === "pending" && result.lookup === "not_found" && current.attempt.pkg.kind === "shared") result = { status: "expired", transactionHash: attempt.transactionHash, message: "Hash absent after expiry", ledger };
       }
     }
     if (!["verified", "failed", "expired"].includes(result.status) || options.signal?.aborted || options.storage.getItem(extendedAttemptStorageKey(attempt.source)) !== JSON.stringify(current.attempt)) throw Error("Original hash is not independently resolved");
     options.storage.removeItem(extendedAttemptStorageKey(attempt.source));
     return result;
   });
+}
+
+
+/** Bound lock acquisition and work, snapshot inputs, and abort late continuations before mutation. */
+export async function persistExtendedAttempt(pkg: ExtendedPackage, copies: string[], options: ReadOptions & LockOptions) {
+  const snapshot: ExtendedPackage = JSON.parse(JSON.stringify(pkg));
+  return withDeadline(signal => persistAttempt(snapshot, [...copies], { ...options, signal }), { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000 });
+}
+export async function submitExtended(attempt: ExtendedAttempt, options: ReadOptions & LockOptions & { confirmWallet: () => Promise<boolean>; signer: string }) {
+  const snapshot: ExtendedAttempt = JSON.parse(JSON.stringify(attempt));
+  validateAttempt(snapshot);
+  return withDeadline(signal => submitAttempt(snapshot, { ...options, signal }), { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000 });
+}
+export async function clearExtended(attempt: ExtendedAttempt, options: ReadOptions & LockOptions) {
+  const snapshot: ExtendedAttempt = JSON.parse(JSON.stringify(attempt));
+  validateAttempt(snapshot);
+  return withDeadline(signal => clearAttempt(snapshot, { ...options, signal }), { signal: options.signal, timeoutMs: options.timeoutMs ?? 30_000 });
 }

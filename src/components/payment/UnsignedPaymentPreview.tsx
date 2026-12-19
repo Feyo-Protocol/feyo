@@ -1,5 +1,6 @@
 "use client";
 
+import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
 import type { PaymentAsset } from "@/lib/payments/intent";
@@ -258,7 +259,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
         <p className="recipient-readiness__message" role="status">{unavailableReason}</p>
       ) : state.status === "idle" ? (
         <p className="recipient-readiness__message">
-          Reads your source account sequence, the destination account and current fees from Testnet Horizon, then builds an unsigned transaction for you to inspect. Nothing is signed or sent.
+          Reads your source account sequence, the destination account and current fees from Testnet Horizon or the supported Stellar RPC fallback, then builds an unsigned transaction for you to inspect. Nothing is signed or sent.
         </p>
       ) : state.status === "building" ? (
         <p className="recipient-readiness__message" role="status" aria-live="polite">Reading Testnet account and fee context…</p>
@@ -266,6 +267,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
         <div className="recipient-readiness__result" data-tone={state.error.code === "horizon_unavailable" ? "error" : "warning"} role="alert">
           <strong>Preview not built</strong>
           <p>{state.error.message}</p>
+          {state.error.observations && <dl>{(["source", "recipient", "fee"] as const).map(kind => <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : "Fee estimate read"}</dt><dd>{observationLabel(state.error.observations![kind])}</dd></div>)}</dl>}
         </div>
       ) : state.status === "expired" ? (
         <div className="recipient-readiness__result" data-tone="warning" role="alert">
@@ -290,7 +292,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
             <div><dt>Destination</dt><dd><code>{state.preview.destination}</code>{parseStellarDestination(state.preview.destination)?.muxedId !== undefined && <small>Muxed destination · base account <code>{parseStellarDestination(state.preview.destination)?.baseAddress}</code> · recipient ID <code>{parseStellarDestination(state.preview.destination)?.muxedId}</code></small>}</dd></div>
             <div><dt>Maximum network fee bid</dt><dd>{stroopsToXlm(state.preview.feeStroops)} XLM <small>({state.preview.feeStroops} stroops)</small></dd></div>
             <div><dt>Sequence</dt><dd>{state.preview.sequence}</dd></div>
-            {state.preview.rpcUsed && <div><dt>Data source</dt><dd>Data from Stellar RPC{state.preview.latestLedger ? ` · source ledger ${state.preview.latestLedger}` : ""}</dd></div>}
+            {state.preview.observations && <>{(["source", "recipient", "fee"] as const).map(kind => <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : "Fee estimate read"}</dt><dd>{observationLabel(state.preview.observations![kind])}</dd></div>)}</>}
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>
             <div><dt>Expires</dt><dd>{formatUnix(state.preview.maxTime)}</dd></div>
             <div><dt>Memo</dt><dd>None</dd></div>
@@ -366,7 +368,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent }: Unsign
       )}
 
       <p className="recipient-readiness__footnote">
-        Feyo requests a signature only after you confirm review and choose Sign in {walletAdapter.name}. Submission requires a separate click. It never requests a private key. Account, fee and settlement evidence come from public Testnet Horizon.
+        Feyo requests a signature only after you confirm review and choose Sign in {walletAdapter.name}. Submission requires a separate click. It never requests a private key. Unsigned account and fee observations may use Stellar RPC. Signing, submission and independent settlement verification still require public Testnet Horizon.
       </p>
     </section>
   );

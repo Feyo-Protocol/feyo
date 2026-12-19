@@ -36,6 +36,10 @@ Feyo must never ask for, receive, log, or persist a wallet recovery phrase or se
 
 The design fails closed against malformed Horizon data, wrong networks, wrong accounts, asset-code or issuer substitution, amount rounding, stale browser responses, unrelated operations, failed transactions, and caller-fabricated verification flags. Testnet verification currently trusts one configured Horizon view and is not proof of off-chain delivery, fiat payout, or Mainnet settlement.
 
+## Read-only provider fallback
+
+The issue #99 follow-up adds bounded Horizon-to-Stellar RPC fallback for balance, recipient and unsigned preview reads on transport failure, timeout or HTTP 5xx. A confirmed Horizon 404 does not trigger a fallback. Malformed data and unsupported RPC signer types fail closed. RPC can query explicit account and trustline keys, not enumerate unknown trustlines; the balance display labels the native-only portfolio observation. The unsigned preview labels source, recipient and fee observations independently with their actual provider and ledger (or not reported). RPC inclusion fees are estimates, not charges. These reads do not relax the existing Horizon requirements for signing, submission or verification.
+
 ## Sequences, fees, time bounds, and retries
 
 The builder fetches a fresh source account sequence and treats it as single-use transaction context. Building advances the SDK account object's in-memory sequence, so abandoned previews reload the account before building another transaction. Classic fees are per operation; the preview shows the maximum network fee bid in stroops and enforces a reviewed upper bound. The actual ledger charge may be lower. Every payment has a finite time bound so stale authorization expires, and the Testnet passphrase is supplied explicitly during construction and rechecked before signing and submission.

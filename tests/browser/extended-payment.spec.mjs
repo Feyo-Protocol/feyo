@@ -31,9 +31,11 @@ async function installMockFreighter(page, address) {
         };
       } else if (request.type === 'SUBMIT_TRANSACTION') {
         window.__feyoSignRequests.push({ accountToSign: request.accountToSign, networkPassphrase: request.networkPassphrase });
+        if (wallet.signing === 'hold') await new Promise(resolve => { window.__releaseExtendedSignature = resolve; });
         response = wallet.signing === 'approve'
           ? { signedTransaction: await window.__feyoSignXdr(request.transactionXdr), signerAddress: wallet.address }
           : { apiError: { code: -4, message: 'The user rejected this request.' } };
+        window.__completedExtendedSignatures = (window.__completedExtendedSignatures ?? 0) + 1;
       }
       window.postMessage({
         source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE',
@@ -177,4 +179,45 @@ test('contract review rejects extra authorization and excessive fees, saves, sep
   await expect(panel).toContainText('Saved · Not submitted'); expect(sent).toBe(false);
   await panel.getByRole('button', { name: 'Submit saved attempt' }).click();
   await expect(panel).toContainText('Verified exact SAC transfer event'); expect(sent).toBe(true);
+});
+
+
+for (const interrupt of ['cancel', 'storage']) test(`pending extended signature stops on ${interrupt} and ignores the late wallet result`, async ({ page }) => {
+  const keys = [Keypair.random(), Keypair.random(), Keypair.random()];
+  const source = keys[0].publicKey(), destination = keys[2].publicKey();
+  await connect(page, keys[0]);
+  let posts = 0;
+  await page.route('https://horizon-testnet.stellar.org/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'POST') { posts++; return reply(route, {}); }
+    if (path === '/fee_stats') return reply(route, { last_ledger_base_fee: '100', fee_charged: { p70: '100' } });
+    const address = path.split('/').pop();
+    return reply(route, { account_id: address, sequence: '10', thresholds: { med_threshold: address === source ? 2 : 1 }, signers: (address === source ? keys : [keys[2]]).map(key => ({ key: key.publicKey(), weight: 1, type: 'ed25519_public_key' })), data: {}, balances: [{ asset_type: 'native', balance: '50.0000000' }] });
+  });
+  await draft(page, destination);
+  const panel = panelFor(page);
+  await panel.getByRole('button', { name: 'Build shared payment', exact: true }).click();
+  await expect(panel).toContainText('Review shared-account payment');
+  await page.evaluate(() => { window.__feyoMockWallet.signing = 'hold'; });
+  await panel.getByLabel('I reviewed the exact transaction fields and expiry.').check();
+  await panel.getByRole('button', { name: 'Sign reviewed package in Freighter' }).click();
+  await expect.poll(() => page.evaluate(() => window.__feyoSignRequests.length)).toBe(1);
+  if (interrupt === 'cancel') await panel.getByRole('button', { name: 'Stop extended payment request' }).click();
+  else await page.evaluate(source => {
+    const key = 'feyo.testnet.payment-attempt.v1.' + source;
+    localStorage.setItem(key, 'unresolved'); window.dispatchEvent(new StorageEvent('storage', { key }));
+  }, source);
+  await expect(panel.getByRole('button', { name: 'Stop extended payment request' })).toHaveCount(0);
+  await expect(panel).toContainText(interrupt === 'cancel' ? 'Stopped waiting' : 'changed in another tab');
+  await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; window.__releaseExtendedSignature(); });
+  await expect.poll(() => page.evaluate(() => window.__completedExtendedSignatures)).toBe(1);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  await expect(panel.getByLabel('Signed package (copy manually)')).toHaveCount(0);
+  expect(posts).toBe(0);
+  if (interrupt === 'storage') {
+    await panel.getByLabel('I reviewed the exact transaction fields and expiry.').check();
+    await panel.getByRole('button', { name: 'Sign reviewed package in Freighter' }).click();
+    await expect(panel).toContainText('Resolve existing saved attempts');
+    expect(await page.evaluate(() => window.__feyoSignRequests.length)).toBe(1);
+  }
 });
