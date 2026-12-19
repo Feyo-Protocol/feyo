@@ -151,6 +151,76 @@ The unpublished checkout package reuses request and incoming-payment modules. A 
 
 A batch is one bounded Testnet classic-payment transaction with at most 100 exact rows. Decode and compare every operation and display string before opaque in-session review. Preserve the full muxed destination and integer ID; account readiness reads use its base G-address. Memo-required recipients fail closed because batch memos are unsupported. Aggregate spend checks deduct native reserve and selling liabilities, and combine issued-asset payouts per exact issuer and recipient trustline.
 
-Version-4 batch records retain the exact signed envelope, hash, source, attempt identity and decoded review. Keep v1–v3 readers. Batch, ordinary payment, claim and restore operations share the same per-account Web Lock and recognize all three persistent keys, including invalid unresolved records. Signing saves; a separate click submits. Reconciliation only reads the original hash. Explicit identical-envelope retry checks current wallet, source sequence/signers, fee, balances, reserve and recipient readiness; a rebuilt readiness envelope is never signed or sent. Persist broadcast intent before POST. Complete-operation deadlines cover fetch and body reads even if abort is ignored. Ambiguous results remain saved.
+Version-4 batch records retain the exact signed envelope, hash, source, attempt identity and decoded review. Keep v1–v3 readers. Batch, ordinary payment, path, claim and restore operations share the same per-account Web Lock and recognize all four persistent keys, including invalid unresolved records. Signing saves; a separate click submits. Reconciliation only reads the original hash. Explicit identical-envelope retry checks current wallet, source sequence/signers, fee, balances, reserve and recipient readiness; a rebuilt readiness envelope is never signed or sent. Persist broadcast intent before POST. Complete-operation deadlines cover fetch and body reads even if abort is ignored. Ambiguous results remain saved.
 
 Batch evidence requires matching hash/source and a distinct successful operation ID for every exact destination, asset and stroop amount. Caller flags, copied outcomes and mismatches cannot clear attempts. Clearing requires the module's current resolution bound to source, attempt identity and hash; expiry requires finite later-ledger evidence plus repeated hash absence. Context and other-tab changes discard stale UI work. Browser-local coordination cannot control another application or changes after the final network read. Fixture coverage is separate from real extension compatibility, funded transfers and independent security review; no new live evidence or Mainnet support is claimed.
+
+## ADR-017 — Local agent proposals remain untrusted human-review links (2026-12-18; proposed in #94)
+
+**Context:** Agents may prepare a Testnet payment request but must never receive
+wallet signing or submission capabilities. **Decision:** The standalone local
+MCP process enables proposals only with a strict operator-supplied on-disk
+policy (recipient allowlist and exact per-asset maximum); any proposal is
+audited before returning a link, with no secrets or agent notes in the log.
+The links reuse existing unauthenticated request formats, with a visible
+agent-origin cue, and remain non-authoritative. No change to wallet signing
+boundaries. **Validation:** SDK-client MCP tests cover acceptance, policy
+failure, malformed fields and secrets. Real wallet execution is outside scope.
+**Status:** Contribution branch, not merged or deployed.
+
+
+## ADR-018 — Offline QR encoding and deliberate camera access (2026-12-18; proposed in #95)
+
+**Decision:** Encode Testnet request and receipt links locally as SVG QR
+codes without contacting third-party servers or adding dependencies.
+Camera scanning is click-triggered, same-origin and guarded by the existing
+strict request/receipt parsers. Relax the browser Permissions Policy only
+from `camera=()` to `camera=(self)`; CSP stays unchanged. Never keep
+frames, and stop camera tracks on all exits. **Risk:** QR links disclose
+public account details to anyone who scans them; a receipt URL is a claim,
+not proof. **Status:** unmerged contribution, pending browser testing and
+manual real-phone scan evidence.
+
+
+## ADR-019 — SEP-10 challenge signatures are not payment signatures (2026-12-18; proposed #93)
+
+**Context:** Test anchor authentication signs a server-originated challenge,
+which is untrusted input. **Decision:** Only the fixed
+`https://testanchor.stellar.org` domain is allowed. The dedicated SEP-10
+boundary requires the official SDK's server signature, network, sequence and
+manageData checks, plus explicit source/account/time bound validation.
+Only after all checks may the connected wallet sign a challenge. The
+payment signing module continues to refuse all non-payment transactions.
+Token exchange returns an ephemeral credential held only in component memory;
+it is dropped on account change, disconnect and unmount. SEP-24 `/info` is
+a separate read-only operation; never initiate deposits or withdrawals.
+**Status:** unmerged contribution. Mocked tests and a real wallet smoke test
+are separate gates.
+
+
+## ADR-020 — Strict-receive paths use a separate saved v3 payment lifecycle (2026-12-18; proposed #92)
+
+**Context:** Route quotes change in seconds, and a strict-receive payment
+must guarantee the destination receives exactly its requested asset amount
+while debiting no more than a capped source maximum. **Decision:** Path
+search uses canonical Testnet Horizon and exact issuer identities. The
+unsigned builder validates 30-second quote freshness, exact stroop
+amounts, source balance, destination trustline, time bounds, signer
+threshold and fee limits. Its decoder verifies every signed field.
+A dedicated wallet method signs only reviewed, strict-receive XDR and
+never submits. Storage version 3 and the pre-existing per-source Web Lock
+coordinate with version 1/2/3 classic payments, version 4 batches and saved claims; never replace or
+erase an unresolved envelope. Reconciliation requires exact-hash successful
+path operation evidence; insufficient or unavailable data stays pending.
+An expiry needs another closed ledger and second hash lookup. **Status:**
+not merged/deployed; security review and exact-head test suite are required.
+
+
+### 2026-12-19 — PR #107 maintainer validation of ADR-017–020
+
+- ADR-017: a TypeScript import-graph regression follows the MCP entry point and owned imports, refusing wallet, transaction-building/signing and attempt modules. Official MCP client fixtures exercise proposal policy and audit behavior.
+- ADR-018: correct the QR version/error-correction table. Known-answer matrices for all 20 supported versions and representative native/issued/receipt/UTF-8 lengths were independently decoded with jsQR 1.4.0 and compared module-for-module to node-qrcode 1.5.4. Optional reference tooling is outside application dependencies; see `tests/fixtures/qr/README.md`. Camera cleanup covers pending permission, startup/detection failures, cancellation, scan, page hiding and unmount; late streams are stopped.
+- ADR-019: metadata/info reads require an explicit click. Complete-operation deadlines and streamed response caps cover abort-ignoring transports. Strict SEP-24 enabled flags, exact coherent limits and fees are required. Challenge signature checks remain separate from payment signing; tokens stay only in component memory and are cleared when context changes or work stops.
+- ADR-020: preview and pre-broadcast reuse fresh source/destination, signer, sequence, fee, reserve, liability and trustline-capacity checks. Repeated exact-hash absence needs a finite later closed-ledger time and valid ledger identity before expiry. Clearing requires a current-attempt capability under the same account lock; copied outcome flags cannot clear records. A dedicated receipt accepts only freshly retrieved, matching path evidence, including the actual debit, exact receive, path, operation and ledger identity.
+
+**Status:** maintained contribution pending final-head CI and merge. The maintainer explicitly deferred the real test-anchor sign-in and real-phone scan; these remain unperformed and must not be presented as passed. Follow [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md) before making live compatibility claims. No live wallet, funded transfer or Mainnet validation is implied.

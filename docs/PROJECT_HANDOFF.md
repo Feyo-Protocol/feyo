@@ -1,5 +1,23 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — Maintainer corrections for PR #107 (local validation passed)
+
+- The maintainer authorized completing and merging the existing contributor PR and explicitly deferred real test-anchor sign-in and real-phone scan evidence. Both observations remain **unperformed, not passed**. Follow [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md); no live wallet, funded path transfer, token exchange or phone operation was performed. No Drips allocation is claimed.
+- Branch `review/pr107-20261219` continues Aabidah-06's original head `bb4fa3973123edcb72e0062da8882401d4311558`, main base `0e72d3b6764d83d84b4e04fa65e73a84b3a6b6b1`. Original history and assignments remain intact; a normal push and expected-SHA merge follow green exact-head CI. This entry records local reviewed code, not a completed merge or deployment.
+- Shared `src/lib/async/bounded.ts` covers complete read deadlines, cancellation and streamed response caps. `path-readiness.ts` supplies fresh reserve/liability/trustline-capacity/memo/signer/sequence/fee checks for preview and pre-broadcast. Path attempts preserve uncertain envelopes, require finite later-ledger proof for expiry, bind clearing to the independently resolved current attempt under the account lock, and expose opaque exact path evidence to `VerifiedPathReceipt.tsx`. Signing, saving and submission remain separate actions; legacy readers and all payment/claim/batch/path interlocks stay intact.
+- Anchor reads are explicit, bounded and strictly parsed, with coherent exact SEP-24 limits and fees. Challenge checks remain separate from payment signing; memory-only tokens and late callbacks clear on context changes/cancellation. Camera permission, acquisition/play/detector failures, scan, cancellation, pagehide/visibility and unmount release all tracks, including streams arriving after cancellation. QR parity-table correction is supported by 28 independently decoded/module-compared known-answer fixtures spanning versions 1–20. Optional reference tools live outside the project; no dependency or lockfile changes.
+- Final local Node 22.23.3: npm ci, lint, docs links/search, npm test **316 passes, one opt-in live skip**, verifier **7**, checkout **9**, standalone MCP install/tests **5** (including import-graph boundary), Next typegen, tsc --noEmit, production build, whitespace check and all **129 browser tests** passed. Browser tests used Playwright 1.56.1 / Chromium 141.0.7390.37 revision 1194 in supported Debian 12 with external networking disconnected; wallets/anchors/Horizon/cameras are deterministic fixtures. Earlier focused browser run found a misleading readiness error label; corrected before the full passing run. No live compatibility is inferred.
+- Roadmap, public docs, ADR-017–020 follow-up and Wave decision log distinguish code, fixture results, manual deferrals and rewards. Local per-criterion report: `/home/ali/Desktop/feyo-pr-reviews-2026-12-18/new-prs/PR-107-final-20261219.md`; logs: `merge-logs/107-maintainer-fixed-20261219` alongside it. Current-next step: push without rewriting contributor history, observe exact-head GitHub CI, merge with an expected-SHA guard, then verify merged-main CI/deployment and issue closure/assignee. Confirm reward allocation separately in Drips; do not mark the deferred manual evidence successful.
+
+
+## 2026-12-19 — PR #107 conflict resolution (Aabidah-06)
+
+- Existing PR branch `feat/wave-12-issues-92-95`, contributor parent `32b55695f322bc66f8278fbbf4cebfcc7c3c9d7c`, integrated with upstream main `0e72d3b6764d83d84b4e04fa65e73a84b3a6b6b1` in a two-parent merge, preserving both histories. This is a contributor-branch update, not an upstream merge or deployment.
+- Preserved path payments, SEP-10/24, policy-gated MCP proposals and QR request/receipt work alongside upstream muxed addresses, claims, account statements, backup, checkout, batch and inspector features. Ordinary payments, claims, batches and paths now share all four attempt keys under the existing per-source lock; encrypted backup uses the path record validator and refuses conflicting restores. Added deterministic regression cases for persistence, submission and restore interlocks.
+- Corrected the locked Stellar SDK's SEP-10 client account field, ES2017-compatible exact BigInt arithmetic, Web Lock result typing, lint issues, duplicate account-context React keys, mobile address wrapping, ADR numbering and generated documentation search data.
+- Local validation: root npm ci succeeded (initial Node 24.24.0); validation used pinned Node 22.23.3. ESLint, docs links/search, Next type generation, TypeScript, production build, 289 offline unit/component passes (one opt-in live skip), verifier (7), checkout (9), standalone MCP (4), and all 109 browser tests (Playwright 1.56.1, Chromium 141.0.7390.37 revision 1194; four workers) passed. GitHub exact-head checks are separate and remain to be observed. No real wallet signing, funded path payment, live anchor authentication, phone scan, security review or Mainnet activity was completed by this conflict-resolution work.
+- Next: verify the pushed branch is mergeable and observe GitHub Actions; retain the manual acceptance gates for #92–#95 and maintainer review before closing issues.
+
 ## 2026-12-19 — Maintainer safeguards and acceptance review for PR #109 (local gates passed)
 
 - Branch `review/pr109-20261219` continues contributor head `36beb5727643fddcfd750dacf6b3477fd3a11a9c`, based on main `031b334de313318ddbfe383f9dd754693613f9ab`. The maintainer authorized reviewed merges. No merge or deployment is claimed in this entry.
@@ -60,6 +78,78 @@
 - **#104:** contributor confirmed the maintainer has not approved the candidate smart-account dependency. `docs/SMART_WALLET_APPROVAL_PROPOSAL.md` remains a proposal only. Prior attempt to post it to issue #104 returned HTTP 403; the contributor must post it and obtain written approval. No dependency, WebAuthn enrollment, deployment or live wallet creation was attempted.
 - **Validation:** exact Node 22.23.3, npm dependencies fetched in this environment, pinned Playwright Chromium 141.0.7390.37 / revision 1194. npm ci succeeded under the environment's initial Node 24.24.0; subsequent local checks used exact Node 22.23.3. Lint (no project warnings/errors), both docs checks, Next typegen, tsc --noEmit, production build, git diff --check, 223 offline unit passes (1 opt-in live skip), 7 verifier passes, 2 standalone MCP passes, and 96 pinned-browser tests passed; after the final claim review/cancellation and CSV guard changes, the production build, lint/types/docs and all 9 focused browser scenarios were rerun successfully. All network and wallet tests used deterministic fixtures. GitHub CI remains pending until the PR is opened. No live signing, funding or submission was performed.
 - **Next:** review and CI for current fork contribution; complete pool revocation attribution and fixture evidence before closing #106, and obtain written approval before resuming #104. Use closing keywords only for criteria met. Do not claim a merged/deployed release before upstream review.
+
+## 2026-12-18 — Aabidah-06 strict-receive signing and recovery (#92)
+
+- Dedicated XDR decoder, unsigned builder and wallet signing checks for the
+  exact quoted source, destination, asset path, sendMax, fee, sequence and
+  validity window. Signing never automatically submits.
+- Added v3 signed path-attempt storage and exact-hash ledger reconciliation;
+  actual source debit must remain below reviewed sendMax, and the recipient's
+  received asset amount must match exactly. A 404 is inconclusive. A later
+  closed Testnet ledger and second 404 are required to mark expired.
+- The existing v1/v2 ordinary payment attempt protocol is unchanged except
+  for checking for unresolved v3 attempts under the same source lock.
+- UI, browser and integration checks are still outstanding. No live Testnet
+  path payment was performed.
+
+## 2026-12-18 — Aabidah-06 path quote integration (#92, preliminary)
+
+- The first path-payment module strictly queries only Testnet Horizon
+  `/paths/strict-receive`, validates both native/issued asset identities
+  and route membership in the payer's held assets, and computes an exact
+  integer-stroop maximum from a user-set slippage limit capped at 5%.
+  Quotes expire in 30 seconds. Fixture tests cover two route kinds,
+  malformed route data, missing routes and expiry.
+- This is **not yet a complete path-payment implementation**. Signing,
+  saving attempts, verified independent settlement and browser review still
+  need implementation and acceptance tests before closing #92.
+- No live routes, wallet signature or Testnet transfer were performed.
+
+## 2026-12-18 — Aabidah-06 test anchor integration (#93)
+
+- Added `src/lib/anchors/sep10.ts`, `sep24-info.ts` and
+  `TestAnchorPanel.tsx`: fixed test anchor origin, SEP-10 challenge validation
+  with the official SDK, an explicit wallet challenge signature separate from
+  payment signing, in-memory token and read-only SEP-24 information.
+- Wallet adapter checks account/network before and after user approval.
+  Panel unmounts on disconnect and account changes to drop its token.
+- Branch is not merged/deployed; full fixture suite and a real wallet/anchor
+  test have not been observed. Safety review is required before merging.
+- Do not claim deposits or withdrawals work; all are explicitly outside scope.
+
+## 2026-12-18 — Aabidah-06 QR request/receipt work (#95)
+
+- Adds offline QR v1/v2 request and receipt rendering, a click-activated
+  Barcode Detection camera scanner, strict same-origin request/receipt
+  parsing and camera track lifecycle cleanup. Permission policy now allows
+  `camera=(self)`, while microphone and geolocation stay denied.
+- The encoder was compared locally with Python QR reference matrices and
+  phone-length samples; a real phone scan and full Next/Playwright CI have
+  NOT been performed. This contribution is not merged or deployed.
+- No camera images are retained/uploaded; scanning only opens the ordinary
+  review or read-only receipt validation.
+- Remaining: exact Node 22.23.3 CI and browser fixture coverage, and
+  acceptance evidence of a real phone scan. #92 and #93 also remain open.
+
+## 2026-12-18 — Aabidah-06 contribution, wave issue #94 (on combined #92–#95 branch)
+
+- Branch `Aabidah-06:feat/wave-12-issues-92-95` is based on upstream
+  `7d63661a0d53ae3a77c73ec7c7ee748b65a8a798`. This entry documents
+  work being contributed, not merged or deployed.
+- Implemented a policy-gated standalone MCP proposal tool: exact-decimal
+  validation, public recipient and asset allowlists, per-asset maximums,
+  mandatory append-only audit before link delivery, and existing untrusted
+  payment-request URLs with a visible agent warning.
+- No wallet SDK, signing API, transaction building or broadcasting is imported
+  by the proposal module. The agent note is plain text and never logged.
+- Added official SDK-client tests for valid/denied/disabled proposals; full
+  Node 22.23.3 CI, browser checks and manual wallet validation have NOT yet
+  been observed. Do not claim them passed.
+- Issue #94 implementation requires review; issues #92, #93 and #95 still
+  require substantial separate implementations before this single branch can
+  honestly claim to close all four. Next: implement and verify those scopes,
+  run all repo checks and obtain CI on the final exact head.
 
 ## 2026-12-18 — Final combined maintainer validation before PR #89 merge
 
@@ -413,3 +503,7 @@ Do not duplicate #28 or treat the deployed verifier as proof that construction, 
 - `2026-11-30 — feat/ux-honest-first-impression — landing hero now depicts the real /app unsigned-review screen with sample Testnet values (replacing an illustrative dashboard with invented volume/settlement figures); added a "Working today" section linking to live features; corrected the stale "integration is planned" copy; replaced the conceptual API sample with real src/lib/stellar calls; fixed the unstyled LOCAL ONLY tag and updated the /app intro — tests: 130 unit, 46/46 browser (system Chrome) — no behaviour or trust-boundary change.`
 - `2026-11-30 — PR #40 merged at b5a4055 (outside contributor) — session-only multiple drafts, closes #24; PR #41 merged at 8c342fb — honest landing page and /app fixes; merged-main CI passed and Vercel deployed both — next: Drips appeal.`
 - `2026-12-02 — PR #45 opened from feat/issue-27-wallet-signing at d1230f7, base 32ee831 — reviewed native-XLM Testnet wallet signing without broadcast; local Node 22.23.3 checks and 52 system-Chrome browser fixtures passed; pinned-browser GitHub CI had not appeared as of 16:20 UTC; Vercel preview completed; no real-wallet sign, live Testnet transaction, merge or production deployment — next: investigate/await CI and obtain security review.`
+
+## 2026-12-18 — path-review metadata integrity checks
+
+- Stored path attempts now verify preview status is still unsigned, exact quote deadline is consistent, and preview creation is within the quote window. This is not a substitute for end-to-end CI or live Testnet signing validation.

@@ -96,7 +96,7 @@ Open [Batch payouts](/app/batch) to upload a CSV (or view the [fixture-only batc
 
 Feyo checks that each destination exists on Testnet, every issued-asset recipient has the exact trustline, and the payer has enough combined balance plus the full per-operation fee. Repeated recipients remain separate rows and are marked in the review. The unsigned envelope is decoded again and compared in row order before signing. After signing, the saved version-4 attempt is checked against every reviewed operation; any changed, missing or extra operation is refused. The ledger verifier allocates each expected row to a distinct operation, including identical payments.
 
-A successful batch is atomic at the transaction level, but Feyo still checks each recipient operation. The result is not proof of off-chain delivery. Testnet only; no Mainnet, memos, account creation or splitting batches over 100 rows. Choose **Sign once and save batch**, then use the separate **Submit saved batch** action. The saved table and totals remain available after reloading. **Check exact hash** is read-only; an explicit retry uses the identical signed envelope after fresh account, fee and recipient checks. Batch, payment and claim attempts share one account lock and cannot replace each other; encrypted backups include valid batch records. A mismatch remains saved for investigation. Only an independently verified result, confirmed transaction failure, or repeated exact-hash absence after a later ledger proves expiry can authorize clearing.
+A successful batch is atomic at the transaction level, but Feyo still checks each recipient operation. The result is not proof of off-chain delivery. Testnet only; no Mainnet, memos, account creation or splitting batches over 100 rows. Choose **Sign once and save batch**, then use the separate **Submit saved batch** action. The saved table and totals remain available after reloading. **Check exact hash** is read-only; an explicit retry uses the identical signed envelope after fresh account, fee and recipient checks. Batch, payment, path and claim attempts share one account lock and cannot replace each other; encrypted backups include valid attempts of those types. A mismatch remains saved for investigation. Only an independently verified result, confirmed transaction failure, or repeated exact-hash absence after a later ledger proves expiry can authorize clearing.
 
 A signed attempt is saved before broadcast; if the result is pending or uncertain, resolve that exact attempt rather than signing a replacement. Existing single-payment attempt versions remain readable.
 
@@ -120,3 +120,59 @@ Feyo warns when an unsaved address matches the first four characters (including 
 Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. After the hash sign, version 1 contains `v=1`, `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`. Issued assets require `code` and `issuer`. Use one of each field, plain ASCII, ampersand separators and a maximum of 512 characters including the hash sign.
 
 The fragment stays out of the HTTP request to Feyo. Both full addresses remain visible to anyone with the link and may appear in browser history. No status, timestamp or ledger number travels in it. Anyone can change a claim. Choose **Check payment** for a new Testnet Horizon lookup. A matching payment cannot establish wallet ownership or delivery of goods.
+
+
+## Receipt QR links (#95)
+
+The receipt page renders an offline QR code for its complete receipt claim
+URL. The QR itself does **not** certify a transaction or a merchant. A
+person scanning it must choose **Check payment** and obtain independent
+matching Testnet Horizon evidence. Browser camera scanning on the request
+screen accepts the same strictly parsed receipt URL, not arbitrary websites.
+
+
+## Strict-receive Testnet path payments (#92)
+
+The path payment panel in the Testnet workspace searches Horizon
+`/paths/strict-receive` for routes from assets owned by the connected
+wallet. The destination receives the exact chosen asset and amount. Every
+issued asset is distinguished by its exact issuer. Each path quote expires
+after 30 seconds. The payer can choose an integer slippage allowance in
+basis points up to 500 (5%); a ceil-rounded maximum debit is computed in
+seven-decimal Stellar units without floating point. These quotes are only
+estimates: available liquidity may change.
+
+After choosing a quote, Feyo reads fresh source/destination/fee data and
+builds exactly one **unsigned** `pathPaymentStrictReceive` operation. It
+decodes XDR and verifies the source, recipient, send asset, send maximum,
+destination asset, destination amount, intermediate assets, fee, sequence
+and expiry. Review and signing are separate clicks; the wallet checks the
+active Testnet account and source sequence again before signing.
+
+The signed attempt uses isolated v3 browser storage and the same per-source
+Web Lock as ordinary payments, batches and claims, preventing overlapping unresolved attempts. Encrypted backups validate saved path attempts before export or restore.
+Submission is a third explicit action and broadcasts only the exact saved
+signed envelope. A timeout or missing hash remains uncertain. Recovery
+compares the **exact transaction hash**, verifies its successful
+`path_payment_strict_receive` operation and its actual debit (which must
+not exceed the reviewed maximum) and exact recipient amount/asset. A
+transaction recorded as failed is not settlement. An expired attempt
+requires a later closed ledger plus an additional absent-hash lookup.
+A user may clear only a resolved verified, failed or expired attempt, after
+checking the same saved identity under the account lock. Fresh checks before
+broadcast include reserve, liabilities, exact trustline capacity, memo
+requirements, signer eligibility, sequence and fee. Changed readiness blocks
+sending and preserves the original envelope. Cancellation and bounded reads
+never authorize replacing an uncertain attempt.
+
+The path receipt shows independently matched source, destination, full asset
+issuers, actual debit, reviewed maximum, exact receive, hash, operation and
+ledger. It is separate from the classic-payment receipt URL. A copied result
+or a successful submission response cannot create this receipt.
+Legacy classic-payment attempt formats are preserved.
+
+**Limits:** Path quotes can become stale and network liquidity may move.
+Feyo does not sponsor fees, bypass account reserves or promise settlement.
+No Mainnet support. Automated browser checks use mocked wallets and network
+responses. A live path transfer has not been demonstrated. Real anchor and
+phone compatibility checks remain deferred; fixture results are separate.

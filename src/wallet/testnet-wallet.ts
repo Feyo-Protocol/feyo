@@ -6,6 +6,8 @@ import {
 } from "../lib/stellar/network";
 import type { ReviewedUnsignedTestnetPayment } from "../lib/stellar/payment-preview";
 import { signReviewedTestnetPayment, signReviewedTestnetPaymentBatch, type SigningOptions, type SigningResult } from "./payment-signing";
+import { signInTestAnchor, type AnchorSignInOptions, type AnchorAuthResult } from "../lib/anchors/sep10";
+import { signReviewedPath, type PathPreview } from "../lib/stellar/path-preview";
 import {
   type WalletProvider, type WalletAdapter, type WalletName,
   type WalletAccount,
@@ -259,6 +261,16 @@ export class TestnetWallet implements WalletAdapter {
       if (this.state === session) return this.disconnect();
     }
     return this.state;
+  }
+
+  /** Validate and authorize one strict-receive payment, without broadcasting. */
+  public signReviewedPath(preview: PathPreview, options: {approved:boolean;fetchImpl?:typeof fetch;now?:()=>number;signal?:AbortSignal}) {
+    return signReviewedPath(preview,this.provider,()=>this.state,options);
+  }
+
+  /** Separate SEP-10-only challenge signing; never passes through the payment signer. */
+  public signTestAnchorChallenge(account: string, options: AnchorSignInOptions = {}): Promise<AnchorAuthResult> {
+    return signInTestAnchor(account, this.provider, () => this.state, options);
   }
 
   public signReviewedClaim(preview: ClaimPreview, approved: boolean, options: { signal?: AbortSignal } = {}) {

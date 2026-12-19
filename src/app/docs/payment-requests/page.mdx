@@ -39,3 +39,25 @@ Links are untrusted input. Unknown versions, unknown, missing or duplicate field
 ## Manual smoke check
 
 Create a request for a disposable funded Testnet recipient and a small amount. Open it in another tab; confirm the full recipient and exact amount. Verify that no signature prompt appears until you explicitly build and review a draft and select the wallet signing action. After any authorized transfer, compare Feyo's receipt with the exact public transaction operation. Record the branch, commit, wallet/browser versions and result; do not describe a fixture test as a real transfer.
+
+
+## QR codes and camera scanning (#95)
+
+The request screen encodes the complete local request URL (v1 native XLM or
+v2 exact issued asset) as an offline SVG QR code. No remote QR generator
+receives the address or amount. An ordinary phone camera can open the URL.
+Use the **Scan** control only if your browser supports both camera access
+and the Barcode Detection API. Feyo asks permission only after a click,
+shows when the camera is active and stops tracks when cancelled, a code
+is detected, the page is hidden, startup fails or the component unmounts.
+You can also stop while permission is pending; any stream that arrives later
+is immediately stopped. No camera frames are saved or uploaded. Automated
+checks use mocked cameras, and known-answer QR fixtures cover all supported
+versions. A real-phone scan remains unperformed; use the normal link review
+and check exact details before authorizing any Testnet payment.
+
+A scanned link must match Feyo's current origin and the exact request or
+receipt path. It passes through the existing strict fragment parser.
+Other websites and malformed links are shown as untrusted text and never
+opened automatically. Scanning opens review only, not a draft or wallet
+signature. The site grants camera permission only to its own origin.

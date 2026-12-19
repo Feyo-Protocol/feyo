@@ -1,8 +1,9 @@
 import { contactKey, validContacts } from "./payments/contacts";
 import { isValidStellarPublicKey } from "./stellar/address";
-import { paymentAttemptStorageKey, paymentBatchAttemptStorageKey, testnetAttemptStorageKeys, hasOtherTestnetAttempt } from "./stellar/attempt-keys";
+import { paymentAttemptStorageKey, paymentBatchAttemptStorageKey, pathAttemptStorageKey, testnetAttemptStorageKeys, hasOtherTestnetAttempt } from "./stellar/attempt-keys";
 import { readTestnetPaymentAttempt } from "./stellar/payment-attempt";
 import { readTestnetPaymentBatchAttempt } from "./payments/batch";
+import { readPathAttempt } from "./stellar/path-attempt";
 import { readClaimAttempt } from "./stellar/claim-attempt";
 
 const iterations = 600_000;
@@ -34,6 +35,7 @@ function validated(key: string, raw: string): boolean {
     const storage = { getItem: (requested: string) => requested === key ? raw : null };
     if (key === paymentAttemptStorageKey(account)) return readTestnetPaymentAttempt(storage, account).status === "stored";
     if (key === paymentBatchAttemptStorageKey(account)) return readTestnetPaymentBatchAttempt(storage, account).status === "stored";
+    if (key === pathAttemptStorageKey(account)) return readPathAttempt(storage, account).status === "stored";
     const claim = readClaimAttempt(storage, account);
     return claim.ok && claim.value !== null;
   } catch { return false; }

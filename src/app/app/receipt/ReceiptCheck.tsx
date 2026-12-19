@@ -7,6 +7,7 @@ import {
   type TestnetPaymentVerificationResult,
 } from "@/lib/stellar/payment-verification";
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
+import { PaymentQr } from "@/components/payment/PaymentQr";
 
 function subscribe(change: () => void) {
   window.addEventListener("hashchange", change);
@@ -39,6 +40,12 @@ function Claim({ fragment }: { fragment: string }) {
     TestnetPaymentVerificationResult | "checking" | null
   >(null);
   const active = useRef<AbortController | null>(null);
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const shareUrl = origin ? origin + "/app/receipt" + fragment : "";
   useEffect(() => () => active.current?.abort(), []);
   if (!claim)
     return (
@@ -66,6 +73,7 @@ function Claim({ fragment }: { fragment: string }) {
       <section className="workspace-card request-panel">
         <h1>Verified Testnet payment</h1>
         <VerifiedPaymentReceipt evidence={result.evidence} />
+        {shareUrl && <PaymentQr value={shareUrl} label="QR code for this independently verified Testnet receipt link" />}
       </section>
     );
   return (
@@ -75,6 +83,7 @@ function Claim({ fragment }: { fragment: string }) {
         This link is a claim. Check the transaction against Stellar Testnet
         Horizon before relying on it.
       </p>
+      {shareUrl && <PaymentQr value={shareUrl} label="QR code for this unverified Testnet receipt claim" />}
       <dl>
         <dt>Transaction hash</dt>
         <dd>

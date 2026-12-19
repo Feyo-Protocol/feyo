@@ -158,7 +158,7 @@ function persistUnderLock(
     return { ok: false, code: "invalid", message: "An in-session reviewed payment is required." };
   }
   const preview = review.preview;
-  try { if (hasOtherTestnetAttempt(storage, preview.source, paymentAttemptStorageKey(preview.source))) return { ok: false, code: "existing_attempt", message: "Resolve the saved claim or batch before another payment." }; } catch { return { ok: false, code: "storage_unavailable", message: "Browser storage unavailable." }; }
+  try { if (hasOtherTestnetAttempt(storage, preview.source, paymentAttemptStorageKey(preview.source))) return { ok: false, code: "existing_attempt", message: "Resolve the saved claim, batch or path payment before another payment." }; } catch { return { ok: false, code: "storage_unavailable", message: "Browser storage unavailable." }; }
   const existing = readTestnetPaymentAttempt(storage, preview.source);
   if (existing.status === "invalid") return { ok: false, code: "storage_unavailable", message: existing.message };
   if (existing.status === "stored") return { ok: false, code: "existing_attempt", message: "Resolve the stored attempt for this account before signing another payment." };
@@ -375,7 +375,7 @@ async function submitUnderLock(
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) {
     return { status: "blocked", message: "Submission timeout was invalid. Nothing was submitted." };
   }
-  try { if (hasOtherTestnetAttempt(options.storage, attempt.source, paymentAttemptStorageKey(attempt.source))) return { status: "blocked", message: "Resolve the saved claim or batch first." }; } catch { return { status: "blocked", message: "Browser storage unavailable." }; }
+  try { if (hasOtherTestnetAttempt(options.storage, attempt.source, paymentAttemptStorageKey(attempt.source))) return { status: "blocked", message: "Resolve the saved claim, batch or path payment first." }; } catch { return { status: "blocked", message: "Browser storage unavailable." }; }
   const stored = readTestnetPaymentAttempt(options.storage, attempt.source);
   if (stored.status !== "stored" || stored.attempt.attemptId !== attempt.attemptId ||
     stored.attempt.transactionHash !== attempt.transactionHash || stored.attempt.signedXdr !== attempt.signedXdr) {

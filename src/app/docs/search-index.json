@@ -222,6 +222,12 @@
     "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
   },
   {
+    "href": "/docs/mcp#local-policy-gated-proposals",
+    "title": "MCP server",
+    "section": "Local, policy-gated proposals",
+    "summary": "proposetestnetpayment offers a human-review link only when the local"
+  },
+  {
     "href": "/docs/mcp#planned-capabilities",
     "title": "MCP server",
     "section": "Planned capabilities",
@@ -262,6 +268,12 @@
     "title": "Testnet payment requests",
     "section": "Manual smoke check",
     "summary": "Create a request for a disposable funded Testnet recipient and a small amount. Open it in another tab; confirm the full recipient and exact amount. Verify that no signature pro"
+  },
+  {
+    "href": "/docs/payment-requests#qr-codes-and-camera-scanning-95",
+    "title": "Testnet payment requests",
+    "section": "QR codes and camera scanning (#95)",
+    "summary": "The request screen encodes the complete local request URL (v1 native XLM or"
   },
   {
     "href": "/docs/payments",
@@ -342,10 +354,28 @@
     "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
   },
   {
+    "href": "/docs/payments#receipt-qr-links-95",
+    "title": "Payment intents",
+    "section": "Receipt QR links (#95)",
+    "summary": "The receipt page renders an offline QR code for its complete receipt claim"
+  },
+  {
+    "href": "/docs/payments#strict-receive-testnet-path-payments-92",
+    "title": "Payment intents",
+    "section": "Strict-receive Testnet path payments (#92)",
+    "summary": "The path payment panel in the Testnet workspace searches Horizon"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",
     "summary": "Feyo is an independent open-source Stellar payments project. We are building it for long-term ecosystem usefulness, not a single event. The phases below describe our direction,"
+  },
+  {
+    "href": "/docs/roadmap#contribution-under-review-additional-testnet-tools",
+    "title": "Roadmap",
+    "section": "Contribution under review: additional Testnet tools",
+    "summary": "PR #107 implements strict-receive path payments with separate signing and"
   },
   {
     "href": "/docs/roadmap#what-is-in-the-deployed-foundation",
@@ -454,5 +484,11 @@
     "title": "Stellar",
     "section": "Account statements",
     "summary": "Choose inclusive UTC start and end dates in the workspace. Feyo reads bounded Testnet effect and transaction histories and checks the total against a ledger-anchored balance sn"
+  },
+  {
+    "href": "/docs/stellar#stellar-development-foundation-test-anchor-sign-in-sep-10-and-sep-24-93",
+    "title": "Stellar",
+    "section": "Stellar Development Foundation test anchor sign-in (SEP-10 and SEP-24) (#93)",
+    "summary": "On the Feyo Testnet workspace, choose Load test anchor information for public SEP-24"
   }
 ]

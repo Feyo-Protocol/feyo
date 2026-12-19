@@ -7,6 +7,8 @@ import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
 import { IncomingPayments } from "@/components/payment/IncomingPayments";
+import { TestAnchorPanel } from "@/components/payment/TestAnchorPanel";
+import { PathPaymentPanel } from "@/components/payment/PathPaymentPanel";
 import { AccountStatement } from "@/components/payment/AccountStatement";
 import { ClaimableBalances } from "@/components/payment/ClaimableBalances";
 import { PaymentVerification } from "@/components/payment/PaymentVerification";
@@ -35,14 +37,14 @@ function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-5)}`;
 }
 
-export default function Workspace({ paymentRequest }: { paymentRequest?: TestnetPaymentRequest }) {
+export default function Workspace({ paymentRequest, agentProposed = false }: { paymentRequest?: TestnetPaymentRequest; agentProposed?: boolean }) {
   const [provider, setProvider] = useState<WalletName>("Freighter");
   // A fresh subtree also invalidates pending reads when wallets share an address.
-  return <WalletSession key={provider} provider={provider} select={setProvider} paymentRequest={paymentRequest} />;
+  return <WalletSession key={provider} provider={provider} select={setProvider} paymentRequest={paymentRequest} agentProposed={agentProposed} />;
 }
 
-function WalletSession({provider,select,paymentRequest}:{
-  provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest;
+function WalletSession({provider,select,paymentRequest,agentProposed}:{
+  provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest; agentProposed: boolean;
 }) {
   const [walletAdapter] = useState(() => provider === "Scopuly" ? new ScopulyAdapter() : new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
@@ -224,6 +226,7 @@ function WalletSession({provider,select,paymentRequest}:{
 
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
+        {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}
         <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}</dl>
         <RecipientWarning address={paymentRequest.destination} />
         {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}
@@ -232,6 +235,7 @@ function WalletSession({provider,select,paymentRequest}:{
         <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
+      <TestAnchorPanel key={`anchor|${verificationContextKey}`} adapter={walletAdapter} account={activeAddress} />
       <div className="workspace-grid">
         <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">Connect your wallet</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? "Connected" : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? "Wrong network" : wallet.status === "error" ? "Connection issue" : wallet.status === "connecting" ? "Connecting" : "Disconnected"}</span></div>
@@ -245,8 +249,8 @@ function WalletSession({provider,select,paymentRequest}:{
           <p className="data-source-note">{balanceState && "balances" in balanceState && balanceState.rpcLedger ? `Data from Stellar RPC · ledger ${balanceState.rpcLedger} · native balance only (issued assets unavailable)` : "Source: Stellar Testnet Horizon · public data only"}</p>
         </section>
 
-        <ClaimableBalances key={verificationContextKey} address={activeAddress} walletAdapter={walletAdapter} />
-        {activeAddress && <AccountStatement key={verificationContextKey} account={activeAddress} />}
+        <ClaimableBalances key={`claims|${verificationContextKey}`} address={activeAddress} walletAdapter={walletAdapter} />
+        {activeAddress && <AccountStatement key={`statement|${verificationContextKey}`} account={activeAddress} />}
 
         <section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>
@@ -283,8 +287,10 @@ function WalletSession({provider,select,paymentRequest}:{
           )}
         </section>
 
+        <PathPaymentPanel key={`path|${verificationContextKey}`} walletAdapter={walletAdapter}
+          source={activeAddress} balances={balances} />
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
-        {activeAddress && <IncomingPayments key={verificationContextKey} account={activeAddress} onVerify={openInVerify} />}
+        {activeAddress && <IncomingPayments key={`incoming|${verificationContextKey}`} account={activeAddress} onVerify={openInVerify} />}
         <PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} />
         <BackupSettings />
       </div>

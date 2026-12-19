@@ -198,3 +198,8 @@
 .table-scroll table { width: 100%; min-width: 40rem; border-collapse: collapse; text-align: left; font-size: .8rem; }
 .table-scroll th, .table-scroll td { padding: 10px; border-bottom: 1px solid #dce4ed; overflow-wrap: anywhere; }
 .table-scroll caption { margin-bottom: 10px; text-align: left; font-weight: 700; }
+
+/* Keep full account IDs, issuers, and path review details readable on mobile. */
+.anchor-panel, .path-panel { overflow-wrap: anywhere; }
+.anchor-panel { margin-bottom: 18px; }
+.path-panel input, .path-panel select { min-width: 0; max-width: 100%; }
