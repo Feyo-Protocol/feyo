@@ -245,3 +245,12 @@ Recorded public response pairs and capture metadata are in [the fixture director
 ### 2026-12-19 maintainer integration of ADR-021/022
 
 Keep separate provider observations while allowing the dedicated shared-account preview to defer threshold collection to its strict cosigning boundary. Complete-operation deadlines and abortable account locks make cancelled shared/contract work releasable; input snapshots, validated stored-kind dispatch and late-result checks preserve the reviewed envelope and original saved attempt. Explicit stop/storage-change handling must never turn a timeout into replacement authorization. The actual Feyo live-wallet SAC smoke remains deferred and unperformed; external protocol evidence is not claimed as that application smoke. No new signing/funding flow was executed by the review.
+
+## ADR-023 — Testnet passkey smart-wallet draft (#104)
+
+Use the pinned OpenZeppelin WebAuthn signer constructor with the connected classic Testnet account as deployer and fee payer, rather than a raw secret or shared-deployer relayer. See [the reviewed decision and transaction shape](SMART_WALLET_APPROVAL_PROPOSAL.md). Recovery, spending, Mainnet and third-party fee sponsorship are excluded. Recorded fixture success is not a real deployment.
+
+
+### Freighter request correlation during passkey integration review (2026-12-19)
+
+The pinned bridge uses numeric timestamp/random request IDs. A fixture probe reproduced cross-type replies when concurrent starts reused an ID. The provider spaces request starts, keeps response promises independent so pending signing cannot block account/network checks, and rejects a stalled/backward clock. Exact hash/signature/network and independent ledger checks remain unchanged. Deterministic installed-bridge tests and a 1,000-read browser probe cover the correction. No wallet permission or dependency change and no live signing/transfer were performed.
