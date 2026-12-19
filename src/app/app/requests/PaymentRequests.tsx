@@ -4,18 +4,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createTestnetPaymentRequest, parsePaymentRequestFragment, paymentRequestFragment } from "@/lib/payments/request";
 import { createSep7Link, parseSep7Link } from "@/lib/payments/sep7";
-import { isValidStellarPublicKey } from "@/lib/stellar/address";
 import Workspace from "../Workspace";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 import { PaymentQrScanner } from "@/components/payment/PaymentQrScanner";
 
-export default function PaymentRequests() {
+export default function PaymentRequests({ asset }: { asset?: { code: string; issuer: string } }) {
   const [fragment, setFragment] = useState<string | null>(null);
   const [destination, setDestination] = useState("");
   const [amount, setAmount] = useState("");
-  const [assetType, setAssetType] = useState<"native" | "issued">("native");
-  const [assetCode, setAssetCode] = useState("");
-  const [assetIssuer, setAssetIssuer] = useState("");
+  const [assetType, setAssetType] = useState<"native" | "issued">(asset ? "issued" : "native");
+  const [assetCode, setAssetCode] = useState(asset?.code ?? "");
+  const [assetIssuer, setAssetIssuer] = useState(asset?.issuer ?? "");
   const [sep7Link, setSep7Link] = useState("");
   const [incomingLink, setIncomingLink] = useState("");
   const [incoming, setIncoming] = useState<Extract<ReturnType<typeof parseSep7Link>, { ok: true }> | null>(null);
@@ -28,12 +27,6 @@ export default function PaymentRequests() {
     const token = generation.current;
     const update = () => { token.value++; setFragment(window.location.hash); setIncoming(null); setLink(""); setSep7Link(""); setFeedback(""); };
     update();
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code") ?? "";
-    const issuer = params.get("issuer");
-    if (/^[A-Za-z0-9]{1,12}$/.test(code) && code.toUpperCase() !== "XLM" && isValidStellarPublicKey(issuer)) {
-      setAssetType("issued"); setAssetCode(code); setAssetIssuer(issuer);
-    }
     window.addEventListener("hashchange", update);
     return () => { token.value++; window.removeEventListener("hashchange", update); };
   }, []);
