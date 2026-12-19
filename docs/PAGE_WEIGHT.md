@@ -1,6 +1,6 @@
 # Initial JavaScript weight — PR #143
 
-Measured with Node 22.23.3 and Playwright 1.56.1 pinned Chromium on Debian 12. Baseline: untouched merged main `ae6cfde088956be2f862a8970f645e520219b0f2`; revised implementation: this PR. Each route uses a cold context, default desktop viewport and production server; unique script response bodies are counted after network idle. Gzip values are reproducible local gzip compression, not HTTP overhead or later tool downloads. Both builds serve local font assets. No live wallet/network payment was involved.
+Measured with Node 22.23.3 and Playwright 1.56.1 pinned Chromium on Debian 12. Baseline: untouched merged main `ae6cfde088956be2f862a8970f645e520219b0f2`; revised implementation sample: completion commit b8cd2d1 in this PR, before the later narrow-wrap/navigation corrections. Final gate logs print and enforce the final-head weights; chunk grouping can vary slightly between builds. Each route uses a cold context, default desktop viewport and production server; unique script response bodies are counted after network idle. Gzip values are reproducible local gzip compression, not HTTP overhead or later tool downloads. Both builds serve local font assets. No live wallet/network payment was involved.
 
 | Route | Before raw bytes | After raw bytes | Before gzip bytes | After gzip bytes | Gzip limit |
 | --- | ---: | ---: | ---: | ---: | ---: |

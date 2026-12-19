@@ -4,12 +4,13 @@ const chromiumLaunch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
   : undefined;
 
-// Specs that also run in Firefox, WebKit and the phone profile: the landing page, docs, the
-// workspace pages (requests, receipt link, inspect) and keyboard/overflow checks.
-// Every other spec stays Chromium-only for now. Those specs drive the Freighter message bridge and
-// recorded Horizon fixtures, and have only been verified in Chromium; moving one over needs a run
-// in each engine first, so none is silently weakened.
-const everywhere = ['navigation.spec.mjs', 'payment-requests.spec.mjs', 'transaction-inspector.spec.mjs', 'receipt-public.spec.mjs'];
+// The dedicated cross-browser suite covers landing/docs keyboard navigation and overflow.
+// Requests, public receipt verification and inspection also run in every engine and the phone profile.
+// Legacy navigation mixes Freighter fixtures and Chromium-only clipboard permissions; its full
+// assertions remain on Chromium, with wallet-free equivalents in cross-browser/receipt-public.
+// Other Chromium-only suites: wallet signing/attempt fixtures, fake camera media, and backup downloads.
+const everywhere = ['cross-browser.spec.mjs', 'payment-requests.spec.mjs', 'transaction-inspector.spec.mjs', 'receipt-public.spec.mjs'];
+const port = Number(process.env.FEYO_BROWSER_PORT ?? 3100);
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -17,7 +18,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
   use: {
-    baseURL: 'http://127.0.0.1:3100',
+    baseURL: `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure'
   },
   projects: [
@@ -27,8 +28,8 @@ export default defineConfig({
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'], launchOptions: chromiumLaunch }, testMatch: everywhere }
   ],
   webServer: {
-    command: 'npm run start -- --hostname 127.0.0.1 --port 3100',
-    url: 'http://127.0.0.1:3100',
+    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
+    url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000
   },

@@ -48,7 +48,7 @@ Open a discussion or issue on [GitHub](https://github.com/Feyo-Protocol/feyo/iss
 
 ### Browser engines and page weight
 
-CI installs the exact Playwright lockfile engines (Chromium, Firefox and WebKit) and runs a Pixel phone profile too. Landing/docs navigation, requests, public receipts and inspection run in every engine. Other suites retain their Chromium fixtures: wallet suites drive the Freighter bridge and ephemeral fixture signatures; camera suites use Chromium fake media; backup uses download/file restore fixtures. These limitations are not real-extension or real-phone evidence. No automatic retry hides failures.
+CI installs the exact Playwright lockfile engines (Chromium, Firefox and WebKit) and runs a Pixel phone profile too. A dedicated wallet-free suite exercises landing/docs navigation, requests, fresh public-receipt verification and inspection in every engine. Legacy mixed navigation/receipt clipboard tests retain Chromium because the other automation engines do not support its clipboard permission grants; these full assertions remain unchanged on Chromium. Other suites retain their Chromium fixtures: wallet suites drive the Freighter bridge and ephemeral fixture signatures; camera suites use Chromium fake media; backup uses download/file restore fixtures. These limitations are not real-extension or real-phone evidence. No automatic retry hides failures.
 
 `npm run test:browser:install:all` installs the engines. `npm run test:browser -- --project=firefox` selects one; the default runs the configured matrix. Use a supported Linux runner for the pinned engines.
 

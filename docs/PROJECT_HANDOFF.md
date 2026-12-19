@@ -1,5 +1,11 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — PR #143 cross-engine corrections, final validation restarted
+
+- First final-head CI 50538365403 had 299 passing browser cases and ten failures: a real narrow docs inline-code overflow, anchor tool hiding after a safe account-reset remount, Chromium-only automation clipboard permission assumptions in legacy navigation, and desktop selectors applied to a phone profile. The full log is retained; no green claim or merge follows from that run. The local matrix had the same failures and was stopped once diagnosed, with its partial trace/results retained.
+- Corrected docs wrapping and kept the anchor tool open while keying its child to reset authentication on account/network/disconnect. A dedicated wallet-free cross-engine suite covers real visible desktop/mobile keyboard navigation and overflow; requests now choose the visible mobile anchor. Fresh public receipt claims are independently verified in every engine without needing OS clipboard permission grants. Legacy wallet/clipboard assertions remain intact on Chromium with their automation limitations documented; no automatic retries are added.
+- Restart full local Node 22.23.3 gates and observe three consecutive exact-head CI successes after these corrections before normal merge. All earlier failures remain historical evidence, not passes. The real Telegram chat remains explicitly deferred/unperformed. No new live wallet, funds or network payment action.
+
 ## 2026-12-19 — maintainer completion of PR #143, implementation under validation
 
 - Maintainer expressly authorized completing missing implementation on existing PRs #143–#146, preserving contributor history/assignments, then merging tested scopes and closing their issues after green checks. The maintainer also expressly deferred the required real Telegram chat, test-anchor deposit and demo-shop Testnet payment; those remain unperformed and must not be labelled passed. #104 accepted code scope has now been closed at the maintainer's explicit instruction; Drips confirmed 200 points for adebimpeabdulkabir6-boop. No new live funding/signing permission is inferred.
