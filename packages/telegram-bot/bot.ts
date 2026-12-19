@@ -33,6 +33,7 @@ export function createChatLimiter(now: () => number = Date.now, max = CHECKS_PER
   return {
     allow(chatId) {
       const t = now();
+      for (const [id, times] of seen) if (times.every(at => t - at >= windowMs)) seen.delete(id);
       const recent = (seen.get(chatId) ?? []).filter((at) => t - at < windowMs);
       if (recent.length >= max) {
         seen.set(chatId, recent);
@@ -63,7 +64,7 @@ export function createBotDeps(options: { fetchImpl?: typeof fetch; timeoutMs?: n
 /** True for text that looks like a secret key or a recovery phrase. Never processed or logged. */
 export function looksLikeSecret(text: string): boolean {
   if (/\bS[A-Z2-7]{55}\b/.test(text)) return true;
-  const words = text.trim().split(/\s+/);
+  const words = text.replace(/^\s*\/[a-z]+(?:@\w+)?\s+/i, "").trim().split(/\s+/);
   return (words.length === 12 || words.length === 24) && words.every((word) => /^[a-z]{3,8}$/.test(word));
 }
 

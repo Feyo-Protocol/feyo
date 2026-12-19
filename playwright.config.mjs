@@ -9,7 +9,7 @@ const chromiumLaunch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 // Every other spec stays Chromium-only for now. Those specs drive the Freighter message bridge and
 // recorded Horizon fixtures, and have only been verified in Chromium; moving one over needs a run
 // in each engine first, so none is silently weakened.
-const everywhere = ['navigation.spec.mjs', 'payment-requests.spec.mjs', 'transaction-inspector.spec.mjs'];
+const everywhere = ['navigation.spec.mjs', 'payment-requests.spec.mjs', 'transaction-inspector.spec.mjs', 'receipt-public.spec.mjs'];
 
 export default defineConfig({
   testDir: './tests/browser',

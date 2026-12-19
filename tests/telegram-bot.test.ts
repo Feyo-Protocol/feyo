@@ -69,7 +69,7 @@ test("a message that looks like a secret is not processed", async () => {
   const phrase = "abandon ability able about above absent absorb abstract absurd abuse access accident";
   assert.ok(looksLikeSecret(secretKey));
   assert.ok(looksLikeSecret(phrase));
-  for (const text of [`/verify ${secretKey}`, phrase]) {
+  for (const text of [`/verify ${secretKey}`, phrase, `/verify ${phrase}`]) {
     const answer = await handleMessage(text, 1, spy);
     assert.match(answer, /secret key or recovery phrase/);
     assert.ok(!answer.includes(secretKey));

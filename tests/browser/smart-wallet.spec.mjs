@@ -32,6 +32,7 @@ async function connect(page, mode = "normal") {
   await page.goto("http://localhost:3100/app");
   await page.getByRole("button", { name: "Connect Freighter" }).click();
   await expect(page.getByTestId("wallet-public-address")).toHaveText(payer);
+  if (await page.getByRole("button", { name: "Open passkey smart wallet", exact: true }).count()) await page.getByRole("button", { name: "Open passkey smart wallet", exact: true }).click();
   return page.getByRole("region", { name: "Passkey smart wallet" });
 }
 test("virtual authenticator registers a real browser passkey, restores public metadata and refuses missing deployment evidence", async ({ page, context }) => {

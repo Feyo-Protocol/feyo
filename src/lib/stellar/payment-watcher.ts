@@ -22,6 +22,8 @@ export interface PaymentWatcherOptions {
   cancel?: (handle: unknown) => void;
   intervalMs?: number;
   maxIntervalMs?: number;
+  initialCheckpoint?: string;
+  onCheckpoint?: (id: string) => void;
   /** Most pages read in one check when many payments arrived since the last one. */
   maxCatchUpPages?: number;
 }
@@ -29,6 +31,7 @@ export interface PaymentWatcherOptions {
 export interface PaymentWatcher {
   start(): void;
   stop(): void;
+  refresh(): void;
   readonly state: WatcherState;
 }
 
@@ -46,6 +49,11 @@ export function createPaymentWatcher(options: PaymentWatcherOptions): PaymentWat
   const seen = new Set<string>();
   let state: WatcherState = "stopped";
   let baselined = false;
+  let running = false;
+  let queued = false;
+  let catchUpCursor: string | undefined;
+  const buffered = new Map<string, IncomingPayment>();
+  let checkpoint: string | undefined;
   let failures = 0;
   let generation = 0;
   let handle: unknown;
@@ -56,48 +64,75 @@ export function createPaymentWatcher(options: PaymentWatcherOptions): PaymentWat
     options.onStateChange?.(next);
   };
 
-  /** Reads newest-first pages until one contains an already seen payment. */
-  async function collect(): Promise<Result<IncomingPayment[], IncomingPaymentsError>> {
-    const fresh = new Map<string, IncomingPayment>();
-    let cursor: string | undefined;
+  /** A partial catch-up is retained across checks; never commit its newest row before older pages. */
+  async function collect(mine: number): Promise<Result<IncomingPayment[] | null, IncomingPaymentsError>> {
+    let cursor = catchUpCursor;
     for (let page = 0; page < maxPages; page += 1) {
       const read = await options.read(cursor);
+      if (mine !== generation) return { ok: true, value: null };
       if (!read.ok) return read;
       let sawKnown = false;
       for (const payment of read.value.payments) {
-        if (seen.has(payment.operationId)) sawKnown = true;
-        else fresh.set(payment.operationId, payment);
+        if (seen.has(payment.operationId) || (checkpoint !== undefined && BigInt(payment.operationId) <= BigInt(checkpoint))) sawKnown = true;
+        else buffered.set(payment.operationId, payment);
       }
-      if (!baselined || sawKnown || read.value.nextCursor === null || read.value.payments.length === 0) break;
+      if (!baselined || sawKnown || read.value.nextCursor === null) {
+        catchUpCursor = undefined;
+        const result = [...buffered.values()].sort((a, b) => BigInt(a.operationId) < BigInt(b.operationId) ? -1 : 1);
+        buffered.clear();
+        return { ok: true, value: result };
+      }
+      if (cursor === read.value.nextCursor) return { ok: false, error: { code: "malformed_response", message: "Paging did not advance." } };
       cursor = read.value.nextCursor;
+      catchUpCursor = cursor;
     }
-    return { ok: true, value: [...fresh.values()] };
+    return { ok: true, value: null };
   }
 
   async function check(mine: number) {
-    const result = await collect();
-    if (mine !== generation) return; // stopped or restarted while the read was running
+    if (running) { queued = true; return; }
+    running = true;
     let next = interval;
-    if (!result.ok) {
-      failures += result.error.code === "rate_limited" ? 2 : 1;
+    try {
+      const result = await collect(mine);
+      if (mine !== generation) return;
+      if (!result.ok) {
+        failures += result.error.code === "rate_limited" ? 2 : 1;
+        next = Math.min(maxInterval, interval * 2 ** failures);
+      } else if (result.value !== null) {
+        failures = 0;
+        const payments = result.value;
+        for (const payment of payments) seen.add(payment.operationId);
+        if (seen.size > 2000) seen.clear();
+        if (payments.length) {
+          checkpoint = payments[payments.length - 1].operationId;
+          options.onCheckpoint?.(checkpoint);
+        }
+        if (baselined && payments.length > 0) options.onNewPayments(payments);
+        baselined = true;
+      }
+    } catch {
+      failures += 1;
       next = Math.min(maxInterval, interval * 2 ** failures);
-    } else {
-      failures = 0;
-      const payments = result.value;
-      for (const payment of payments) seen.add(payment.operationId);
-      if (baselined && payments.length > 0) options.onNewPayments(payments.reverse());
-      baselined = true;
+    } finally {
+      running = false;
+      if (state !== "stopped") {
+        const current = generation;
+        handle = schedule(() => void check(current), mine !== current || queued ? 0 : next);
+        queued = false;
+      }
     }
-    handle = schedule(() => void check(mine), next);
   }
 
   return {
     start() {
       if (state !== "stopped") return;
       generation += 1;
-      baselined = false;
+      checkpoint = options.initialCheckpoint;
+      baselined = checkpoint !== undefined;
       failures = 0;
       seen.clear();
+      buffered.clear(); catchUpCursor = undefined;
       setState("slow");
       void check(generation);
     },
@@ -106,6 +141,12 @@ export function createPaymentWatcher(options: PaymentWatcherOptions): PaymentWat
       if (handle !== undefined) cancel(handle);
       handle = undefined;
       setState("stopped");
+    },
+    refresh() {
+      if (state === "stopped") return;
+      if (running) { queued = true; return; }
+      if (handle !== undefined) cancel(handle);
+      void check(generation);
     },
     get state() {
       return state;

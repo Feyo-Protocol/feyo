@@ -30,7 +30,7 @@ export async function runBot(options: RunBotOptions): Promise<void> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: options.signal,
+      signal: AbortSignal.any([options.signal, AbortSignal.timeout(35_000)]),
     });
     if (!response.ok) throw new Error(`Telegram answered HTTP ${response.status}`);
     return response.json();
@@ -41,14 +41,16 @@ export async function runBot(options: RunBotOptions): Promise<void> {
   while (!options.signal.aborted) {
     try {
       const payload = (await call("getUpdates", { offset, timeout: 25, allowed_updates: ["message"] })) as { result?: TelegramUpdate[] };
+      if (!Array.isArray(payload.result)) throw new Error("Unreadable Telegram response");
       failures = 0;
       for (const update of payload.result ?? []) {
+        if (!Number.isSafeInteger(update.update_id) || update.update_id < offset) continue;
         offset = Math.max(offset, update.update_id + 1);
         const chatId = update.message?.chat?.id;
         const text = update.message?.text;
-        if (typeof chatId !== "number" || typeof text !== "string") continue;
+        if (!Number.isSafeInteger(chatId) || (chatId ?? 0) <= 0 || typeof text !== "string") continue;
         try {
-          const answer = await handleMessage(text, chatId, options.deps);
+          const answer = await handleMessage(text, chatId!, options.deps);
           await call("sendMessage", { chat_id: chatId, text: answer });
         } catch {
           // The update is already consumed: a failed answer is dropped, never repeated.

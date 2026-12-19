@@ -34,9 +34,12 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 const unavailable = (message: string): FriendbotResult => ({ status: "unavailable", message });
 
 /** Asks Friendbot to fund one Testnet account. */
-export async function requestFriendbotFunding(account: string, options: FriendbotOptions = {}): Promise<FriendbotResult> {
+async function requestFunding(account: string, options: FriendbotOptions = {}): Promise<FriendbotResult> {
+  if (options.signal?.aborted) return unavailable("Funding request stopped.");
   if (!isValidStellarPublicKey(account)) return unavailable("Connect a valid Testnet account first.");
-  const url = new URL(options.friendbotUrl ?? FRIENDBOT_URL);
+  let url: URL;
+  try { url = new URL(options.friendbotUrl ?? FRIENDBOT_URL); } catch { return unavailable("Invalid Friendbot endpoint."); }
+  if (url.origin !== new URL(FRIENDBOT_URL).origin || url.pathname !== "/" || url.username || url.password) return unavailable("Only the fixed Testnet Friendbot endpoint is permitted.");
   url.searchParams.set("addr", account);
   const timeout = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
@@ -87,4 +90,19 @@ export async function fundAndReadBalance(account: string, deps: FundAndReadDeps)
   if (result.status !== "funded" && result.status !== "already_funded") return { result, balances: null };
   const read = await (deps.readBalances ?? ((address) => fetchTestnetAccountBalances(address)))(account);
   return { result, balances: read.ok ? read.value : null };
+}
+
+export async function requestFriendbotFunding(account: string, options: FriendbotOptions = {}): Promise<FriendbotResult> {
+  const controller = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let abort: (() => void) | undefined;
+  const bounded = new Promise<FriendbotResult>(resolve => {
+    abort = () => resolve(unavailable("Funding request stopped or timed out. Check the Testnet balance before trying again."));
+    signal.addEventListener("abort", abort, { once: true });
+    timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    if (signal.aborted) abort();
+  });
+  try { return await Promise.race([requestFunding(account, { ...options, signal }), bounded]); }
+  finally { clearTimeout(timer); if (abort) signal.removeEventListener("abort", abort); controller.abort(); }
 }

@@ -24,7 +24,10 @@
     "test:browser": "playwright test --config playwright.config.mjs",
     "test:browser:install": "playwright install chromium",
     "test:browser:install:all": "playwright install chromium firefox webkit",
-    "test:live:payments": "tsc -p tsconfig.test.json && node scripts/live-payments.mjs"
+    "test:live:payments": "tsc -p tsconfig.test.json && node scripts/live-payments.mjs",
+    "test:page-weight": "node scripts/check-page-weight.mjs",
+    "telegram:build": "tsc -p packages/telegram-bot/tsconfig.json",
+    "telegram:start": "npm run telegram:build && node packages/telegram-bot/dist/packages/telegram-bot/main.js"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

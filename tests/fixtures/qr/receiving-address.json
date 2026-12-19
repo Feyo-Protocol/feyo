@@ -1,0 +1,12 @@
+{
+  "decoder": "jsQR 1.4.0 (MIT), independent temporary tooling; no project dependency",
+  "cases": [
+    {
+      "input": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "decoded": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "bytes": 56,
+      "version": 4,
+      "matrixSha256": "e7669e6011fe0e21fe54dbef4318f9eeb37e19b33aa7e00dc5ee590dc215df36"
+    }
+  ]
+}

@@ -88,3 +88,31 @@ test("stopping ignores a late answer and schedules nothing more", async () => {
   assert.equal(scheduled, 0);
   assert.equal(watcher.state, "stopped");
 });
+
+
+test("catch-up beyond the page budget resumes before announcing anything", async () => {
+  // A separate one-page watcher forces the actual budget boundary.
+  let replies = [page([3]), page([10, 9], "9"), page([8, 7], "7"), page([6, 5], "5"), page([4, 3], "3")];
+  let tick: (() => void) | undefined;
+  const announced: string[] = [];
+  const calls: Array<string | undefined> = [];
+  const w = createPaymentWatcher({ maxCatchUpPages: 1, read: async cursor => { calls.push(cursor); return replies.shift()!; }, onNewPayments: payments => announced.push(...payments.map(p => p.operationId)), schedule: cb => { tick = cb; return cb; }, cancel: () => {} });
+  const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+  w.start(); await settle();
+  for (let n = 0; n < 3; n++) { tick?.(); await settle(); assert.deepEqual(announced, []); }
+  tick?.(); await settle();
+  assert.deepEqual(announced, ["4", "5", "6", "7", "8", "9", "10"]);
+  assert.deepEqual(calls, [undefined, undefined, "9", "7", "5"]);
+  w.stop(); replies = [];
+});
+
+test("a leader handover resumes after the shared checkpoint", async () => {
+  let tick: (() => void) | undefined;
+  const announced: string[] = [];
+  const checkpoints: string[] = [];
+  const w = createPaymentWatcher({ initialCheckpoint: "4", read: async () => page([6, 5, 4]), onNewPayments: payments => announced.push(...payments.map(p => p.operationId)), onCheckpoint: id => checkpoints.push(id), schedule: cb => { tick = cb; return cb; }, cancel: () => {} });
+  w.start(); await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(announced, ["5", "6"]); assert.deepEqual(checkpoints, ["6"]);
+  tick?.(); await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(announced, ["5", "6"]); w.stop();
+});

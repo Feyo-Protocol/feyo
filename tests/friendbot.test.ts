@@ -71,3 +71,12 @@ test("the balance is read again after funding and never after a failure", async 
   assert.equal(unread.result.status, "already_funded");
   assert.equal(unread.balances, null);
 });
+
+
+test("funding refuses another origin and bounds a stalled response body", async () => {
+  let calls = 0;
+  const refused = await requestFriendbotFunding(ACCOUNT, { friendbotUrl: "https://example.invalid/", fetchImpl: async () => { calls++; return new Response("{}"); } });
+  assert.equal(refused.status, "unavailable"); assert.equal(calls, 0);
+  const stalled = await requestFriendbotFunding(ACCOUNT, { timeoutMs: 10, fetchImpl: async () => ({ ok: false, status: 400, text: () => new Promise<string>(() => {}) }) as Response });
+  assert.equal(stalled.status, "unavailable");
+});
