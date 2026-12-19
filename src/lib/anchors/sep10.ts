@@ -1,3 +1,4 @@
+import { withDeadline, limitedText, limitedJson } from "../async/bounded";
 import {
   Keypair, Transaction, TransactionBuilder, WebAuth,
 } from "@stellar/stellar-sdk";
@@ -52,16 +53,21 @@ export function parseAnchorToml(text: unknown): AnchorEndpoints | null {
     ? { webAuthEndpoint, transferServer, signingKey } : null;
 }
 
-export async function readTestAnchorMetadata(fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<AnchorEndpoints | null> {
+async function readMetadata(fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<AnchorEndpoints | null> {
   try {
     const response = await fetchImpl(TEST_ANCHOR_ORIGIN + "/.well-known/stellar.toml", {
       method: "GET", redirect: "error", credentials: "omit", cache: "no-store", signal,
     });
     if (!response.ok) return null;
-    const text = await response.text();
+    const text = await limitedText(response, signal!, MAX_RESPONSE);
     if (text.length > MAX_RESPONSE) return null;
     return parseAnchorToml(text);
   } catch { return null; }
+}
+
+export async function readTestAnchorMetadata(fetchImpl: typeof fetch = fetch, signal?: AbortSignal, timeoutMs = 10_000): Promise<AnchorEndpoints | null> {
+  try { return await withDeadline(signal => readMetadata(fetchImpl, signal), {signal,timeoutMs}); }
+  catch { return null; }
 }
 
 function failed(code: Extract<AnchorAuthResult, {ok:false}>["code"], message: string): AnchorAuthResult {
@@ -141,9 +147,10 @@ export interface AnchorSignInOptions {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   now?: () => number;
+  timeoutMs?: number;
 }
 /** Explicit human-controlled signature, then token exchange. Token stays in RAM only. */
-export async function signInTestAnchor(
+async function signIn(
   account: string, provider: WalletProvider, getWalletState: () => WalletState,
   options: AnchorSignInOptions = {},
 ): Promise<AnchorAuthResult> {
@@ -161,7 +168,7 @@ export async function signInTestAnchor(
       method: "GET", redirect: "error", credentials: "omit", cache: "no-store", signal: options.signal,
     });
     if (!response.ok) throw Error();
-    const body: unknown = await response.json();
+    const body = await limitedJson(response, options.signal!, MAX_RESPONSE);
     challenge = body && typeof body === "object" && "transaction" in body ? body.transaction : null;
   } catch {
     return failed("service_unavailable", "Could not fetch a test anchor authentication challenge.");
@@ -194,7 +201,7 @@ export async function signInTestAnchor(
       redirect: "error", credentials: "omit", cache: "no-store", signal: options.signal,
     });
     if (!response.ok) throw Error();
-    const body: unknown = await response.json();
+    const body = await limitedJson(response, options.signal!, MAX_RESPONSE);
     if (!body || typeof body !== "object" || !("token" in body) ||
       typeof body.token !== "string" || body.token.length < 12 || body.token.length > 8_192)
       throw Error();
@@ -213,4 +220,10 @@ export async function signInTestAnchor(
   } catch {
     return failed("service_unavailable", "The test anchor sign-in exchange was not completed.");
   }
+}
+
+export async function signInTestAnchor(account: string, provider: WalletProvider, getWalletState: () => WalletState,
+  options: AnchorSignInOptions = {}): Promise<AnchorAuthResult> {
+  try { return await withDeadline(signal => signIn(account,provider,getWalletState,{...options,signal}), {...options,timeoutMs:options.timeoutMs ?? 30_000}); }
+  catch { return failed("service_unavailable", "Test anchor sign-in was cancelled or timed out; no session was retained."); }
 }

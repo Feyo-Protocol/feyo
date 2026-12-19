@@ -1,7 +1,8 @@
 /** Byte-mode QR encoder, versions 1–20, error correction L (ISO/IEC 18004).
  * Pure, offline and dependency-free; no user data is sent to a QR service.
  */
-const ecc = [0,7,10,15,20,26,18,20,24,30,18,20,26,30,22,24,28,30,28,28,28];
+// Error-correction codewords per block, indexed by QR version (level L).
+const ecc = [0,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28];
 const blocks = [0,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8];
 
 function rawBits(v: number) {

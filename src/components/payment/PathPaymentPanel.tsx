@@ -5,10 +5,12 @@ import type { PaymentAsset } from "@/lib/payments/intent";
 import { findStrictReceivePaths, reviewStrictReceiveQuote,
   type StrictReceiveRoute, type ReviewedPathQuote } from "@/lib/stellar/path-quote";
 import { buildUnsignedStrictReceivePath, type PathPreview } from "@/lib/stellar/path-preview";
-import { pathAttemptStorageKey, readPathAttempt, persistSignedPath,
+import { clearResolvedPath, pathAttemptStorageKey, readPathAttempt, persistSignedPath,
   submitPersistedPath, reconcilePath,
   type PathAttemptLookup, type PathOutcome } from "@/lib/stellar/path-attempt";
 import type { StellarAssetBalance } from "@/lib/stellar/account-balances";
+import { VerifiedPathReceipt } from "./VerifiedPathReceipt";
+import { hasOtherTestnetAttempt, testnetAttemptStorageKeys } from "@/lib/stellar/attempt-keys";
 import type { WalletAdapter } from "@/wallet/types";
 
 const native: PaymentAsset = {type:"native",code:"XLM"};
@@ -69,7 +71,14 @@ export function PathPaymentPanel({
         : {status:"invalid",reason:"Local storage unavailable."});
     };
     queueMicrotask(refresh);
-    return ()=>{active = false; pending.current?.abort(); guard.current++;};
+    const changed = (event: StorageEvent) => {
+      if (source && (event.key === null || testnetAttemptStorageKeys(source).includes(event.key))) {
+        pending.current?.abort(); seq.current++; setBusy("idle"); setPreview(null); setAck(false); setOutcome(null); refresh();
+        setNotice("Saved transaction data changed in another tab. Check the original hash before continuing.");
+      }
+    };
+    window.addEventListener("storage",changed);
+    return ()=>{active = false; pending.current?.abort(); guard.current++; window.removeEventListener("storage",changed);};
   },[source]);
   async function search() {
     if(!source)return;
@@ -104,14 +113,20 @@ export function PathPaymentPanel({
       setPreview(null);setAck(false);
       return;
     }
-    const serial=++seq.current;
+    const serial=++seq.current,controller=new AbortController(); pending.current=controller;
     setBusy("signing");setNotice("Reviewing source account and requesting your wallet approval…");
-    const signed=await walletAdapter.signReviewedPath(preview,{approved:true});
+    const before=store();
+    let occupied=true;
+    try { occupied=!before||hasOtherTestnetAttempt(before,source,pathAttemptStorageKey(source))||readPathAttempt(before,source).status!=="empty"; } catch { /* Fail closed on storage read failure. */ }
+    if (occupied) {
+      setBusy("idle"); setNotice("Resolve existing transaction attempts before signing a path."); return;
+    }
+    const signed=await walletAdapter.signReviewedPath(preview,{approved:true,signal:controller.signal});
     if(serial!==seq.current)return;
     if(!signed.ok){setBusy("idle");setNotice(signed.reason);return;}
     const storage=store();
     if(!storage){setBusy("idle");setNotice("Local storage is unavailable; signed envelope discarded.");return;}
-    const saved=await persistSignedPath(preview,signed.signedXdr,{storage});
+    const saved=await persistSignedPath(preview,signed.signedXdr,{storage,signal:controller.signal});
     if(serial!==seq.current)return;
     setBusy("idle");
     if(saved.ok){setAttempt({status:"stored",attempt:saved.attempt});setPreview(null);
@@ -129,18 +144,18 @@ export function PathPaymentPanel({
       signal:controller.signal,
     }):await reconcilePath(current,{signal:controller.signal});
     if(serial!==seq.current||controller.signal.aborted)return;
-    setBusy("idle");setOutcome(result);setAttempt(readPathAttempt(storage,current.preview.source));
+    setBusy("idle");setOutcome(previous=>previous?.status==="mismatched"&&!["verified","failed","expired"].includes(result.status)?previous:result);setAttempt(readPathAttempt(storage,current.preview.source));
   }
-  function clear() {
-    if(attempt.status!=="stored"||!outcome||
-      !["verified","failed","expired"].includes(outcome.status))return;
+  async function clear() {
+    if(attempt.status!=="stored"||!outcome||busy!=="idle")return;
     const storage=store();if(!storage)return;
-    const current=readPathAttempt(storage,attempt.attempt.preview.source);
-    if(current.status!=="stored"||current.attempt.attemptId!==attempt.attempt.attemptId)return;
-    try {storage.removeItem(pathAttemptStorageKey(attempt.attempt.preview.source));}
-    catch {setNotice("Could not clear saved attempt.");return;}
-    setAttempt({status:"empty"});setOutcome(null);reset();
+    setBusy("checking");
+    const cleared=await clearResolvedPath(storage,attempt.attempt.preview.source,outcome);
+    setBusy("idle");
+    if(cleared){setAttempt({status:"empty"});setOutcome(null);reset();}
+    else setNotice("The current saved attempt has no matching independent resolution and remains stored.");
   }
+  function cancel() { pending.current?.abort();seq.current++;setBusy("idle");setPreview(null);setAck(false);setNotice("Stopped waiting. Preserve any saved envelope and check its exact hash before taking further action."); }
   const expiry=quote?.expiresAt;
   return <section className="workspace-card path-panel" aria-labelledby="path-payment-title">
     <h2 id="path-payment-title">Strict-receive path payments</h2>
@@ -167,7 +182,7 @@ export function PathPaymentPanel({
           Code and full issuer identify an issued asset; token symbols alone do not.</p>
         <label htmlFor="path-slippage">Maximum slippage (basis points, 100 = 1%; up to 500 = 5%)</label>
         <input id="path-slippage" type="number" min={0} max={500} step={1}
-          value={slippage} onChange={e=>{setSlippage(e.target.value);setQuote(null);setPreview(null);setAck(false);}}/>
+          value={slippage} onChange={e=>{reset();setSlippage(e.target.value);}}/>
         <button type="button" className="refresh-button"
           disabled={busy!=="idle"||!parsePaymentAmount(amount).ok||attempt.status!=="empty"||!balances}
           onClick={()=>void search()}>{busy==="quoting"?"Searching…":"Find payment paths"}</button>
@@ -176,7 +191,7 @@ export function PathPaymentPanel({
         <h3>Quoted Testnet paths</h3>
         <p>Quotes expire after 30 seconds. Each price may change before the transaction executes.</p>
         {routes.map((r,i)=><button type="button" className="refresh-button" key={i}
-          onClick={()=>{setChosen(r);setQuote(null);setPreview(null);setAck(false);}}>
+          disabled={busy!=="idle"} onClick={()=>{setChosen(r);setQuote(null);setPreview(null);setAck(false);}}>
           Route {i+1}: send {r.sourceAmount} {label(r.sourceAsset)}
           {" → "}receive {r.destinationAmount} {label(r.destinationAsset)}
           {" via "}{r.path.length?r.path.map(label).join(" → "):"direct swap"}
@@ -231,10 +246,12 @@ export function PathPaymentPanel({
             : outcome.reason}
         </p>}
         {outcome&&["verified","failed","expired"].includes(outcome.status)&&
-          <button className="refresh-button" type="button" onClick={clear}>
+          <button className="refresh-button" type="button" onClick={()=>void clear()}>
             Clear resolved signed path
           </button>}
       </section>}
+      {busy!=="idle"&&<button type="button" className="refresh-button" onClick={cancel}>Stop path request</button>}
+      {outcome?.status==="verified"&&<VerifiedPathReceipt evidence={outcome.evidence}/>}
       {notice&&<p role="status">{notice}</p>}
     </>}
     <p>Quotes are indicative and this browser cannot guarantee a path will succeed.

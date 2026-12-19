@@ -1,3 +1,4 @@
+import { withDeadline, limitedJson } from "../async/bounded";
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
 import { isValidStellarPublicKey } from "./address";
@@ -76,9 +77,10 @@ export interface QuoteOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 /** Search only canonical Testnet Horizon, using held source assets and exact destination asset. */
-export async function findStrictReceivePaths(
+async function findPaths(
   source: string, destinationAsset: PaymentAsset, destinationAmount: string,
   heldAssets: PaymentAsset[], options: QuoteOptions = {},
 ): Promise<PathQuoteResult> {
@@ -109,7 +111,7 @@ export async function findStrictReceivePaths(
     );
     if (!response.ok) return {ok:false,reason:response.status === 404
       ? "No matching payment route was found." : "Testnet Horizon did not return payment routes."};
-    const json: unknown = await response.json();
+    const json = await limitedJson(response, controller.signal);
     if (controller.signal.aborted) return {ok:false,reason:"Quote request was cancelled."};
     if (!isRecord(json) || !isRecord(json._embedded) ||
       !Array.isArray(json._embedded.records) || json._embedded.records.length > 100)
@@ -130,6 +132,11 @@ export async function findStrictReceivePaths(
     options.signal?.removeEventListener("abort",stop);
     controller.abort();
   }
+}
+export async function findStrictReceivePaths(source: string, destinationAsset: PaymentAsset, destinationAmount: string,
+  heldAssets: PaymentAsset[], options: QuoteOptions = {}): Promise<PathQuoteResult> {
+  try { return await withDeadline(signal => findPaths(source, destinationAsset, destinationAmount, heldAssets, { ...options, signal }), options); }
+  catch { return { ok: false, reason: "Path quote read cancelled, unavailable or timed out. Nothing was signed or sent." }; }
 }
 export function reviewStrictReceiveQuote(
   quote: StrictReceiveRoute, slippageBps: number,

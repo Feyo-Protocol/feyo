@@ -2,6 +2,12 @@
 
 **Purpose:** maintain factual, date-scoped records without changing Feyo's independent product roadmap. Source of truth for actual eligibility is the Drips maintainer dashboard, not this log. Refer to [MAINTAINER_PLAYBOOK.md](MAINTAINER_PLAYBOOK.md) and official rules before acting.
 
+## 2026-12-19 — PR #107 maintainer completion decision
+
+The maintainer authorized corrections on Aabidah-06's existing PR #107 and a normal merge after all code, fixture and exact-head CI gates pass. Keep the original contributor commits and issue assignment for #92–#95; maintainer follow-up commits remain visibly attributed. The maintainer explicitly deferred the real anchor sign-in and real-phone scan. These checks have not passed; [the follow-up](PR107_MANUAL_FOLLOWUP.md) records the remaining evidence. No live signing, funds or credentials are used by the automated checks.
+
+Issue closure is an acceptance decision with these two manual deferrals recorded, not evidence of a live integration or a confirmed reward. The Drips dashboard remains authoritative for current enrollment, points and payout. No points or allocation have been observed or promised by this decision. Verify issue closure and the assigned contributor after merge, then confirm allocation in Drips. Historical appeal records below retain their original dates; they are not the current eligibility verdict.
+
 ## Current status (2026-11-30) — appeal 1 pending
 
 - Stellar Wave maintainer application for `Feyo-Protocol/feyo` was **rejected**; user reported receiving the rejection notice about 2026-11-13 (approximate, not independently confirmed).

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import decodedFixtures from "./fixtures/qr/decoded.json";
 import { encodeQr } from "../src/lib/payments/qr";
 import { parseScannedFeyoLink } from "../src/lib/payments/scan";
 
@@ -34,4 +35,17 @@ test("scanner accepts only same-origin strict Feyo request or receipt links", ()
   assert.equal(parseScannedFeyoLink(origin + "/app/requests#v=2&" + "x".repeat(1000), origin).ok, false);
   assert.equal(parseScannedFeyoLink(12, origin).ok, false);
   assert.equal(parseScannedFeyoLink("javascript:alert(1)", origin).ok, false);
+});
+
+
+test("QR output matches independently encoded and decoded known-answer fixtures for versions 1–20", () => {
+  assert.deepEqual([...new Set(decodedFixtures.cases.map(value => value.version))].sort((a,b)=>a-b),Array.from({length:20},(_,i)=>i+1));
+  for (const fixture of decodedFixtures.cases) {
+    const grid=encodeQr(fixture.input);
+    assert.equal(fixture.input,fixture.decoded);
+    assert.equal(new TextEncoder().encode(fixture.input).length,fixture.bytes);
+    assert.equal((grid.length-17)/4,fixture.version);
+    const fingerprint=createHash("sha256").update(grid.map(row=>row.map(Number).join("")).join("\n")).digest("hex");
+    assert.equal(fingerprint,fixture.matrixSha256,`independent QR v${fixture.version} fixture`);
+  }
 });

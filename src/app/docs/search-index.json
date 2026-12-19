@@ -372,6 +372,12 @@
     "summary": "Feyo is an independent open-source Stellar payments project. We are building it for long-term ecosystem usefulness, not a single event. The phases below describe our direction,"
   },
   {
+    "href": "/docs/roadmap#contribution-under-review-additional-testnet-tools",
+    "title": "Roadmap",
+    "section": "Contribution under review: additional Testnet tools",
+    "summary": "PR #107 implements strict-receive path payments with separate signing and"
+  },
+  {
     "href": "/docs/roadmap#what-is-in-the-deployed-foundation",
     "title": "Roadmap",
     "section": "What is in the deployed foundation",
@@ -483,6 +489,6 @@
     "href": "/docs/stellar#stellar-development-foundation-test-anchor-sign-in-sep-10-and-sep-24-93",
     "title": "Stellar",
     "section": "Stellar Development Foundation test anchor sign-in (SEP-10 and SEP-24) (#93)",
-    "summary": "On the Feyo Testnet workspace, the test anchor panel displays public SEP-24"
+    "summary": "On the Feyo Testnet workspace, choose Load test anchor information for public SEP-24"
   }
 ]

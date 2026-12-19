@@ -214,3 +214,13 @@ erase an unresolved envelope. Reconciliation requires exact-hash successful
 path operation evidence; insufficient or unavailable data stays pending.
 An expiry needs another closed ledger and second hash lookup. **Status:**
 not merged/deployed; security review and exact-head test suite are required.
+
+
+### 2026-12-19 — PR #107 maintainer validation of ADR-017–020
+
+- ADR-017: a TypeScript import-graph regression follows the MCP entry point and owned imports, refusing wallet, transaction-building/signing and attempt modules. Official MCP client fixtures exercise proposal policy and audit behavior.
+- ADR-018: correct the QR version/error-correction table. Known-answer matrices for all 20 supported versions and representative native/issued/receipt/UTF-8 lengths were independently decoded with jsQR 1.4.0 and compared module-for-module to node-qrcode 1.5.4. Optional reference tooling is outside application dependencies; see `tests/fixtures/qr/README.md`. Camera cleanup covers pending permission, startup/detection failures, cancellation, scan, page hiding and unmount; late streams are stopped.
+- ADR-019: metadata/info reads require an explicit click. Complete-operation deadlines and streamed response caps cover abort-ignoring transports. Strict SEP-24 enabled flags, exact coherent limits and fees are required. Challenge signature checks remain separate from payment signing; tokens stay only in component memory and are cleared when context changes or work stops.
+- ADR-020: preview and pre-broadcast reuse fresh source/destination, signer, sequence, fee, reserve, liability and trustline-capacity checks. Repeated exact-hash absence needs a finite later closed-ledger time and valid ledger identity before expiry. Clearing requires a current-attempt capability under the same account lock; copied outcome flags cannot clear records. A dedicated receipt accepts only freshly retrieved, matching path evidence, including the actual debit, exact receive, path, operation and ledger identity.
+
+**Status:** maintained contribution pending final-head CI and merge. The maintainer explicitly deferred the real test-anchor sign-in and real-phone scan; these remain unperformed and must not be presented as passed. Follow [PR107_MANUAL_FOLLOWUP.md](PR107_MANUAL_FOLLOWUP.md) before making live compatibility claims. No live wallet, funded transfer or Mainnet validation is implied.

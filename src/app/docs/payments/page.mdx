@@ -158,10 +158,21 @@ compares the **exact transaction hash**, verifies its successful
 not exceed the reviewed maximum) and exact recipient amount/asset. A
 transaction recorded as failed is not settlement. An expired attempt
 requires a later closed ledger plus an additional absent-hash lookup.
-A user may clear only a resolved verified, failed or expired attempt.
+A user may clear only a resolved verified, failed or expired attempt, after
+checking the same saved identity under the account lock. Fresh checks before
+broadcast include reserve, liabilities, exact trustline capacity, memo
+requirements, signer eligibility, sequence and fee. Changed readiness blocks
+sending and preserves the original envelope. Cancellation and bounded reads
+never authorize replacing an uncertain attempt.
+
+The path receipt shows independently matched source, destination, full asset
+issuers, actual debit, reviewed maximum, exact receive, hash, operation and
+ledger. It is separate from the classic-payment receipt URL. A copied result
+or a successful submission response cannot create this receipt.
 Legacy classic-payment attempt formats are preserved.
 
 **Limits:** Path quotes can become stale and network liquidity may move.
 Feyo does not sponsor fees, bypass account reserves or promise settlement.
-No Mainnet support. A live Testnet transfer and mobile/browser testing
-remain manual acceptance gates.
+No Mainnet support. Automated browser checks use mocked wallets and network
+responses. A live path transfer has not been demonstrated. Real anchor and
+phone compatibility checks remain deferred; fixture results are separate.

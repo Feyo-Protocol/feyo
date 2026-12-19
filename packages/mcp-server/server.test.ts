@@ -204,3 +204,43 @@ test("an absent or invalid local policy leaves proposal tool disabled", async ()
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("MCP import graph excludes wallet, transaction construction/signing/submission and secret-key access", async () => {
+  const ts = await import("typescript");
+  const { existsSync } = await import("node:fs");
+  const { resolve, dirname } = await import("node:path");
+  const root=resolve(process.cwd(),"../..");
+  assert.ok(existsSync(join(root,"src/lib/payments/request.ts")));
+  const visited=new Set<string>();
+  const forbidden=new Set(["sign","signTransaction","submitTransaction","sendTransaction","fromSecret","fromRawEd25519Seed","secret"]);
+  function walk(path:string) {
+    if(visited.has(path))return;visited.add(path);
+    assert.doesNotMatch(path.replaceAll("\\","/"),/\/wallet\/|\/(?:path|payment|claim)-(?:preview|attempt)\.ts|\/payments\/batch\.ts|\/anchors\//);
+    const source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
+    function inspect(node:import("typescript").Node) {
+      if((ts.isImportDeclaration(node)||ts.isExportDeclaration(node))&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier)) {
+        if((ts.isImportDeclaration(node)&&node.importClause?.isTypeOnly)||(ts.isExportDeclaration(node)&&node.isTypeOnly))return;
+        const spec=node.moduleSpecifier.text;
+        if(spec.startsWith(".")) {
+          const base=resolve(dirname(path),spec.replace(/\.js$/,""));
+          const target=[base+".ts",join(base,"index.ts")].find(existsSync);assert.ok(target,`unresolved import ${spec}`);walk(target);
+        } else if(spec==="@stellar/stellar-sdk") {
+          assert.ok(ts.isImportDeclaration(node)&&node.importClause?.namedBindings&&ts.isNamedImports(node.importClause.namedBindings));
+          for(const binding of node.importClause.namedBindings.elements)assert.ok(["Asset","StrKey","xdr","Keypair"].includes((binding.propertyName??binding.name).text),"only read/validation SDK symbols allowed");
+        } else assert.ok(spec==="node:fs"||spec.startsWith("@modelcontextprotocol/sdk/"),`unexpected MCP dependency ${spec}`);
+      }
+      if(ts.isCallExpression(node)) {
+        assert.notEqual(node.expression.kind,ts.SyntaxKind.ImportKeyword,"no dynamic imports in server code");
+        if(ts.isIdentifier(node.expression))assert.notEqual(node.expression.text,"require","no dynamic require in server code");
+        if(ts.isPropertyAccessExpression(node.expression)) {
+          assert.equal(forbidden.has(node.expression.name.text),false,`forbidden capability ${node.expression.name.text}`);
+          if(ts.isIdentifier(node.expression.expression)&&node.expression.expression.text==="Keypair")assert.equal(node.expression.name.text,"fromPublicKey","RPC keys may be encoded only from public addresses");
+        }
+      }
+      ts.forEachChild(node,inspect);
+    }
+    inspect(source);
+  }
+  walk(join(root,"packages/mcp-server/main.ts"));
+  assert.ok(visited.has(join(root,"packages/mcp-server/proposal.ts")));
+});

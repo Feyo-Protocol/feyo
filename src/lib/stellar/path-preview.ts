@@ -2,14 +2,13 @@ import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } f
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
 import { isValidStellarPublicKey } from "./address";
-import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
-import { paymentSignerError } from "./signers";
+import { STELLAR_TESTNET_PASSPHRASE } from "./network";
+import { readPathReadiness } from "./path-readiness";
+import { withDeadline } from "../async/bounded";
 import { readTestnetSourceSequence } from "./source-sequence";
 import { reviewStrictReceiveQuote, sameAsset, type ReviewedPathQuote } from "./path-quote";
 import type { WalletProvider, WalletState } from "../../wallet/types";
 
-type Rec = Record<string,unknown>;
-function object(x: unknown): x is Rec { return !!x && typeof x === "object" && !Array.isArray(x); }
 const integer = /^(0|[1-9]\d{0,18})$/;
 const hash = (tx: Transaction) => Array.from(tx.hash(), byte => byte.toString(16).padStart(2,"0")).join("");
 function asAsset(asset: PaymentAsset) {
@@ -18,31 +17,6 @@ function asAsset(asset: PaymentAsset) {
 function networkAsset(input: Asset): PaymentAsset {
   return input.isNative() ? {type:"native",code:"XLM"} :
     {type:"issued",code:input.getCode(),issuer:input.getIssuer() || ""};
-}
-function assetBalance(data: Rec, asset: PaymentAsset): bigint | null {
-  if (!Array.isArray(data.balances)) return null;
-  const matches = data.balances.filter((line) => object(line) && (
-    asset.type === "native" ? line.asset_type === "native" :
-      line.asset_code === asset.code && line.asset_issuer === asset.issuer &&
-      line.asset_type === (asset.code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12")
-  ));
-  if (matches.length !== 1 || !object(matches[0])) return null;
-  if (asset.type === "issued" && (matches[0].is_authorized === false ||
-    matches[0].is_authorized_to_maintain_liabilities === true)) return null;
-  const amount = parsePaymentAmount(matches[0].balance);
-  // The parser intentionally disallows zero; a zero balance cannot cover any send.
-  if (typeof matches[0].balance === "string" && /^0(?:\.0+)?$/.test(matches[0].balance)) return BigInt(0);
-  return amount.ok ? amount.value.minorUnits : null;
-}
-async function getJson(path: string, fetchImpl: typeof fetch, signal: AbortSignal) {
-  const response = await fetchImpl(STELLAR_TESTNET_HORIZON_URL + path, {
-    method:"GET",headers:{Accept:"application/json"},
-    cache:"no-store",redirect:"error",credentials:"omit",signal,
-  });
-  if (!response.ok) throw Error("Horizon did not return the required Testnet account or fee data.");
-  const value:unknown = await response.json();
-  if (!object(value)) throw Error("Malformed Horizon account or fee data.");
-  return value;
 }
 export interface PathPreview {
   kind:"strict_receive_path";
@@ -66,9 +40,12 @@ export function decodeUnsignedPathXdr(xdr: unknown) {
     if (!(decoded instanceof Transaction) || decoded.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE ||
       decoded.signatures.length !== 0 || decoded.operations.length !== 1 ||
       decoded.memo.type !== "none" || !integer.test(decoded.fee) || !integer.test(decoded.sequence) ||
+      BigInt(decoded.fee) < BigInt(100) || BigInt(decoded.fee) > BigInt(100_000) ||
       !decoded.timeBounds || !integer.test(decoded.timeBounds.minTime) ||
       !integer.test(decoded.timeBounds.maxTime) ||
       BigInt(decoded.timeBounds.maxTime) <= BigInt(decoded.timeBounds.minTime) ||
+      BigInt(decoded.timeBounds.maxTime) - BigInt(decoded.timeBounds.minTime) > BigInt(900) ||
+      !Number.isSafeInteger(Number(decoded.timeBounds.maxTime)) ||
       !isValidStellarPublicKey(decoded.source)) return null;
     const op = decoded.operations[0];
     if (op.type !== "pathPaymentStrictReceive" || op.source !== undefined ||
@@ -87,7 +64,8 @@ export function decodeUnsignedPathXdr(xdr: unknown) {
 }
 export function pathPreviewMatches(preview: PathPreview): boolean {
   const decoded = decodeUnsignedPathXdr(preview.unsignedXdr);
-  return !!decoded && decoded.source === preview.source &&
+  const reviewed = reviewStrictReceiveQuote(preview.quote, preview.quote.slippageBps, preview.quote.quotedAt);
+  return !!decoded && reviewed.ok && reviewed.quote.sendMax === preview.quote.sendMax && decoded.source === preview.source &&
     decoded.destination === preview.destination &&
     preview.kind === "strict_receive_path" &&
     preview.signed === false && preview.submitted === false &&
@@ -102,7 +80,6 @@ export function pathPreviewMatches(preview: PathPreview): boolean {
     decoded.transaction.sequence === preview.sequence &&
     decoded.transaction.timeBounds?.minTime === preview.minTime &&
     decoded.transaction.timeBounds?.maxTime === preview.maxTime &&
-    reviewStrictReceiveQuote(preview.quote, preview.quote.slippageBps, preview.quote.quotedAt).ok &&
     preview.quote.expiresAt === preview.quote.quotedAt + 30_000 &&
     preview.createdAt >= preview.quote.quotedAt &&
     preview.createdAt < preview.quote.expiresAt &&
@@ -113,7 +90,7 @@ export function pathPreviewMatches(preview: PathPreview): boolean {
 
 export async function buildUnsignedStrictReceivePath(
   source: string, destination: string, quote: ReviewedPathQuote,
-  options:{fetchImpl?:typeof fetch;signal?:AbortSignal;now?:()=>number} = {},
+  options:{fetchImpl?:typeof fetch;signal?:AbortSignal;now?:()=>number;timeoutMs?:number} = {},
 ):Promise<{ok:true;preview:PathPreview}|{ok:false;reason:string}> {
   const now = (options.now ?? Date.now)();
   const expected = reviewStrictReceiveQuote(quote, quote.slippageBps, now);
@@ -123,45 +100,11 @@ export async function buildUnsignedStrictReceivePath(
   if (quote.destinationAsset.type === "issued" &&
       (quote.destinationAsset.issuer === source || quote.destinationAsset.issuer === destination))
     return {ok:false,reason:"Issuer-account payments are outside this flow."};
-  const controller = new AbortController();
-  const stop = () => controller.abort();
-  options.signal?.addEventListener("abort",stop,{once:true});
-  if (options.signal?.aborted) stop();
-  let timer:ReturnType<typeof setTimeout>|undefined;
   try {
-    const work = (async()=>{
-      const fetchImpl = options.fetchImpl ?? fetch;
-      const [payer,payee,fees] = await Promise.all([
-        getJson("/accounts/"+source,fetchImpl,controller.signal),
-        getJson("/accounts/"+destination,fetchImpl,controller.signal),
-        getJson("/fee_stats",fetchImpl,controller.signal),
-      ]);
-      if (payer.account_id !== source || payee.account_id !== destination ||
-        typeof payer.sequence !== "string" || !integer.test(payer.sequence) ||
-        BigInt(payer.sequence) >= BigInt("9223372036854775806"))
-        throw Error("Source or destination account data changed.");
-      const signerError = paymentSignerError(payer,source);
-      if (signerError) throw Error(signerError);
-      if (object(payee.data) && payee.data["config.memo_required"] === "MQ==")
-        throw Error("This destination requires a memo, which is not supported.");
-      const base = object(fees.fee_charged) ? fees.fee_charged.p70 : undefined;
-      if (typeof base !== "string" || !/^[1-9]\d*$/.test(base) ||
-        typeof fees.last_ledger_base_fee !== "string" ||
-        !/^[1-9]\d*$/.test(fees.last_ledger_base_fee))
-        throw Error("Horizon fee statistics were not available.");
-      const fee = [BigInt(100),BigInt(base),BigInt(fees.last_ledger_base_fee)]
-        .reduce((x,y)=>x>y?x:y);
-      if (fee>BigInt(100_000)) throw Error("Fee exceeds the Testnet safety ceiling.");
-      const max = parsePaymentAmount(quote.sendMax);
-      if (!max.ok) throw Error("Invalid maximum source debit.");
-      const sourceBalance = assetBalance(payer,quote.sourceAsset);
-      const nativeBalance = assetBalance(payer,{type:"native",code:"XLM"});
-      if (sourceBalance === null || nativeBalance === null ||
-        sourceBalance < max.value.minorUnits ||
-        nativeBalance < fee + (quote.sourceAsset.type==="native" ? max.value.minorUnits : BigInt(0)))
-        throw Error("Source account lacks the exact asset or sufficient balance.");
-      if (quote.destinationAsset.type === "issued" && assetBalance(payee,quote.destinationAsset) === null)
-        throw Error("Destination's exact issuer trustline is not available.");
+    return await withDeadline(async signal => {
+      const ready = await readPathReadiness(source, destination, quote, { ...options, signal });
+      const payer = { sequence: ready.sequence };
+      const fee = ready.fee;
       if ((options.now??Date.now)() + 1_000 >= quote.expiresAt)
         throw Error("The quote expired before the preview could be built.");
       const minTime = Math.floor(now/1000), maxTime = minTime + 300;
@@ -179,17 +122,9 @@ export async function buildUnsignedStrictReceivePath(
         createdAt:now,signed:false,submitted:false};
       if (!pathPreviewMatches(preview)) throw Error("Decoded transaction mismatches the quoted payment.");
       return {ok:true as const,preview};
-    })();
-    const deadline = new Promise<never>((_,reject)=>{
-      timer=setTimeout(()=>{controller.abort();reject(Error("Path preview deadline exceeded."));},10_000);
-    });
-    return await Promise.race([work,deadline]);
+    }, options);
   } catch {
     return {ok:false,reason:"Cannot build a safe Testnet path preview; check balances, trustlines, quote expiry and Horizon."};
-  } finally {
-    if(timer)clearTimeout(timer);
-    options.signal?.removeEventListener("abort",stop);
-    controller.abort();
   }
 }
 function walletCurrent(provider:WalletProvider,getState:()=>WalletState,source:string) {

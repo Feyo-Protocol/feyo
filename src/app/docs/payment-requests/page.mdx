@@ -49,8 +49,12 @@ receives the address or amount. An ordinary phone camera can open the URL.
 Use the **Scan** control only if your browser supports both camera access
 and the Barcode Detection API. Feyo asks permission only after a click,
 shows when the camera is active and stops tracks when cancelled, a code
-is detected or the component unmounts. No camera frames are saved or
-uploaded.
+is detected, the page is hidden, startup fails or the component unmounts.
+You can also stop while permission is pending; any stream that arrives later
+is immediately stopped. No camera frames are saved or uploaded. Automated
+checks use mocked cameras, and known-answer QR fixtures cover all supported
+versions. A real-phone scan remains unperformed; use the normal link review
+and check exact details before authorizing any Testnet payment.
 
 A scanned link must match Feyo's current origin and the exact request or
 receipt path. It passes through the existing strict fragment parser.

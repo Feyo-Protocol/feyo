@@ -14,8 +14,8 @@ const quote:StrictReceiveRoute={sourceAsset:native,sourceAmount:"2",
 const result=reviewStrictReceiveQuote(quote,100,now);
 assert.ok(result.ok);
 const reviewed=result.quote;
-const payer={account_id:source.publicKey(),sequence:"1000",
-  balances:[{asset_type:"native",balance:"100.0000000"}],
+const payer={subentry_count:0,num_sponsoring:0,num_sponsored:0,account_id:source.publicKey(),sequence:"1000",
+  balances:[{asset_type:"native",balance:"100.0000000",selling_liabilities:"0"}],
   thresholds:{med_threshold:1},
   signers:[{key:source.publicKey(),type:"ed25519_public_key",weight:1}]};
 const payee={account_id:dest.publicKey(),
@@ -26,6 +26,7 @@ const horizon:typeof fetch=async(url,options)=>{
   if(options?.method==="POST")throw Error("No live transaction should be sent by this fixture.");
   if(u.pathname.endsWith(source.publicKey()))return Response.json(payer);
   if(u.pathname.endsWith(dest.publicKey()))return Response.json(payee);
+  if(u.pathname==="/ledgers")return Response.json({_embedded:{records:[{sequence:99,base_reserve_in_stroops:5000000}]}});
   if(u.pathname==="/fee_stats")return Response.json(fees);
   return new Response(null,{status:404});
 };
@@ -94,7 +95,7 @@ test("submitted path never counts as verified when actual debit exceeds sendMax"
       source_asset_type:"native",asset_type:"native",source_amount:"3",amount:"1",
     }]}});
     return Response.json({hash:h,source_account:source.publicKey(),operation_count:1,
-      ledger:567,successful:true});
+      ledger:567,created_at:new Date(now).toISOString(),successful:true});
   };
   const verdict=await reconcilePath(saved.attempt,{fetchImpl:mock});
   assert.equal(verdict.status,"mismatched");
