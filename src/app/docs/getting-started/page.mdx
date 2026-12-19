@@ -35,6 +35,7 @@ Start the app with `npm run dev`, then open `http://localhost:3000/app`.
 
 1. Open Stellar's Friendbot and paste your public address.
 2. Friendbot sends Testnet XLM to your account. Test XLM has no value.
+3. Feyo's funding helper (`src/lib/stellar/friendbot.ts`) asks `friendbot.stellar.org` for the same funding and then reads your balance again from Horizon instead of assuming it worked.
 
 ### 3. Connect your wallet and read balances
 
