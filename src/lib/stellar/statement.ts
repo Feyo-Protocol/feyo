@@ -1,6 +1,7 @@
 /** Pure, exact-integer account-statement primitives. No live ledger claims are made here. */
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
+import { readStatementRevocations } from "./statement-revocations";
 
 export type StatementAsset = { type: "native"; code: "XLM" } | { type: "issued"; code: string; issuer: string } | { type: "pool"; code: "Pool shares"; poolId: string };
 export interface StatementEntry {
@@ -154,7 +155,7 @@ function opId(row: Row) {
 /** Normalize observed account effects. Claim metadata is accompanied by account
  * debit/credit; path-payment taker trades accompany its aggregate debit/credit.
  * Passive market makers instead receive trade effects as their balance changes. */
-export function parseStatementEffects(rows: unknown[], source: string): { entries: StatementEntry[]; unknownEffects: StatementUnknownEffect[] } {
+export function parseStatementEffects(rows: unknown[], source: string, understoodRevocations: ReadonlySet<string> = new Set()): { entries: StatementEntry[]; unknownEffects: StatementUnknownEffect[] } {
   const entries: StatementEntry[] = [], unknownEffects: StatementUnknownEffect[] = [];
   const pathDebits = new Set<string>();
   for (const row of rows) if (record(row) && row.account === source && row.type === "account_debited") {
@@ -193,7 +194,7 @@ export function parseStatementEffects(rows: unknown[], source: string): { entrie
         add(pool(row.liquidity_pool.id), (deposit ? BigInt(1) : -BigInt(1)) * amount(row[deposit ? "shares_received" : "shares_redeemed"]));
       } else if (type === "liquidity_pool_revoked") {
         // Revocation attribution depends on the affected trustor, not only the operation source.
-        throw Error("Pool revocation requires trustor attribution from ledger entry changes");
+        if (!understoodRevocations.has(opId(row))) throw Error("Pool revocation requires trustor attribution from ledger entry changes");
       } else if (!metadataTypes.has(type)) throw Error("Effect type not understood");
       entries.push(...deltas);
     } catch (e) { unknownEffects.push({ id, type, reason: e instanceof Error ? e.message : "Malformed effect" }); }
@@ -274,16 +275,18 @@ export async function fetchAccountStatement(source: string, start: string, end: 
       timer = setTimeout(cancel, 60000);
       options.signal?.addEventListener("abort", cancel, { once: true });
     });
-    async function get(path: string) {
+    async function get(path: string, allowMissingAccount = false) {
       if (controller.signal.aborted) throw Error("Statement cancelled.");
       const response = await (options.fetchImpl ?? fetch)(STELLAR_TESTNET_HORIZON_URL + path, { cache: "no-store", redirect: "error", signal: controller.signal, headers: { Accept: "application/json" } });
-      if (!response.ok) throw Error("Testnet Horizon history unavailable (HTTP " + response.status + ").");
+      if (!response.ok && !(allowMissingAccount && response.status === 404)) throw Error("Testnet Horizon history unavailable (HTTP " + response.status + ").");
       const body: unknown = await response.json();
       return { response, body };
     }
     const work = async (): Promise<StatementResult> => {
-      const { response, body } = await get("/accounts/" + source);
-      const close = observedBalances(body, source);
+      const { response, body } = await get("/accounts/" + source, true);
+      const absent = response.status === 404;
+      if (absent && (!record(body) || body.status !== 404 || body.type !== "https://stellar.org/horizon-errors/not_found")) throw Error("Account absence not independently established.");
+      const close = absent ? [] : observedBalances(body, source);
       const ledger = response.headers.get("Latest-Ledger");
       if (!ledger || !/^\d{1,10}$/.test(ledger)) throw Error("Horizon did not provide a consistent account snapshot ledger.");
       const { body: ledgerBody } = await get("/ledgers/" + ledger);
@@ -317,10 +320,12 @@ export async function fetchAccountStatement(source: string, start: string, end: 
         throw Error("History page limit reached; no complete statement can be generated.");
       }
       const [effects, transactions] = await Promise.all([pages("effects"), pages("transactions")]);
-      const e = parseStatementEffects(effects, source), f = parseStatementFees(transactions, source);
-      const unknown = [...e.unknownEffects, ...f.unknownEffects];
+      const revocations = await readStatementRevocations(transactions, source, options.fetchImpl ?? fetch, controller.signal);
+      const e = parseStatementEffects(effects, source, revocations.understood), f = parseStatementFees(transactions, source);
+      const unknown = [...e.unknownEffects, ...f.unknownEffects, ...revocations.unknownEffects];
+      if (absent && effects.at(-1)?.type !== "account_removed") unknown.push({ id: "history", type: "history_end", reason: "Account absent but final merge/removal is missing; a zero closing balance cannot be established." });
       if (effects[0]?.type !== "account_created") unknown.push({ id: "history", type: "history_origin", reason: "Account creation is missing; retained history cannot establish a complete opening balance." });
-      const all = [...e.entries, ...f.entries].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
+      const all = [...e.entries, ...f.entries, ...revocations.entries].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
       const assets = [...close.map(b => b.asset), ...all.map(entry => entry.asset)];
       const opening = changeBalances([], all.filter(x => Date.parse(x.createdAt) < from), BigInt(1), assets);
       const closing = changeBalances(close, all.filter(x => Date.parse(x.createdAt) >= until), -BigInt(1), assets);

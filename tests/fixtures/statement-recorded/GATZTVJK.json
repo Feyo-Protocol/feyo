@@ -1,0 +1,208 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+    "effectsPath": "/accounts/GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B/effects?order=asc",
+    "transactionsPath": "/accounts/GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333648",
+    "snapshotLedger": "6333648",
+    "snapshotAt": "2026-12-19T14:51:35Z",
+    "capturedUtc": "2026-12-19T14:51:48Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+  "balances": [
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "balance": "2284.9400000"
+    },
+    {
+      "asset_type": "native",
+      "balance": "2.5000000"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0027200341418188809-0000000001",
+      "paging_token": "27200341418188809-1",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-19T14:03:40Z",
+      "starting_balance": "2.5000000"
+    },
+    {
+      "id": "0027200341418188809-0000000003",
+      "paging_token": "27200341418188809-3",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-19T14:03:40Z",
+      "weight": 1,
+      "public_key": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "key": ""
+    },
+    {
+      "id": "0027200341418188810-0000000001",
+      "paging_token": "27200341418188810-1",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-12-19T14:03:40Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "limit": "922337203685.4775807"
+    },
+    {
+      "id": "0027200362893029377-0000000001",
+      "paging_token": "27200362893029377-1",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:04:05Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "amount": "780.6500000"
+    },
+    {
+      "id": "0027202377232695297-0000000002",
+      "paging_token": "27202377232695297-2",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "claimable_balance_claimant_created",
+      "type_i": 51,
+      "created_at": "2026-12-19T14:43:10Z",
+      "asset": "USDC:GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "balance_id": "0000000002866ff02742b068cd49ce04c206ba051009320164e50ce6f70c61fefd0b1339",
+      "amount": "1504.2900000",
+      "predicate": {
+        "unconditional": true
+      }
+    },
+    {
+      "id": "0027202536146489345-0000000001",
+      "paging_token": "27202536146489345-1",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "claimable_balance_claimed",
+      "type_i": 52,
+      "created_at": "2026-12-19T14:46:15Z",
+      "asset": "USDC:GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "balance_id": "0000000002866ff02742b068cd49ce04c206ba051009320164e50ce6f70c61fefd0b1339",
+      "amount": "1504.2900000"
+    },
+    {
+      "id": "0027202536146489345-0000000002",
+      "paging_token": "27202536146489345-2",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:46:15Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GCZC3VUBR5SJSBTC5LNOBCL6YXEHORPVN3NWYT4MSBTJJ25VYM2X66YU",
+      "amount": "1504.2900000"
+    },
+    {
+      "id": "0027202536146489345-0000000003",
+      "paging_token": "27202536146489345-3",
+      "account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "type": "claimable_balance_sponsorship_removed",
+      "type_i": 71,
+      "created_at": "2026-12-19T14:46:15Z",
+      "balance_id": "0000000002866ff02742b068cd49ce04c206ba051009320164e50ce6f70c61fefd0b1339",
+      "former_sponsor": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "d33a648ba85f77ef43684a378775e33579c8331e584d916292af5a99f300d4d2",
+      "paging_token": "27200341418188800",
+      "ledger": 6333073,
+      "successful": true,
+      "created_at": "2026-12-19T14:03:40Z",
+      "fee_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "fee_charged": "1000",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "operation_count": 10
+    },
+    {
+      "hash": "5187857fa101a25d1c9b9f756c74c3bdbac12ba7b1966d1a537be2ed55a503f9",
+      "paging_token": "27200362893029376",
+      "ledger": 6333078,
+      "successful": true,
+      "created_at": "2026-12-19T14:04:05Z",
+      "fee_account": "GAFT2AW6EYUVU4RIY7WM2Z3UQZWYLQQXQAJW6THY4APLJJ3JNGYRBFGV",
+      "fee_charged": "200",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "operation_count": 1
+    },
+    {
+      "hash": "f9406f4947f0b07e169c61c30b111f5b941c2e04ad0fa35adf3f7aa3966c7074",
+      "paging_token": "27202377232695296",
+      "ledger": 6333547,
+      "successful": true,
+      "created_at": "2026-12-19T14:43:10Z",
+      "fee_account": "GAFT2AW6EYUVU4RIY7WM2Z3UQZWYLQQXQAJW6THY4APLJJ3JNGYRBFGV",
+      "fee_charged": "200",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "operation_count": 1
+    },
+    {
+      "hash": "7aff410d69cd50503a2f94cd3a24a6e64daadde3c705736c9e6daee48732c448",
+      "paging_token": "27202536146489344",
+      "ledger": 6333584,
+      "successful": true,
+      "created_at": "2026-12-19T14:46:15Z",
+      "fee_account": "GAFT2AW6EYUVU4RIY7WM2Z3UQZWYLQQXQAJW6THY4APLJJ3JNGYRBFGV",
+      "fee_charged": "200",
+      "source_account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27200341418188809",
+      "type": "create_account",
+      "transaction_hash": "d33a648ba85f77ef43684a378775e33579c8331e584d916292af5a99f300d4d2",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:03:40Z"
+    },
+    {
+      "id": "27200341418188810",
+      "type": "change_trust",
+      "transaction_hash": "d33a648ba85f77ef43684a378775e33579c8331e584d916292af5a99f300d4d2",
+      "source_account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:03:40Z"
+    },
+    {
+      "id": "27200362893029377",
+      "type": "payment",
+      "transaction_hash": "5187857fa101a25d1c9b9f756c74c3bdbac12ba7b1966d1a537be2ed55a503f9",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:04:05Z"
+    },
+    {
+      "id": "27202377232695297",
+      "type": "create_claimable_balance",
+      "transaction_hash": "f9406f4947f0b07e169c61c30b111f5b941c2e04ad0fa35adf3f7aa3966c7074",
+      "source_account": "GDWFX7TKYBBH2N347O2NPMCRA2RNUSQV4FERFE4Y34JQP2TLT2QHPDIY",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:43:10Z"
+    },
+    {
+      "id": "27202536146489345",
+      "type": "claim_claimable_balance",
+      "transaction_hash": "7aff410d69cd50503a2f94cd3a24a6e64daadde3c705736c9e6daee48732c448",
+      "source_account": "GATZTVJKEKPWF6K2F2YRJZ536LTCCLUCYX4CFCVF36M6Z2MQJNRYV32B",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:46:15Z"
+    }
+  ]
+}
