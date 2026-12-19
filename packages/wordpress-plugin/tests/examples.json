@@ -1,0 +1,23 @@
+[
+  {
+    "name": "native XLM",
+    "to": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "amount": "12.5",
+    "asset": "XLM",
+    "fragment": "#v=1&network=testnet&asset=XLM&to=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&amount=12.5"
+  },
+  {
+    "name": "native XLM, amount normalized",
+    "to": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "amount": "12.5000000",
+    "asset": "XLM",
+    "fragment": "#v=1&network=testnet&asset=XLM&to=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&amount=12.5"
+  },
+  {
+    "name": "issued asset",
+    "to": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "amount": "25",
+    "asset": { "code": "USDC", "issuer": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ" },
+    "fragment": "#v=2&network=testnet&code=USDC&issuer=GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ&to=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&amount=25"
+  }
+]
