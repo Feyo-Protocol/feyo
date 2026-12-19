@@ -1,5 +1,10 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — PR #143 final public-receipt fixture corrected
+
+- Corrected matrix run passed 67 cases and failed four fresh-receipt cases because the fixture matched an operations URL including its query string incorrectly. The application correctly refused malformed operations evidence. Matching the URL pathname corrects the fixture; all eight public-receipt cases then passed across Chromium, Firefox, WebKit and the phone profile. This changes no production verification rule.
+- Earlier real overflow/reset/mobile fixes remain intact. Restart final full local checks on this exact commit and obtain three consecutive successful CI observations before merge; old failed/cancelled runs and temporary-storage failures remain retained. The real chat is still explicitly deferred/unperformed.
+
 ## 2026-12-19 — PR #143 cross-engine corrections, final validation restarted
 
 - First final-head CI 50538365403 had 299 passing browser cases and ten failures: a real narrow docs inline-code overflow, anchor tool hiding after a safe account-reset remount, Chromium-only automation clipboard permission assumptions in legacy navigation, and desktop selectors applied to a phone profile. The full log is retained; no green claim or merge follows from that run. The local matrix had the same failures and was stopped once diagnosed, with its partial trace/results retained.
