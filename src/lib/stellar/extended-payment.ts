@@ -132,11 +132,14 @@ function validateAttempt(attempt: ExtendedAttempt): Summary {
       typeof attempt.broadcastRequested !== "boolean" || !Number.isFinite(Date.parse(attempt.createdAt))) throw Error("Invalid saved record");
   const original = decodeTx(attempt.pkg.unsignedXdr);
   const summary = summarizePackage(attempt.pkg, BigInt(original.timeBounds!.minTime));
+  if (![summary.minTime, summary.maxTime].every(value => Number.isSafeInteger(Number(value)) && Number.isFinite(new Date(Number(value) * 1000).getTime()))) throw Error("Invalid saved time bounds");
   const result = combine(attempt.pkg, [attempt.signedXdr], policyAccount(attempt.policy), BigInt(summary.minTime));
   if (!result.ready || result.signedXdr !== attempt.signedXdr || summary.source !== attempt.source ||
       hex(original.hash()) !== attempt.transactionHash) throw Error("Saved envelope mismatch");
   return summary;
 }
+/** Decode saved fields even after expiry; this is not new settlement evidence. */
+export function summarizeExtendedAttempt(attempt: ExtendedAttempt): Summary { return validateAttempt(attempt); }
 export function readExtendedAttempt(storage: Pick<Storage, "getItem">, source: string) {
   try {
     const raw = storage.getItem(extendedAttemptStorageKey(source));

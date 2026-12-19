@@ -7,7 +7,7 @@ import type { WalletAdapter } from "@/wallet/types";
 import { isContractDestination } from "@/lib/stellar/address";
 import {
   buildExtendedPackage, summarizePackage, exportSigningPackage, importSigningPackage, collectExtendedSignatures,
-  persistExtendedAttempt, readExtendedAttempt, submitExtended, reconcileExtended, clearExtended,
+  persistExtendedAttempt, readExtendedAttempt, summarizeExtendedAttempt, submitExtended, reconcileExtended, clearExtended,
   type ExtendedPackage, type ExtendedAttempt, type ExtendedOutcome,
 } from "@/lib/stellar/extended-payment";
 
@@ -36,7 +36,7 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
     const operation = new AbortController();
     controller.current = operation;
     setBusy(true);
-    setMessage("");
+    setMessage(""); setOutcome(undefined);
     try { await withDeadline(signal => work(signal), { signal: operation.signal, timeoutMs: 30_000 }); }
     catch (error) { if (!operation.signal.aborted) setMessage(error instanceof Error ? error.message : "Payment action refused"); }
     finally { if (controller.current === operation) { setBusy(false); controller.current = null; } }
@@ -55,20 +55,25 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, [source]);
+  function discardReview() {
+    setPkg(undefined); setApproved(false); setCopies([]); setSignedCopy(""); setWeight(undefined); setExported(""); setSignatureInput(""); setOutcome(undefined);
+  }
   function reset(next: ExtendedPackage) {
     setSource(summarizePackage(next, now()).source); setPkg(next); setApproved(false); setCopies([]); setSignedCopy(""); setWeight(undefined); setExported(""); setSignatureInput(""); setOutcome(undefined);
   }
   let summary: ReturnType<typeof summarizePackage> | undefined;
   try { if (pkg) summary = summarizePackage(pkg, now()); } catch { /* expired review */ }
+  let savedSummary: ReturnType<typeof summarizeExtendedAttempt> | undefined;
+  try { if (attempt) savedSummary = summarizeExtendedAttempt(attempt); } catch { /* Invalid saved data cannot authorize a broadcast. */ }
   const contract = !!draft && isContractDestination(draft.destination);
   return <section className="workspace-card extended-payment-panel" aria-labelledby="extended-payment-heading">
     <h2 id="extended-payment-heading">Shared-account and contract payments</h2>
     <p>Testnet only. Signing and submission are separate actions. Existing saved attempts must be resolved first.</p>
     <div className="draft-form">
       <label htmlFor="extended-source">Shared account source (G…)</label>
-      <input id="extended-source" value={source} onChange={e => setSource(e.target.value)} disabled={busy} autoComplete="off" spellCheck={false}/>
+      <input id="extended-source" value={source} onChange={e => { setSource(e.target.value); discardReview(); setAttempt(undefined); setMessage("Source changed. Saved attempts remain stored; load the intended source before continuing."); }} disabled={busy} autoComplete="off" spellCheck={false}/>
       <label htmlFor="extended-validity">Shared payment validity</label>
-      <select id="extended-validity" value={validity} onChange={e => setValidity(Number(e.target.value))} disabled={busy}>
+      <select id="extended-validity" value={validity} onChange={e => { setValidity(Number(e.target.value)); discardReview(); setMessage("Validity changed. Build and review a new signing package."); }} disabled={busy || !!attempt}>
         <option value={900}>15 minutes</option><option value={3600}>1 hour</option><option value={86400}>24 hours (maximum)</option>
       </select>
       <button type="button" disabled={!draft || contract || !account || busy || !!attempt} onClick={() => void act(async signal => { const next = await buildExtendedPackage("shared", source, draft!, validity, { signal }); if (!signal.aborted) reset(next); })}>Build shared payment</button>
@@ -120,6 +125,18 @@ export function ExtendedPaymentPanel({ wallet, account, draft }: { wallet: Walle
       {attempt && <div>
         <h3>Saved attempt · {attempt.pkg.kind === "contract" ? "Contract payment" : "Shared payment"}</h3>
         <p>Original hash <code>{attempt.transactionHash}</code></p>
+        {savedSummary && <div role="group" aria-label="Saved transaction details">
+          <p>Fields decoded from the saved envelope. Settlement still requires an independent original-hash check.</p>
+          <dl>
+            <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
+            <div><dt>Source</dt><dd><code>{savedSummary.source}</code></dd></div>
+            <div><dt>Recipient</dt><dd><code>{savedSummary.destination}</code></dd></div>
+            <div><dt>Exact amount</dt><dd>{savedSummary.amount} {savedSummary.asset.code} ({savedSummary.amountStroops} stroops)</dd></div>
+            {savedSummary.asset.type === "issued" && <div><dt>Issuer</dt><dd><code>{savedSummary.asset.issuer}</code></dd></div>}
+            <div><dt>Maximum fee (stroops)</dt><dd>{savedSummary.feeStroops}</dd></div>
+            <div><dt>Expires UTC</dt><dd>{new Date(Number(savedSummary.maxTime) * 1000).toISOString()}</dd></div>
+          </dl>
+        </div>}
         <p>{attempt.broadcastRequested ? "Broadcast requested — not settlement evidence" : "Saved · Not submitted"}</p>
         <button type="button" disabled={busy || !account} onClick={() => void act(async signal => {
           const next = await submitExtended(attempt, { storage: localStorage, signal, signer: account!, confirmWallet: () => wallet.confirmActiveTestnetAccount(account!) });

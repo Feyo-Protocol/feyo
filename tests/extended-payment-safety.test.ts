@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { clearExtended, persistExtendedAttempt, readExtendedAttempt, submitExtended, type ExtendedPackage } from "../src/lib/stellar/extended-payment";
+import { clearExtended, persistExtendedAttempt, readExtendedAttempt, summarizePackage, summarizeExtendedAttempt, submitExtended, type ExtendedPackage } from "../src/lib/stellar/extended-payment";
 import { STELLAR_TESTNET_PASSPHRASE as networkPassphrase } from "../src/lib/stellar/network";
 import { paymentAttemptStorageKey } from "../src/lib/stellar/attempt-keys";
 
@@ -80,4 +80,15 @@ test("an existing classic attempt, including an invalid record, blocks a new sha
   f.values.set(key, "existing-unresolved-record");
   await assert.rejects(persistExtendedAttempt(f.pkg, f.copies, f.options), /existing saved attempt/);
   assert.equal(f.values.size, 1); assert.equal(f.values.get(key), "existing-unresolved-record"); assert.equal(f.state.posts, 0);
+});
+
+
+test("saved fields remain independently decoded and available for read-only recovery after expiry", async () => {
+  const f = fixture(), saved = await persistExtendedAttempt(f.pkg, f.copies, f.options);
+  assert.throws(() => summarizePackage(saved.pkg, BigInt("1800000301")), /validity|time|expired/i);
+  const details = summarizeExtendedAttempt(saved);
+  assert.equal(details.source, f.source); assert.equal(details.amountStroops, "1000000");
+  assert.equal(details.feeStroops, "100"); assert.equal(details.maxTime, "1800000300");
+  const copy = JSON.parse(JSON.stringify(saved)); copy.pkg.asset = { type: "issued", code: "FAKE", issuer: f.source };
+  assert.throws(() => summarizeExtendedAttempt(copy), /Asset mismatch/);
 });

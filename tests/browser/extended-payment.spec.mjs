@@ -103,6 +103,15 @@ test('two independent wallets review the same package, enforce current 2-of-3 po
     const panel = panelFor(page), cosigner = panelFor(other);
     await panel.getByRole('button', { name: 'Build shared payment' }).click();
     await expect(panel).toContainText('Review shared-account payment');
+    await panel.getByLabel('I reviewed the exact transaction fields and expiry.').check();
+    await panel.getByLabel('Shared payment validity', { exact: true }).selectOption('900');
+    await expect(panel.getByLabel('I reviewed the exact transaction fields and expiry.')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Build shared payment', exact: true }).click();
+    await expect(panel.getByLabel('I reviewed the exact transaction fields and expiry.')).not.toBeChecked();
+    await panel.getByLabel('Shared account source (G…)').fill(keys[1].publicKey());
+    await expect(panel.getByLabel('I reviewed the exact transaction fields and expiry.')).toHaveCount(0);
+    await panel.getByLabel('Shared account source (G…)').fill(source);
+    await panel.getByRole('button', { name: 'Build shared payment', exact: true }).click();
     await test.info().attach('shared-payment-review', { body: await panel.screenshot(), contentType: 'image/png' });
     await panel.getByRole('button', { name: 'Export signing package' }).click();
     const exported = await panel.getByLabel('Signing package (copy manually)', { exact: true }).inputValue();
@@ -122,6 +131,12 @@ test('two independent wallets review the same package, enforce current 2-of-3 po
     await panel.getByRole('button', { name: 'Save signed attempt' }).click();
     await expect(panel).toContainText('Saved · Not submitted');
     expect(posts).toBe(0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Connect Freighter', exact: true }).click();
+    await panel.getByRole('button', { name: 'Load saved attempt for source', exact: true }).click();
+    const savedDetails = panel.getByRole('group', { name: 'Saved transaction details' });
+    await expect(savedDetails).toContainText(source); await expect(savedDetails).toContainText(destination);
+    await expect(savedDetails).toContainText('1000000 stroops'); await expect(savedDetails).toContainText('Expires UTC');
     removed = true;
     await panel.getByRole('button', { name: 'Submit saved attempt' }).click();
     await expect(panel).toContainText('Invalid, unknown or duplicate signature');
