@@ -25,7 +25,9 @@ npm run test:coverage # Optional Node built-in coverage report
 npx tsc --noEmit      # Type-check TypeScript files
 npm run build         # Build production Next.js application
 npm run test:browser:install # Install the locked Playwright Chromium build
+npm run test:browser:install:all # Also install Firefox and WebKit (Safari's engine)
 npm run test:browser  # Run keyboard, navigation, mobile, and overflow checks
+npm run test:browser -- --project=firefox  # Or --project=webkit / --project=mobile-chrome
 git diff --check      # Check for whitespace and merge conflict markers
 ```
 

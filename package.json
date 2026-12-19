@@ -23,6 +23,7 @@
     "checkout:test": "npm run checkout:build && node --test packages/checkout/test/package.test.mjs",
     "test:browser": "playwright test --config playwright.config.mjs",
     "test:browser:install": "playwright install chromium",
+    "test:browser:install:all": "playwright install chromium firefox webkit",
     "test:live:payments": "tsc -p tsconfig.test.json && node scripts/live-payments.mjs"
   },
   "dependencies": {
