@@ -1,0 +1,520 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+    "effectsPath": "/accounts/GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76/effects?order=asc",
+    "transactionsPath": "/accounts/GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333715",
+    "snapshotLedger": "6333715",
+    "snapshotAt": "2026-12-19T14:57:10Z",
+    "capturedUtc": "2026-12-19T14:57:28Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+  "balances": [
+    {
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "863177344c4da585ad633935bb6315a33d7f7eb0892957dee512f482d32f7097",
+      "balance": "249.0000000"
+    },
+    {
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "ffe7e19fa7b175c286040431ca668d001e02c13c94b8901cc68fd94df3680803",
+      "balance": "150.0000000"
+    },
+    {
+      "asset_type": "credit_alphanum12",
+      "asset_code": "PHPSTAR",
+      "asset_issuer": "GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+      "balance": "19998792.0000000"
+    },
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "SDK",
+      "asset_issuer": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "balance": "19999041.0000000"
+    },
+    {
+      "asset_type": "native",
+      "balance": "9750.9999200"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0013047990386176001-0000000001",
+      "paging_token": "13047990386176001-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-06-11T18:23:13Z",
+      "starting_balance": "10000.0000000"
+    },
+    {
+      "id": "0013047990386176001-0000000003",
+      "paging_token": "13047990386176001-3",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-06-11T18:23:13Z",
+      "weight": 1,
+      "public_key": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "key": ""
+    },
+    {
+      "id": "0013048003271069697-0000000001",
+      "paging_token": "13048003271069697-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-06-11T18:23:28Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "SDK",
+      "asset_issuer": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "limit": "98398398293.0000000"
+    },
+    {
+      "id": "0013048003271069698-0000000001",
+      "paging_token": "13048003271069698-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-06-11T18:23:28Z",
+      "asset_type": "credit_alphanum12",
+      "asset_code": "PHPSTAR",
+      "asset_issuer": "GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+      "limit": "98398398293.0000000"
+    },
+    {
+      "id": "0013048007566036993-0000000001",
+      "paging_token": "13048007566036993-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-06-11T18:23:33Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "SDK",
+      "asset_issuer": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "amount": "19999191.0000000"
+    },
+    {
+      "id": "0013048007566036994-0000000001",
+      "paging_token": "13048007566036994-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-06-11T18:23:33Z",
+      "asset_type": "credit_alphanum12",
+      "asset_code": "PHPSTAR",
+      "asset_issuer": "GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+      "amount": "19999191.0000000"
+    },
+    {
+      "id": "0013048011861004289-0000000001",
+      "paging_token": "13048011861004289-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-06-11T18:23:38Z",
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "ffe7e19fa7b175c286040431ca668d001e02c13c94b8901cc68fd94df3680803",
+      "limit": "98398398293.0000000"
+    },
+    {
+      "id": "0013048011861004289-0000000002",
+      "paging_token": "13048011861004289-2",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_created",
+      "type_i": 93,
+      "created_at": "2026-06-11T18:23:38Z",
+      "liquidity_pool": {
+        "id": "ffe7e19fa7b175c286040431ca668d001e02c13c94b8901cc68fd94df3680803",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "0.0000000",
+        "reserves": [
+          {
+            "asset": "SDK:GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+            "amount": "0.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "0.0000000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "0013048016155975681-0000000001",
+      "paging_token": "13048016155975681-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-06-11T18:23:43Z",
+      "asset_type": "liquidity_pool_shares",
+      "liquidity_pool_id": "863177344c4da585ad633935bb6315a33d7f7eb0892957dee512f482d32f7097",
+      "limit": "98398398293.0000000"
+    },
+    {
+      "id": "0013048016155975681-0000000002",
+      "paging_token": "13048016155975681-2",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_created",
+      "type_i": 93,
+      "created_at": "2026-06-11T18:23:43Z",
+      "liquidity_pool": {
+        "id": "863177344c4da585ad633935bb6315a33d7f7eb0892957dee512f482d32f7097",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "0.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "0.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "0.0000000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "0013048020450938881-0000000001",
+      "paging_token": "13048020450938881-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_deposited",
+      "type_i": 90,
+      "created_at": "2026-06-11T18:23:48Z",
+      "liquidity_pool": {
+        "id": "ffe7e19fa7b175c286040431ca668d001e02c13c94b8901cc68fd94df3680803",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "250.0000000",
+        "reserves": [
+          {
+            "asset": "SDK:GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+            "amount": "250.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "250.0000000"
+          }
+        ]
+      },
+      "reserves_deposited": [
+        {
+          "asset": "SDK:GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+          "amount": "250.0000000"
+        },
+        {
+          "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+          "amount": "250.0000000"
+        }
+      ],
+      "shares_received": "250.0000000"
+    },
+    {
+      "id": "0013048024745910273-0000000001",
+      "paging_token": "13048024745910273-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_deposited",
+      "type_i": 90,
+      "created_at": "2026-06-11T18:23:53Z",
+      "liquidity_pool": {
+        "id": "863177344c4da585ad633935bb6315a33d7f7eb0892957dee512f482d32f7097",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "250.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "250.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "250.0000000"
+          }
+        ]
+      },
+      "reserves_deposited": [
+        {
+          "asset": "native",
+          "amount": "250.0000000"
+        },
+        {
+          "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+          "amount": "250.0000000"
+        }
+      ],
+      "shares_received": "250.0000000"
+    },
+    {
+      "id": "0013048029040877569-0000000001",
+      "paging_token": "13048029040877569-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_withdrew",
+      "type_i": 91,
+      "created_at": "2026-06-11T18:23:58Z",
+      "liquidity_pool": {
+        "id": "ffe7e19fa7b175c286040431ca668d001e02c13c94b8901cc68fd94df3680803",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "150.0000000",
+        "reserves": [
+          {
+            "asset": "SDK:GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+            "amount": "150.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "150.0000000"
+          }
+        ]
+      },
+      "reserves_received": [
+        {
+          "asset": "SDK:GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+          "amount": "100.0000000"
+        },
+        {
+          "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+          "amount": "100.0000000"
+        }
+      ],
+      "shares_redeemed": "100.0000000"
+    },
+    {
+      "id": "0013048033335844865-0000000001",
+      "paging_token": "13048033335844865-1",
+      "account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "type": "liquidity_pool_withdrew",
+      "type_i": 91,
+      "created_at": "2026-06-11T18:24:03Z",
+      "liquidity_pool": {
+        "id": "863177344c4da585ad633935bb6315a33d7f7eb0892957dee512f482d32f7097",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "249.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "249.0000000"
+          },
+          {
+            "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+            "amount": "249.0000000"
+          }
+        ]
+      },
+      "reserves_received": [
+        {
+          "asset": "native",
+          "amount": "1.0000000"
+        },
+        {
+          "asset": "PHPSTAR:GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+          "amount": "1.0000000"
+        }
+      ],
+      "shares_redeemed": "1.0000000"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "87a13c325dc927b6a6776398fa354d057e1750f41c2bf8f5d581449f9a98e7c4",
+      "paging_token": "13047990386176000",
+      "ledger": 3037972,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:13Z",
+      "fee_account": "GB3DEUO633EN5CP36UL5DIZIKPTXKXHKXD4YVULRAVE6OOPVKVHO3X76",
+      "fee_charged": "100",
+      "source_account": "GB3DEUO633EN5CP36UL5DIZIKPTXKXHKXD4YVULRAVE6OOPVKVHO3X76",
+      "operation_count": 1
+    },
+    {
+      "hash": "6628aa669f71315801255eb876a6155f8664605089686d287fc764d332a7caa2",
+      "paging_token": "13048003271069696",
+      "ledger": 3037975,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:28Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "200",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 2
+    },
+    {
+      "hash": "dab6513063efd8fdd34d21df20d22c1dd3c26a28867221b036d23cab680dc4f4",
+      "paging_token": "13048007566036992",
+      "ledger": 3037976,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:33Z",
+      "fee_account": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "fee_charged": "200",
+      "source_account": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "operation_count": 2
+    },
+    {
+      "hash": "e6d8eef81fe40adbf2e1b2e2018ba3f8ad3df49868d6824ed5e55c7814528933",
+      "paging_token": "13048011861004288",
+      "ledger": 3037977,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:38Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    },
+    {
+      "hash": "e9f836e60611bfcedb9347c2e51df86d62995fdaf49394567c770c2880f7ab68",
+      "paging_token": "13048016155975680",
+      "ledger": 3037978,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:43Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    },
+    {
+      "hash": "5e7e5f811739c3b59d02fb17bfa5d0e186aa24f4c3bc0b558900453ec058e467",
+      "paging_token": "13048020450938880",
+      "ledger": 3037979,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:48Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    },
+    {
+      "hash": "aab417a5657478b1d25f87d6e33eb443671bfdde6335a5309f5cabfd92d79eeb",
+      "paging_token": "13048024745910272",
+      "ledger": 3037980,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:53Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    },
+    {
+      "hash": "c65511cbf8d68734e1f9f5c4be0a9f3d3e4cad8b342e194b36939959fde6c8cc",
+      "paging_token": "13048029040877568",
+      "ledger": 3037981,
+      "successful": true,
+      "created_at": "2026-06-11T18:23:58Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    },
+    {
+      "hash": "fa6ed420e88b71721c130529bb7bf33083c665eed613a3252f69e53f22ba737d",
+      "paging_token": "13048033335844864",
+      "ledger": 3037982,
+      "successful": true,
+      "created_at": "2026-06-11T18:24:03Z",
+      "fee_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "fee_charged": "100",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "13047990386176001",
+      "type": "create_account",
+      "transaction_hash": "87a13c325dc927b6a6776398fa354d057e1750f41c2bf8f5d581449f9a98e7c4",
+      "source_account": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:13Z"
+    },
+    {
+      "id": "13048003271069697",
+      "type": "change_trust",
+      "transaction_hash": "6628aa669f71315801255eb876a6155f8664605089686d287fc764d332a7caa2",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:28Z"
+    },
+    {
+      "id": "13048003271069698",
+      "type": "change_trust",
+      "transaction_hash": "6628aa669f71315801255eb876a6155f8664605089686d287fc764d332a7caa2",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:28Z"
+    },
+    {
+      "id": "13048007566036993",
+      "type": "payment",
+      "transaction_hash": "dab6513063efd8fdd34d21df20d22c1dd3c26a28867221b036d23cab680dc4f4",
+      "source_account": "GDU6EZBTD6KQGYGNROPWCZ7LWO7FIZRK63SJ2S7WQ7XVCRGJLWLTPSNN",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:33Z"
+    },
+    {
+      "id": "13048007566036994",
+      "type": "payment",
+      "transaction_hash": "dab6513063efd8fdd34d21df20d22c1dd3c26a28867221b036d23cab680dc4f4",
+      "source_account": "GDF4XDETKPWUH7OALXW7YXVOQAOAMJ6ZVV4COQBQZLL4BDYIDYNGDFWW",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:33Z"
+    },
+    {
+      "id": "13048011861004289",
+      "type": "change_trust",
+      "transaction_hash": "e6d8eef81fe40adbf2e1b2e2018ba3f8ad3df49868d6824ed5e55c7814528933",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:38Z"
+    },
+    {
+      "id": "13048016155975681",
+      "type": "change_trust",
+      "transaction_hash": "e9f836e60611bfcedb9347c2e51df86d62995fdaf49394567c770c2880f7ab68",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:43Z"
+    },
+    {
+      "id": "13048020450938881",
+      "type": "liquidity_pool_deposit",
+      "transaction_hash": "5e7e5f811739c3b59d02fb17bfa5d0e186aa24f4c3bc0b558900453ec058e467",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:48Z"
+    },
+    {
+      "id": "13048024745910273",
+      "type": "liquidity_pool_deposit",
+      "transaction_hash": "aab417a5657478b1d25f87d6e33eb443671bfdde6335a5309f5cabfd92d79eeb",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:53Z"
+    },
+    {
+      "id": "13048029040877569",
+      "type": "liquidity_pool_withdraw",
+      "transaction_hash": "c65511cbf8d68734e1f9f5c4be0a9f3d3e4cad8b342e194b36939959fde6c8cc",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:23:58Z"
+    },
+    {
+      "id": "13048033335844865",
+      "type": "liquidity_pool_withdraw",
+      "transaction_hash": "fa6ed420e88b71721c130529bb7bf33083c665eed613a3252f69e53f22ba737d",
+      "source_account": "GBICDCANZSJZO2ZRYVLHGNQDM7KTLCAYXLGEF3VXS62WLTZOMVD4HD76",
+      "transaction_successful": true,
+      "created_at": "2026-06-11T18:24:03Z"
+    }
+  ]
+}

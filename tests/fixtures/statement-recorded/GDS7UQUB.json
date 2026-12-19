@@ -1,0 +1,231 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+    "effectsPath": "/accounts/GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ/effects?order=asc",
+    "transactionsPath": "/accounts/GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333634",
+    "snapshotLedger": "6333634",
+    "snapshotAt": "2026-12-19T14:50:25Z",
+    "capturedUtc": "2026-12-19T14:50:43Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+  "balances": [
+    {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "VUSD",
+      "asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "balance": "0.0000000"
+    },
+    {
+      "asset_type": "native",
+      "balance": "9999.9999710"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0027202046520221697-0000000001",
+      "paging_token": "27202046520221697-1",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-19T14:36:45Z",
+      "starting_balance": "10000.0000000"
+    },
+    {
+      "id": "0027202046520221697-0000000003",
+      "paging_token": "27202046520221697-3",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-19T14:36:45Z",
+      "weight": 1,
+      "public_key": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "key": ""
+    },
+    {
+      "id": "0027202059405135873-0000000001",
+      "paging_token": "27202059405135873-1",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "trustline_created",
+      "type_i": 20,
+      "created_at": "2026-12-19T14:37:00Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "VUSD",
+      "asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "limit": "922337203685.4775807"
+    },
+    {
+      "id": "0027202067995041793-0000000001",
+      "paging_token": "27202067995041793-1",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:37:10Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "VUSD",
+      "asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "amount": "0.0000010"
+    },
+    {
+      "id": "0027202072290004993-0000000002",
+      "paging_token": "27202072290004993-2",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-19T14:37:15Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "VUSD",
+      "asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "amount": "0.0000001"
+    },
+    {
+      "id": "0027202076584980481-0000000001",
+      "paging_token": "27202076584980481-1",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "account_credited",
+      "type_i": 2,
+      "created_at": "2026-12-19T14:37:20Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "VUSD",
+      "asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "amount": "0.0000001"
+    },
+    {
+      "id": "0027202085174947841-0000000004",
+      "paging_token": "27202085174947841-4",
+      "account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "type": "trade",
+      "type_i": 33,
+      "created_at": "2026-12-19T14:37:30Z",
+      "seller": "GAFJIAMRD5MTHOCZTZIHMHMMJFDCYFR66VYU4ZNICAWPCTPTGAWXZCVK",
+      "offer_id": "1373489",
+      "sold_amount": "0.0000010",
+      "sold_asset_type": "credit_alphanum4",
+      "sold_asset_code": "VUSD",
+      "sold_asset_issuer": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "bought_amount": "0.0000010",
+      "bought_asset_type": "native"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "89041d32571717409bd97a2abe0c749501f60797750896390033b27d3c9abf61",
+      "paging_token": "27202046520221696",
+      "ledger": 6333470,
+      "successful": true,
+      "created_at": "2026-12-19T14:36:45Z",
+      "fee_account": "GCNG2RZN4GAXGYTYV65AREBB77GJJER3QI6JFVTNU5OJDBBYSY2Y2Z6B",
+      "fee_charged": "100",
+      "source_account": "GCNG2RZN4GAXGYTYV65AREBB77GJJER3QI6JFVTNU5OJDBBYSY2Y2Z6B",
+      "operation_count": 1
+    },
+    {
+      "hash": "1357b2f3093ce9b27cb097a6a442a9d541b9529572eb1a67b283b54a67d09b0b",
+      "paging_token": "27202059405135872",
+      "ledger": 6333473,
+      "successful": true,
+      "created_at": "2026-12-19T14:37:00Z",
+      "fee_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "fee_charged": "100",
+      "source_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "operation_count": 1
+    },
+    {
+      "hash": "7a59f065f97f1b90bfc01b8bd22a7e132d7202a4493afc9fa22a7e42fbf836f8",
+      "paging_token": "27202067995041792",
+      "ledger": 6333475,
+      "successful": true,
+      "created_at": "2026-12-19T14:37:10Z",
+      "fee_account": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "fee_charged": "100",
+      "source_account": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "operation_count": 1
+    },
+    {
+      "hash": "85d2b922171ed854bcad40345dd7e585944f12b100c1e93a2be9e3770ab7a6d9",
+      "paging_token": "27202072290004992",
+      "ledger": 6333476,
+      "successful": true,
+      "created_at": "2026-12-19T14:37:15Z",
+      "fee_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "fee_charged": "100",
+      "source_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "operation_count": 1
+    },
+    {
+      "hash": "e36f7f60f87cc5870ddf03d98d72a6f52bb55592fe558c3cb26dfe61921db6d9",
+      "paging_token": "27202076584980480",
+      "ledger": 6333477,
+      "successful": true,
+      "created_at": "2026-12-19T14:37:20Z",
+      "fee_account": "GAFJIAMRD5MTHOCZTZIHMHMMJFDCYFR66VYU4ZNICAWPCTPTGAWXZCVK",
+      "fee_charged": "100",
+      "source_account": "GAFJIAMRD5MTHOCZTZIHMHMMJFDCYFR66VYU4ZNICAWPCTPTGAWXZCVK",
+      "operation_count": 1
+    },
+    {
+      "hash": "de2168fbbb61082a5d5471d53e9e8b7aef08825f5bc0d6f822eeee1367de3f99",
+      "paging_token": "27202080879939584",
+      "ledger": 6333478,
+      "successful": true,
+      "created_at": "2026-12-19T14:37:25Z",
+      "fee_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "fee_charged": "100",
+      "source_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27202046520221697",
+      "type": "create_account",
+      "transaction_hash": "89041d32571717409bd97a2abe0c749501f60797750896390033b27d3c9abf61",
+      "source_account": "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:36:45Z"
+    },
+    {
+      "id": "27202059405135873",
+      "type": "change_trust",
+      "transaction_hash": "1357b2f3093ce9b27cb097a6a442a9d541b9529572eb1a67b283b54a67d09b0b",
+      "source_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:37:00Z"
+    },
+    {
+      "id": "27202067995041793",
+      "type": "payment",
+      "transaction_hash": "7a59f065f97f1b90bfc01b8bd22a7e132d7202a4493afc9fa22a7e42fbf836f8",
+      "source_account": "GBLPYQX4YCQMGP4UZCPLTIDWUITSIFQ5DC4UGRW5SIBR6P4J7MRU76J7",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:37:10Z"
+    },
+    {
+      "id": "27202072290004993",
+      "type": "payment",
+      "transaction_hash": "85d2b922171ed854bcad40345dd7e585944f12b100c1e93a2be9e3770ab7a6d9",
+      "source_account": "GDS7UQUBZ2MSK7HHOQFSHLHZXWZQTQXTTFHO46I6B346CH7D5WBLBEKZ",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:37:15Z"
+    },
+    {
+      "id": "27202076584980481",
+      "type": "payment",
+      "transaction_hash": "e36f7f60f87cc5870ddf03d98d72a6f52bb55592fe558c3cb26dfe61921db6d9",
+      "source_account": "GAFJIAMRD5MTHOCZTZIHMHMMJFDCYFR66VYU4ZNICAWPCTPTGAWXZCVK",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:37:20Z"
+    },
+    {
+      "id": "27202085174947841",
+      "type": "path_payment_strict_send",
+      "transaction_hash": "a9ed0de60832f43722024c85813bbbd2602175d4b24c93f416f87754962b3fb8",
+      "source_account": "GAFJIAMRD5MTHOCZTZIHMHMMJFDCYFR66VYU4ZNICAWPCTPTGAWXZCVK",
+      "transaction_successful": true,
+      "created_at": "2026-12-19T14:37:30Z"
+    }
+  ]
+}

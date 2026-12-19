@@ -1,0 +1,463 @@
+{
+  "provenance": {
+    "provider": "https://horizon-testnet.stellar.org",
+    "accountPath": "/accounts/GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+    "effectsPath": "/accounts/GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD/effects?order=asc",
+    "transactionsPath": "/accounts/GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD/transactions?include_failed=true&order=asc",
+    "ledgerPath": "/ledgers/6333748",
+    "snapshotLedger": "6333748",
+    "snapshotAt": "2026-12-19T14:59:55Z",
+    "capturedUtc": "2026-12-19T15:00:09Z",
+    "projection": "Public balance/effect fields and fee metadata; XDR, signatures, memos and links excluded.",
+    "operationPath": "/operations/{id}"
+  },
+  "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+  "balances": [
+    {
+      "asset_type": "native",
+      "balance": "1499.9767552"
+    }
+  ],
+  "effects": [
+    {
+      "id": "0027006758652227585-0000000001",
+      "paging_token": "27006758652227585-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "account_created",
+      "type_i": 0,
+      "created_at": "2026-12-16T23:27:39Z",
+      "starting_balance": "1500.0000000"
+    },
+    {
+      "id": "0027006758652227585-0000000003",
+      "paging_token": "27006758652227585-3",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "signer_created",
+      "type_i": 10,
+      "created_at": "2026-12-16T23:27:39Z",
+      "weight": 1,
+      "public_key": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "key": ""
+    },
+    {
+      "id": "0027006762947198977-0000000001",
+      "paging_token": "27006762947198977-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "account_flags_updated",
+      "type_i": 6,
+      "created_at": "2026-12-16T23:27:44Z"
+    },
+    {
+      "id": "0027006762947198979-0000000002",
+      "paging_token": "27006762947198979-2",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-16T23:27:44Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "amount": "1000.0000000"
+    },
+    {
+      "id": "0027006762947198982-0000000002",
+      "paging_token": "27006762947198982-2",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-16T23:27:44Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "amount": "1000.0000000"
+    },
+    {
+      "id": "0027006762947198985-0000000002",
+      "paging_token": "27006762947198985-2",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "account_debited",
+      "type_i": 3,
+      "created_at": "2026-12-16T23:27:44Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "amount": "1000.0000000"
+    },
+    {
+      "id": "0027006805896888321-0000000001",
+      "paging_token": "27006805896888321-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "trustline_flags_updated",
+      "type_i": 26,
+      "created_at": "2026-12-16T23:28:34Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "trustor": "GDRBM6CEFFVK3WCE2J64JRNN2FVYQOEZCSZ2ZXKOYKIM7XM6VY7IXXM4",
+      "authorized_flag": false
+    },
+    {
+      "id": "0027006805896888321-0000000002",
+      "paging_token": "27006805896888321-2",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-16T23:28:34Z",
+      "asset": "native",
+      "balance_id": "000000004e45966e0b7383966805a86136982e6fe4021509e2b176ccce201ffd8f1d8fc4",
+      "amount": "106.7942362"
+    },
+    {
+      "id": "0027006805896888321-0000000004",
+      "paging_token": "27006805896888321-4",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-16T23:28:34Z",
+      "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "balance_id": "0000000098bab89277a46d17b8342890e2183ac26bbfea28c6d0d4fd9d1ac4449ee8622b",
+      "amount": "93.8869534"
+    },
+    {
+      "id": "0027006805896888321-0000000006",
+      "paging_token": "27006805896888321-6",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "liquidity_pool_revoked",
+      "type_i": 95,
+      "created_at": "2026-12-16T23:28:34Z",
+      "liquidity_pool": {
+        "id": "fe4592061174c945f3b6873ede396a880e01cbcf065dad100f3361c0c024f490",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "2",
+        "total_shares": "100.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "106.6625542"
+          },
+          {
+            "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+            "amount": "93.7711866"
+          }
+        ]
+      },
+      "reserves_revoked": [
+        {
+          "asset": "native",
+          "amount": "106.7942362",
+          "claimable_balance_id": "000000004e45966e0b7383966805a86136982e6fe4021509e2b176ccce201ffd8f1d8fc4"
+        },
+        {
+          "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+          "amount": "93.8869534",
+          "claimable_balance_id": "0000000098bab89277a46d17b8342890e2183ac26bbfea28c6d0d4fd9d1ac4449ee8622b"
+        }
+      ],
+      "shares_revoked": "100.1234567"
+    },
+    {
+      "id": "0027006805896888321-0000000007",
+      "paging_token": "27006805896888321-7",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-16T23:28:34Z",
+      "balance_id": "000000004e45966e0b7383966805a86136982e6fe4021509e2b176ccce201ffd8f1d8fc4",
+      "sponsor": "GDRBM6CEFFVK3WCE2J64JRNN2FVYQOEZCSZ2ZXKOYKIM7XM6VY7IXXM4"
+    },
+    {
+      "id": "0027006805896888321-0000000008",
+      "paging_token": "27006805896888321-8",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-16T23:28:34Z",
+      "balance_id": "0000000098bab89277a46d17b8342890e2183ac26bbfea28c6d0d4fd9d1ac4449ee8622b",
+      "sponsor": "GDRBM6CEFFVK3WCE2J64JRNN2FVYQOEZCSZ2ZXKOYKIM7XM6VY7IXXM4"
+    },
+    {
+      "id": "0027006810191843329-0000000001",
+      "paging_token": "27006810191843329-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "trustline_flags_updated",
+      "type_i": 26,
+      "created_at": "2026-12-16T23:28:39Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "trustor": "GDQ7D4KWY57FTEW62DDGPIMJGPINOL3GJJY5QFDLZJJK7BHCLT7IZIU2",
+      "authorized_flag": true
+    },
+    {
+      "id": "0027006823076741121-0000000001",
+      "paging_token": "27006823076741121-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "trustline_flags_updated",
+      "type_i": 26,
+      "created_at": "2026-12-16T23:28:54Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "trustor": "GDQ7D4KWY57FTEW62DDGPIMJGPINOL3GJJY5QFDLZJJK7BHCLT7IZIU2",
+      "authorized_flag": false
+    },
+    {
+      "id": "0027006831666688001-0000000001",
+      "paging_token": "27006831666688001-1",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "trustline_flags_updated",
+      "type_i": 26,
+      "created_at": "2026-12-16T23:29:04Z",
+      "asset_type": "credit_alphanum4",
+      "asset_code": "FRZ",
+      "asset_issuer": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "trustor": "GDQ7D4KWY57FTEW62DDGPIMJGPINOL3GJJY5QFDLZJJK7BHCLT7IZIU2",
+      "authorized_flag": false
+    },
+    {
+      "id": "0027006831666688001-0000000002",
+      "paging_token": "27006831666688001-2",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-16T23:29:04Z",
+      "asset": "native",
+      "balance_id": "0000000066dea001837d64d286ea08739deef189e0a5e5f236e07dbb4f296ba1524ebc22",
+      "amount": "119.9958879"
+    },
+    {
+      "id": "0027006831666688001-0000000004",
+      "paging_token": "27006831666688001-4",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_created",
+      "type_i": 50,
+      "created_at": "2026-12-16T23:29:04Z",
+      "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "balance_id": "00000000fa13adca732ffba918b74b0ad7c2b357ca34c9120b5a3cb37ed3a73efd803a8b",
+      "amount": "83.3796027"
+    },
+    {
+      "id": "0027006831666688001-0000000006",
+      "paging_token": "27006831666688001-6",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "liquidity_pool_revoked",
+      "type_i": 95,
+      "created_at": "2026-12-16T23:29:04Z",
+      "liquidity_pool": {
+        "id": "fe4592061174c945f3b6873ede396a880e01cbcf065dad100f3361c0c024f490",
+        "fee_bp": 30,
+        "type": "constant_product",
+        "total_trustlines": "1",
+        "total_shares": "0.0000000",
+        "reserves": [
+          {
+            "asset": "native",
+            "amount": "0.0000000"
+          },
+          {
+            "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+            "amount": "0.0000000"
+          }
+        ]
+      },
+      "reserves_revoked": [
+        {
+          "asset": "native",
+          "amount": "119.9958879",
+          "claimable_balance_id": "0000000066dea001837d64d286ea08739deef189e0a5e5f236e07dbb4f296ba1524ebc22"
+        },
+        {
+          "asset": "FRZ:GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+          "amount": "83.3796027",
+          "claimable_balance_id": "00000000fa13adca732ffba918b74b0ad7c2b357ca34c9120b5a3cb37ed3a73efd803a8b"
+        }
+      ],
+      "shares_revoked": "100.0000000"
+    },
+    {
+      "id": "0027006831666688001-0000000007",
+      "paging_token": "27006831666688001-7",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-16T23:29:04Z",
+      "balance_id": "0000000066dea001837d64d286ea08739deef189e0a5e5f236e07dbb4f296ba1524ebc22",
+      "sponsor": "GDQ7D4KWY57FTEW62DDGPIMJGPINOL3GJJY5QFDLZJJK7BHCLT7IZIU2"
+    },
+    {
+      "id": "0027006831666688001-0000000008",
+      "paging_token": "27006831666688001-8",
+      "account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "type": "claimable_balance_sponsorship_created",
+      "type_i": 69,
+      "created_at": "2026-12-16T23:29:04Z",
+      "balance_id": "00000000fa13adca732ffba918b74b0ad7c2b357ca34c9120b5a3cb37ed3a73efd803a8b",
+      "sponsor": "GDQ7D4KWY57FTEW62DDGPIMJGPINOL3GJJY5QFDLZJJK7BHCLT7IZIU2"
+    }
+  ],
+  "transactions": [
+    {
+      "hash": "82d541dabcb0bb74d6f394628c596af00c30641f57dc3bba18de244ef7949feb",
+      "paging_token": "27006758652227584",
+      "ledger": 6288001,
+      "successful": true,
+      "created_at": "2026-12-16T23:27:39Z",
+      "fee_account": "GAATN2AE5ETE6I6KPKZ5YMJPUSWJDXR262SY5H5C3DR5KBSWFJX7Z7L6",
+      "fee_charged": "400",
+      "source_account": "GAATN2AE5ETE6I6KPKZ5YMJPUSWJDXR262SY5H5C3DR5KBSWFJX7Z7L6",
+      "operation_count": 4
+    },
+    {
+      "hash": "3205913c27a060dbd50bb5d8753dd32210bdde15b615f5940b8ff1afb17d9943",
+      "paging_token": "27006762947198976",
+      "ledger": 6288002,
+      "successful": true,
+      "created_at": "2026-12-16T23:27:44Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "1000",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 10
+    },
+    {
+      "hash": "a655190f072a503937cc1492c9609dc40765b0a18cf1694ba479a7907d53d235",
+      "paging_token": "27006767242297344",
+      "ledger": 6288003,
+      "successful": true,
+      "created_at": "2026-12-16T23:27:49Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "225518",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    },
+    {
+      "hash": "31d89264b1c36ef17ded41ed3dbbbcaddd38c280aa9cf61e7f4f8320c6d4bd52",
+      "paging_token": "27006797306957824",
+      "ledger": 6288010,
+      "successful": true,
+      "created_at": "2026-12-16T23:28:24Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "5530",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    },
+    {
+      "hash": "03a6c0f8c4b1ece6c9df77d9f73f65ec45bb35a551794635a74b295212a3313f",
+      "paging_token": "27006805896888320",
+      "ledger": 6288012,
+      "successful": true,
+      "created_at": "2026-12-16T23:28:34Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "100",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    },
+    {
+      "hash": "5166c3b0e1a7e8c61fb281e015f6b619e44a75fc52e76bb12a65bbbd097c247b",
+      "paging_token": "27006810191843328",
+      "ledger": 6288013,
+      "successful": true,
+      "created_at": "2026-12-16T23:28:39Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "100",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    },
+    {
+      "hash": "3d0b579b1bf40bdb7c2d8860e2d5f89e114531dc2520c15bf94e459ed91bca46",
+      "paging_token": "27006823076741120",
+      "ledger": 6288016,
+      "successful": true,
+      "created_at": "2026-12-16T23:28:54Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "100",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    },
+    {
+      "hash": "20905d6a5db2f79d406978fce7bb1b0d4920cf865c125b412d6f0b190878d62a",
+      "paging_token": "27006831666688000",
+      "ledger": 6288018,
+      "successful": true,
+      "created_at": "2026-12-16T23:29:04Z",
+      "fee_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "fee_charged": "100",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "operation_count": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "27006758652227585",
+      "type": "create_account",
+      "transaction_hash": "82d541dabcb0bb74d6f394628c596af00c30641f57dc3bba18de244ef7949feb",
+      "source_account": "GAATN2AE5ETE6I6KPKZ5YMJPUSWJDXR262SY5H5C3DR5KBSWFJX7Z7L6",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:27:39Z"
+    },
+    {
+      "id": "27006762947198977",
+      "type": "set_options",
+      "transaction_hash": "3205913c27a060dbd50bb5d8753dd32210bdde15b615f5940b8ff1afb17d9943",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:27:44Z"
+    },
+    {
+      "id": "27006762947198979",
+      "type": "payment",
+      "transaction_hash": "3205913c27a060dbd50bb5d8753dd32210bdde15b615f5940b8ff1afb17d9943",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:27:44Z"
+    },
+    {
+      "id": "27006762947198982",
+      "type": "payment",
+      "transaction_hash": "3205913c27a060dbd50bb5d8753dd32210bdde15b615f5940b8ff1afb17d9943",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:27:44Z"
+    },
+    {
+      "id": "27006762947198985",
+      "type": "payment",
+      "transaction_hash": "3205913c27a060dbd50bb5d8753dd32210bdde15b615f5940b8ff1afb17d9943",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:27:44Z"
+    },
+    {
+      "id": "27006805896888321",
+      "type": "set_trust_line_flags",
+      "transaction_hash": "03a6c0f8c4b1ece6c9df77d9f73f65ec45bb35a551794635a74b295212a3313f",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:28:34Z"
+    },
+    {
+      "id": "27006810191843329",
+      "type": "set_trust_line_flags",
+      "transaction_hash": "5166c3b0e1a7e8c61fb281e015f6b619e44a75fc52e76bb12a65bbbd097c247b",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:28:39Z"
+    },
+    {
+      "id": "27006823076741121",
+      "type": "set_trust_line_flags",
+      "transaction_hash": "3d0b579b1bf40bdb7c2d8860e2d5f89e114531dc2520c15bf94e459ed91bca46",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:28:54Z"
+    },
+    {
+      "id": "27006831666688001",
+      "type": "set_trust_line_flags",
+      "transaction_hash": "20905d6a5db2f79d406978fce7bb1b0d4920cf865c125b412d6f0b190878d62a",
+      "source_account": "GB5O4GOL6PGIAECMOPSTX7AYD4LQWA6ODKAKC2LJLTB4E6U7KKXZHPQD",
+      "transaction_successful": true,
+      "created_at": "2026-12-16T23:29:04Z"
+    }
+  ]
+}
