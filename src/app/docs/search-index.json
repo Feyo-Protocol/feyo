@@ -372,6 +372,12 @@
     "summary": "The path payment panel in the Testnet workspace searches Horizon"
   },
   {
+    "href": "/docs/payments#shared-account-and-contract-payments",
+    "title": "Payment intents",
+    "section": "Shared-account and contract payments",
+    "summary": "In the Testnet workspace, create a classic payment draft, enter the shared G-address and pick a validity window (up to 24 hours). Build the shared payment and export its signin"
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",

@@ -1,4 +1,4 @@
-import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
+import { isContractDestination, isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
 import {
   isVerifiedTestnetPaymentEvidence,
   type VerifiedTestnetPaymentEvidence,
@@ -330,12 +330,12 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
     issues.push(assetResult.issue);
   }
 
-  const destination = isValidStellarDestinationAddress(raw.destination) ? raw.destination : undefined;
+  const destination = isValidStellarDestinationAddress(raw.destination) || (raw.network === "testnet" && isContractDestination(raw.destination)) ? raw.destination : undefined;
   if (destination === undefined) {
     issues.push({
       field: "destination",
       code: "invalid_destination",
-      message: "Destination must be a valid Stellar G... or muxed M... payment address.",
+      message: "Destination must be a valid Stellar G..., muxed M..., or Testnet contract C... address.",
     });
   }
 
