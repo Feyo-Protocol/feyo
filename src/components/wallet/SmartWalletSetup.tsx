@@ -149,7 +149,7 @@ export function SmartWalletSetup({ payer, adapter }: { payer?: string; adapter: 
       <p><strong>{verified ? "Confirmed contract address" : "Prospective contract address (not confirmed)"}</strong></p>
       <code>{record.address}</code>
       <p>Fee payer: <code>{record.payer}</code></p>
-      <p>Public passkey metadata remains in this browser. Encrypted transaction backups do not restore the passkey or its registration metadata.</p>
+      <p>Only public registration metadata is saved in this browser. Deployment publishes the public signer fields on Testnet. Encrypted transaction backups do not restore the passkey or its registration metadata.</p>
       {!verified && <button type="button" className="refresh-button" onClick={prepare} disabled={busy || payer !== record.payer}>Prepare unsigned deployment</button>}
       {preview && <div><h3>Deployment review</h3><p>Base fee: {preview.baseFee} stroops; resource fee: {preview.resourceFee} stroops (cap {MAX_DEPLOYMENT_FEE}).</p>
         <p>WASM: <code>{SMART_WALLET_WASM}</code></p><p>WebAuthn verifier: <code>{WEBAUTHN_VERIFIER}</code></p><p>Unsigned hash: <code>{preview.hash}</code></p><p>Expires UTC: {new Date(Number(preview.maxTime) * 1000).toISOString()}</p><details><summary>Unsigned deployment envelope</summary><textarea aria-label="Unsigned deployment XDR" readOnly value={preview.unsignedXdr} rows={3}/></details>
