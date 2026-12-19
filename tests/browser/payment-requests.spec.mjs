@@ -24,7 +24,9 @@ test('merchant creates a link; payer explicitly imports it without wallet signin
   await expect(page.locator('#amount')).toHaveValue('1.8700001');
   await expect(page.locator('#recipient')).toBeFocused();
   await expect(page.getByRole('button', { name: /Sign in Freighter/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Balances', exact: true }).first().click();
+  const visibleBalances = page.getByRole('link', { name: 'Balances', exact: true }).filter({ visible: true });
+  if (await visibleBalances.count() === 0) await page.locator('.workspace-mobile-menu summary').click();
+  await page.getByRole('link', { name: 'Balances', exact: true }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(new RegExp('/app/requests' + fragment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   expect(posts).toEqual([]);
 });

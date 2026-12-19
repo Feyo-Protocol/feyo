@@ -35,6 +35,7 @@ Start the app with `npm run dev`, then open `http://localhost:3000/app`.
 
 1. Open Stellar's Friendbot and paste your public address.
 2. Friendbot sends Testnet XLM to your account. Test XLM has no value.
+3. Feyo's funding helper (`src/lib/stellar/friendbot.ts`) asks `friendbot.stellar.org` for the same funding and then reads your balance again from Horizon instead of assuming it worked.
 
 ### 3. Connect your wallet and read balances
 
@@ -103,3 +104,18 @@ The app uses the Next.js App Router. Documentation pages live beside the app at 
 ## Important boundary
 
 Do not add live payouts, custody of user private keys, or claims about unimplemented API/MCP behavior without a reviewed implementation and tests. Read [Contributing](/docs/contributing) before opening a change.
+
+
+## First Testnet payment checklist
+
+The workspace checklist follows the connected account and the classic payment controls: connect, fund, create a draft, review and sign, submit, then verify. Submitting or an uncertain result never completes Verify. Hide or reopen the checklist; only that preference is remembered. Changing account resets the journey.
+
+An unfunded connected Testnet account offers **Get free test XLM**. A click makes one bounded request to the fixed Friendbot endpoint, then rereads the actual account balance. A late reply from another account is ignored. Test assets have no monetary value.
+
+Open [Receive](/app/receive), connect the intended Testnet wallet and compare its full public address. Copying removes grouping spaces; the offline QR encodes only the plain address, which carries no network. Always tell the sender to use Testnet. Issued assets need the exact issuer trustline, authorization and sufficient capacity. Use [payment requests](/app/requests) for an exact amount.
+
+## Optional tools and incoming alerts
+
+The read-only statement, test-anchor tool and encrypted backup load when opened. A failed load offers a retry; it does not retry a payment. The saved-attempt presence warning is active before any tool is opened. Saved path and claim records open their recovery tools automatically. Classic payment controls load after connection, and always run their original safety checks before offering signing or submission; an unloaded tool cannot authorize a payment.
+
+Turn on **Watch incoming payments** to receive updates while this page is open. One tab owns the watcher; other watching tabs share results and can take over. The live stream triggers parsed Horizon reads, with slow polling and backoff after failures. Notifications are optional, contain no addresses and mean only **new Testnet payment received**, never invoice settlement. Turning the option off, leaving or disconnecting stops the watcher. Feyo does not notify while closed.
