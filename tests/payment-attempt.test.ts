@@ -285,7 +285,7 @@ test("a disabled signer prevents broadcast after the hash is absent", async () =
 });
 
 test("encrypted backup preserves a signed attempt and refuses to replace a different unresolved record", async () => {
-  const { exportBackup, previewRestore, applyRestore } = await import("../src/lib/backup");
+  const { exportBackup, previewRestore, applyRestore } = await import("../src/lib/backup.js");
   const { store, attempt } = await signedFixture();
   const sourceStorage = {
     ...store,

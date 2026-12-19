@@ -78,6 +78,7 @@ export interface WalletAdapter {
   refresh(): Promise<WalletState>;
   disconnect(): WalletState;
   confirmActiveTestnetAccount(source: string): Promise<boolean>;
+  signReviewedSmartWalletDeployment?(preview: import("../lib/stellar/smart-wallet").DeploymentPreview, approved: boolean, signal?: AbortSignal): Promise<string>;
   signReviewedExtended?(pkg: import("../lib/stellar/extended-payment").ExtendedPackage, options: { approved: boolean; signal?: AbortSignal; fetchImpl?: typeof fetch; now?: () => number }): Promise<{ ok: true; signedXdr: string } | { ok: false; message: string }>;
   signReviewedClaim?(preview: import("../lib/stellar/claim-attempt").ClaimPreview, approved: boolean, options?: { signal?: AbortSignal }): Promise<{ ok: true; value: string } | { ok: false; message: string }>;
   signReviewedPath(
