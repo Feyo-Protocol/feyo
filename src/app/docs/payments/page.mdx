@@ -11,7 +11,7 @@ A validated intent records:
 - an `intentId` in the form `pi_<8-64 URL-safe characters>`;
 - an exact decimal `amount`;
 - an `asset` that is either native XLM or an issued asset with its code and issuer;
-- a Stellar public key `destination`;
+- a Stellar G-address, muxed M-address, or Testnet contract C-address `destination`;
 - an explicit `network` (`testnet` or `public`);
 - `status`, `createdAt`, and an optional `expiresAt`;
 - a client-supplied `idempotencyKey`;
@@ -176,3 +176,9 @@ Feyo does not sponsor fees, bypass account reserves or promise settlement.
 No Mainnet support. Automated browser checks use mocked wallets and network
 responses. A live path transfer has not been demonstrated. Real anchor and
 phone compatibility checks remain deferred; fixture results are separate.
+
+## Shared-account and contract payments
+
+In the Testnet workspace, create a classic payment draft, enter the shared G-address and pick a validity window (up to 24 hours). Build the shared payment and export its signing package. Another current signer imports it, reviews the exact decoded source, destination, asset and issuer, amount, fee and expiry, then explicitly signs in their own wallet. Return the signed XDR privately; it is bearer authorization until expiry. Combine the signatures, save only when the current threshold is reached, then separately submit. The app rechecks signer weights and sequence. No package goes to a Feyo coordination server.
+
+For a C-address recipient, create a contract draft and select **Simulate contract payment**. The review displays the derived Testnet Stellar Asset Contract ID and base/resource fees separately; no custom token contract ID is accepted. Explicitly approve in the source wallet, save, then separately submit. Check the original hash to recover an uncertain result; only matching independent ledger evidence verifies settlement. Unsupported signers, changed context, simulation authorization or excessive resource fees cause refusal. Mainnet, custom tokens and contract sources are out of scope. Fixture validation is not live-wallet evidence.

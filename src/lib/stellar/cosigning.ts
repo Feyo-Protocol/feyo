@@ -34,7 +34,7 @@ export function inspectCosignPackage(unsignedXdr: string, now: bigint) {
   if (!decoded.ok) throw Error("Expected an unsigned classic payment");
   const tx = decoded.value;
   if (BigInt(tx.minTime) > now || BigInt(tx.maxTime) <= now ||
-      BigInt(tx.maxTime) - now > MAX_COSIGN_VALIDITY_SECONDS ||
+      BigInt(tx.maxTime) - BigInt(tx.minTime) > MAX_COSIGN_VALIDITY_SECONDS ||
       BigInt(tx.feeStroops) < BigInt(100) || BigInt(tx.feeStroops) > MAX_PREVIEW_FEE_STROOPS) throw Error("Invalid validity or fee");
   return tx;
 }
@@ -43,6 +43,7 @@ export function inspectCosignPackage(unsignedXdr: string, now: bigint) {
 export function combineCosignatures(unsignedXdr: string, signedCopies: readonly string[], account: unknown, now: bigint) {
   const summary = inspectCosignPackage(unsignedXdr, now);
   const policy = readCosignPolicy(account, summary.source);
+  if (signedCopies.length > 20) throw Error("Too many signature packages");
   if (BigInt(summary.sequence) !== BigInt(policy.sequence) + BigInt(1)) throw Error("Source sequence changed");
   const tx = TransactionBuilder.fromXDR(unsignedXdr, STELLAR_TESTNET_PASSPHRASE);
   if (!(tx instanceof Transaction)) throw Error("Invalid envelope");

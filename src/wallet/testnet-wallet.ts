@@ -1,3 +1,4 @@
+import { checkWalletSignature, freshPolicy, type ExtendedPackage } from "../lib/stellar/extended-payment";
 import { signReviewedClaim, type ClaimPreview } from "../lib/stellar/claim-attempt";
 import { isValidStellarPublicKey } from "../lib/stellar/address";
 import {
@@ -261,6 +262,23 @@ export class TestnetWallet implements WalletAdapter {
       if (this.state === session) return this.disconnect();
     }
     return this.state;
+  }
+
+  /** Explicit dedicated package review. No submission or private key access. */
+  public async signReviewedExtended(pkg: ExtendedPackage, options: { approved: boolean; signal?: AbortSignal; fetchImpl?: typeof fetch; now?: () => number }): Promise<{ ok: true; signedXdr: string } | { ok: false; message: string }> {
+    const signer = this.state.account?.address;
+    const session = this.state;
+    try {
+      if (!options.approved || !signer || !this.provider.signTransaction || options.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Explicit review and active Testnet wallet required");
+      const before = await freshPolicy(pkg, options);
+      if (!before.policy.signers.some(s => s.key === signer && s.weight > 0) || (pkg.kind === "contract" && signer !== before.summary.source)) throw Error("Wallet is not a current eligible signer");
+      if (this.state !== session || options.signal?.aborted || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet context changed");
+      const result = await this.provider.signTransaction(pkg.unsignedXdr, { address: signer, networkPassphrase: STELLAR_TESTNET_PASSPHRASE });
+      if (result.error || result.signerAddress !== signer || options.signal?.aborted || this.state !== session || !await this.confirmActiveTestnetAccount(signer)) throw Error("Wallet rejected or context changed");
+      const after = await freshPolicy(pkg, options);
+      if (this.state !== session || options.signal?.aborted) throw Error("Wallet context changed");
+      return { ok: true, signedXdr: checkWalletSignature(pkg, result.signedTxXdr, signer, after.account, BigInt(Math.floor((options.now ?? Date.now)() / 1000))) };
+    } catch { return { ok: false, message: "Wallet authorization refused or changed. No transaction was submitted." }; }
   }
 
   /** Validate and authorize one strict-receive payment, without broadcasting. */
