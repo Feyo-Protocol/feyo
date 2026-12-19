@@ -68,7 +68,7 @@ test('unseen failed submit retries the original envelope after reload', async ({
   await view.getByRole('button', { name: 'Submit signed payment' }).click();
   await expect(view.getByRole('button', { name: 'Retry same signed envelope' })).toBeEnabled();
   expect(state.posts).toHaveLength(1);
-  await page.reload();
+  await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(view).toContainText(state.hash);
   expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
@@ -88,7 +88,7 @@ test('two tabs share one broadcast for the saved envelope', async ({ page, conte
   await ledger(page, source, state);
   await ledger(sibling, source, state);
   const view = await sign(page, source);
-  await sibling.goto('/app');
+  await sibling.goto('/app', { waitUntil: 'networkidle' });
   await sibling.getByRole('button', { name: 'Connect Freighter' }).click();
   const buttons = [view, sibling.locator('.unsigned-preview')].map(panel => panel.getByRole('button', { name: 'Submit signed payment' }));
   await Promise.all(buttons.map(button => expect(button).toBeEnabled()));

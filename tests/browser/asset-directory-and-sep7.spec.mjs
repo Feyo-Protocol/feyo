@@ -60,5 +60,9 @@ test('asset search pages without repeating issuers and supports comparisons', as
   await page.getByRole('checkbox', { name: new RegExp(issuers[0]) }).check();
   await page.getByRole('checkbox', { name: new RegExp(issuers[10]) }).check();
   await expect(page.getByRole('region', { name: 'Selected issuer details' })).toContainText('Compare issuers');
-  await expect(page.getByRole('link', { name: 'Create a payment request for this asset' })).toHaveCount(2);
+  const requestLinks = page.getByRole('link', { name: 'Create a payment request for this asset' });
+  await expect(requestLinks).toHaveCount(2);
+  await requestLinks.first().click();
+  await expect(page.getByLabel('Exact asset code')).toHaveValue('USDC');
+  await expect(page.getByLabel('Full asset issuer address')).toHaveValue(issuers[0]);
 });

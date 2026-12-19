@@ -77,7 +77,7 @@ async function mockHorizon(page, { recipientStatus = 200, threshold = 1, sourceB
 }
 
 async function createDraft(page, address = walletAddress, destination = recipientAddress) {
-  await page.goto('/app');
+  await page.goto('/app', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(page.getByTestId('wallet-public-address')).toHaveText(address);
   await page.getByLabel('Recipient G-address or muxed M-address').fill(destination);
