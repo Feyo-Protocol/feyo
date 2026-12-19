@@ -253,7 +253,7 @@ test("parseTestnetAccountBalances: rejects malformed balance entries", () => {
       label: "unsupported asset type",
       payload: {
         account_id: ADDRESS,
-        balances: [{ balance: "1.0000000", asset_type: "liquidity_pool_shares" }],
+        balances: [{ balance: "1.0000000", asset_type: "unknown" }],
       },
     },
   ];
@@ -271,4 +271,15 @@ test("parseTestnetAccountBalances: does not misreport an empty balance list as m
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.value.balances, []);
+});
+
+test("keeps native and issued balances while counting omitted pool shares", () => {
+  const original = parseTestnetAccountBalances(ACCOUNT_FIXTURE, ADDRESS);
+  const withPool = parseTestnetAccountBalances({
+    ...ACCOUNT_FIXTURE,
+    balances: [...ACCOUNT_FIXTURE.balances, { asset_type: "liquidity_pool_shares", balance: "1" }],
+  }, ADDRESS);
+  assert.ok(original.ok && withPool.ok);
+  assert.deepEqual(withPool.value.balances, original.value.balances);
+  assert.equal(withPool.value.omittedPoolShares, 1);
 });

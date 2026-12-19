@@ -61,3 +61,13 @@ receipt path. It passes through the existing strict fragment parser.
 Other websites and malformed links are shown as untrusted text and never
 opened automatically. Scanning opens review only, not a draft or wallet
 signature. The site grants camera permission only to its own origin.
+
+## Import or export a SEP-7 link
+
+For native XLM requests, Feyo also creates a standard `web+stellar:pay` link
+with the explicit Stellar Testnet passphrase. Paste a link into the request
+creator and select **Review SEP-7 request** to see the normal review screen.
+Feyo accepts destination, exact amount, the Testnet passphrase and an optional
+plain-text sender message up to 300 characters. It refuses Mainnet or missing
+passphrases, transaction links, callbacks, memos, issued assets, signatures,
+origin domains, duplicate fields and malformed encodings.

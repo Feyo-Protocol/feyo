@@ -48,7 +48,7 @@ if (result.ok) {
 | `endpoint_unavailable` | Horizon returned a non-404 error status, available as `httpStatus`. |
 | `malformed_response` | The payload did not match the expected account shape. |
 
-Balances remain decimal strings so no floating-point conversion occurs. Issued assets retain their asset code and issuer, and unsupported asset types (such as liquidity pool shares) are rejected as malformed rather than being given an invented identity. Tests inject a mocked `fetch`; CI requires no live network access.
+Balances remain decimal strings so no floating-point conversion occurs. Issued assets retain their asset code and issuer, and liquidity pool shares are omitted and counted separately in the workspace. Other unknown asset types are rejected as malformed. Tests inject a mocked `fetch`; CI requires no live network access.
 
 ## Read-only Testnet recipient and trustline readiness
 

@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — Testnet balances, request links and asset discovery
+
+- Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
+- The workspace omits and counts liquidity pool positions. The request creator exports native XLM SEP-7, validates explicitly Testnet-only imports and opens the existing review screen. The asset directory reads bounded Horizon pages and compares exact code-plus-issuer identities. An issuer's stated domain and earliest visible transaction are observations, not trust or issuance guarantees.
+- Browser tests share the existing wallet and Horizon fixtures and exercise ambiguous POST outcomes, reload recovery, cross-tab coordination, wallet changes, expiry and corrupt storage. They use generated fixture keys only and do not perform live transfers.
+- The production build, type checks, docs checks, lint and offline tests were run on Node 24. Browser validation requires a compatible Chromium runner. Run the new browser specs and repeat the submission failure spec ten times before claiming browser coverage; retain any failures for review.
+
+
 ## 2026-12-19 — reproduced Freighter response-correlation failure; PR #142 final validation next
 
 - The complete integrated #142 run passed 366 units and all package/lint/docs/types/build gates, then had 144/145 browser passes with a path signing refusal before any signature or POST. Correct Horizon signer/sequence fixtures and the trace are retained in `merge-logs/142-reviewed-20261219/initial-browser-failure`. The previous main batch failure and earlier classic-wallet failure had similar wallet-check symptoms; do not call their initial runs green.
