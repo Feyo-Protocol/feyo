@@ -13,7 +13,11 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () => (await caches.open(CACHE)).match(OFFLINE).then(response => response || Response.error())));
+    event.respondWith(fetch(request).catch(async () => {
+      const cached = await (await caches.open(CACHE)).match(OFFLINE);
+      if (!cached) return Response.error();
+      return new Response(await cached.text(), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+    }));
   } else if (!url.search && STATIC.includes(url.pathname)) {
     event.respondWith(caches.open(CACHE).then(cache => cache.match(url.pathname)).then(response => response || fetch(request)));
   }

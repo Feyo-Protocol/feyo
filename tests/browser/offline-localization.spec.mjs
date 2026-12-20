@@ -1,0 +1,41 @@
+import { test, expect } from "@playwright/test";
+import { createServer } from "node:http";
+import { request } from "node:http";
+
+test("French preference persists and keeps the workspace within mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("fr");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.getByRole("heading", { name: "L’argent devrait circuler au rythme de votre produit." })).toBeVisible();
+  await page.goto("/app");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.getByRole("heading", { name: "Soldes Testnet" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+test("offline navigation shows no payment data", async ({ page, context, baseURL }) => {
+  let offline = false;
+  const proxy = createServer((req, res) => {
+    if (offline) { req.socket.destroy(); return; }
+    const upstream = request(new URL(req.url, baseURL), { method: req.method, headers: req.headers }, response => { res.writeHead(response.statusCode, response.headers); response.pipe(res); });
+    upstream.on("error", () => res.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise(resolve => proxy.listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + proxy.address().port;
+  try {
+  await page.goto(origin);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const keys = await page.evaluate(async () => {
+    const cache = await caches.open("feyo-offline-v1");
+    return (await cache.keys()).map(request => new URL(request.url).pathname).sort();
+  });
+  expect(keys).toEqual(["/pwa/icon-192.png", "/pwa/icon-512.png", "/pwa/offline.css", "/pwa/offline.html"]);
+  offline = true;
+  await page.goto(origin + "/app");
+  await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+  await expect(page.getByText("No payment will be queued or sent by this page.")).toBeVisible();
+  } finally { await context.close(); proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+});
