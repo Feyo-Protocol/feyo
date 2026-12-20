@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
+import { GroupPayment } from "@/components/payment/GroupPayment";
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
 import { parseStellarDestination } from "@/lib/stellar/address";
 import { STELLAR_TESTNET_PASSPHRASE } from "@/lib/stellar/network";
@@ -32,7 +33,7 @@ export default function BatchPayoutWorkspace() {
   const source = wallet.status === "connected" && wallet.account?.network.networkPassphrase === STELLAR_TESTNET_PASSPHRASE && wallet.account.network.network.toUpperCase() === "TESTNET" ? wallet.account.address : undefined;
   const sessionKey = [wallet.status, wallet.account?.address, wallet.account?.network.network, wallet.account?.network.networkPassphrase].join(":");
   return <main className="workspace-shell batch-workspace">
-    <header className="workspace-nav"><Link className="workspace-brand" href="/app"><span>f</span> feyo</Link><nav aria-label="Batch payout navigation"><Link href="/app">Workspace</Link><Link href="/docs/payments">Payment docs</Link></nav><span className="network-pill"><i /> Stellar Testnet</span></header>
+    <header className="workspace-nav"><Link className="workspace-brand" href="/app"><span>f</span> feyo</Link><nav aria-label="Batch payout navigation"><Link href="/app">Workspace</Link><Link href="/app/recipients">Saved recipients</Link><Link href="/docs/payments">Payment docs</Link></nav><span className="network-pill"><i /> Stellar Testnet</span></header>
     <section className="workspace-heading"><div><p className="workspace-eyebrow">Multi-payment transaction · Testnet only</p><h1>Batch payouts</h1><p>Upload up to 100 classic payments, review every row, sign once, then verify every recipient row.</p></div></section>
     <section className="workspace-card" aria-labelledby="batch-wallet-title"><h2 id="batch-wallet-title">Connect Freighter</h2><WalletConnection adapter={adapter} onStateChange={setWallet} /></section>
     <BatchSession key={sessionKey} source={source} adapter={adapter} />
@@ -148,6 +149,7 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
   const previewRows = displayed?.rows ?? (parsed?.ok ? parsed.batch.rows : []);
   return <section className="workspace-card" aria-labelledby="batch-upload-title"><p className="card-kicker">02 / CSV</p><h2 id="batch-upload-title">Upload payment rows</h2>
     <p>Required header: <code>recipient,amount,asset</code>. Asset is <code>XLM</code> or <code>CODE:G_ISSUER</code>. Quoted CSV fields are supported. Any invalid row refuses the whole batch.</p>
+    <GroupPayment disabled={busy || !!saved} connected={!!source} onRows={text => { setCsv(text); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); setMessage("Group rows added below. Build the preview to run every batch check."); }} />
     <label htmlFor="batch-file">CSV file</label><input id="batch-file" type="file" accept=".csv,text/csv" disabled={busy || !!saved} onChange={event => void loadFile(event.currentTarget.files?.[0])} />
     <label htmlFor="batch-csv">CSV contents</label><textarea id="batch-csv" rows={8} value={csv} disabled={busy || !!saved} onChange={event => { setCsv(event.target.value); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); }} placeholder={SAMPLE} />
     <div className="wallet-actions"><button className="refresh-button" type="button" disabled={busy || !!saved} onClick={() => { setCsv(SAMPLE); setPreview(null); setIssues([]); setResult(null); setAcknowledged(false); }}>Load sample</button><button className="wallet-button wallet-button-primary" type="button" disabled={!source || !csv.trim() || busy || conflict || pendingAttempt?.status !== "empty"} onClick={() => void buildPreview()}>{busy ? "Working…" : "Validate and build preview"}</button>{busy && <button className="refresh-button" type="button" onClick={cancel}>Stop waiting</button>}</div>

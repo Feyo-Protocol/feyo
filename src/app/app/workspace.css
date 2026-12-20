@@ -219,3 +219,19 @@
 .extended-payment-review label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: 8px; }
 .extended-payment-review input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #087f65; }
 .extended-payment-warning { color: #8a5a12; background: #fffbf2; border: 1px solid #f1dfb9; border-radius: 7px; padding: 8px; }
+
+/* Saved recipient import, export and groups (#152). */
+.recipient-tools > .workspace-card { margin-bottom: 18px; overflow-wrap: anywhere; }
+.recipient-tools h2 { margin: 0 0 10px; font-size: 1.2rem; }
+.recipient-tools h3 { margin: 16px 0 6px; font-size: .95rem; }
+.recipient-tools p, .recipient-tools li { font-size: .82rem; line-height: 1.6; }
+.recipient-tools input[type="file"] { display: block; max-width: 100%; margin: 8px 0 14px; }
+.recipient-tools .check-row, .group-payment .check-row { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; font-size: .82rem; }
+.recipient-tools .check-row input, .group-payment .check-row input { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
+.recipient-groups { display: grid; gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+.recipient-groups > li { padding: 14px; border: 1px solid #dce4ed; border-radius: 10px; }
+.group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.group-payment { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid #dce4ed; border-radius: 10px; overflow-wrap: anywhere; }
+.group-payment legend { padding: 0 6px; font-size: .8rem; font-weight: 750; }
+.group-payment ul { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.group-payment code { display: block; font-size: .72rem; }

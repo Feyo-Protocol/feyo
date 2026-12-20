@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — Recipient CSV and groups (#152)
+
+- Branch `feat/recipient-groups-csv`, based on `61204a2`. Pushed for review; not merged or deployed.
+- `/app/recipients` exports saved recipients as CSV and imports a file after a review that marks each row new, existing or invalid with its row number and reason. Nothing is saved before confirmation, and lookalike addresses need a separate acknowledgement. Labels that a spreadsheet could run as a formula are exported with a leading apostrophe, which import removes again.
+- Groups are stored under `feyo.testnet.recipient-groups.v1` as addresses only. `saveRecipients` writes recipients and groups together with rollback, so a deleted recipient leaves its groups. Groups are included in encrypted backup and restore.
+- A group opens at `/app/batch#group=<name>`; the name stays in the fragment and is not sent to the server. Entered amounts become ordinary batch CSV, so `parsePaymentBatchCsv` and the later checks in `batch.ts` are unchanged. The CSV reader moved from `batch.ts` to `csv.ts` without changing its rules.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/recipient-csv.test.ts` and `tests/browser/recipient-groups.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
