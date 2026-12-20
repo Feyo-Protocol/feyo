@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — Error pages, workspace panel error boundaries, and Stellar service status (#154)
+
+- Branch `feat/reliability-error-status-154` adds `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/app/error.tsx`, `src/app/status/page.tsx`, `src/components/reliability/ErrorFallbackView.tsx`, `src/components/reliability/PanelErrorBoundary.tsx`, `src/components/reliability/ServiceStatusBanner.tsx`, `src/lib/reliability/saved-attempts.ts`, and `src/lib/reliability/service-status-polling.ts`.
+- Large workspace panels in `src/app/app/Workspace.tsx` are wrapped in `<PanelErrorBoundary>` so a crash in one panel leaves sibling panels working. Error screens never show or log addresses, XDR, or stack traces, warn users not to pay again whenever any saved Testnet attempt key exists in storage, and reset display state only on "Try again".
+- `ServiceStatusBanner` and `/status` reuse `src/lib/stellar/network-status.ts` to show Horizon and Stellar RPC states (`working`, `slow`, `unavailable`, `unknown`), latest ledger, and typical fee as information-only indicators, pausing refresh while `document.hidden` is true, and linking from network errors.
+- Verification run locally: `npm test` (457 passing, 1 opt-in live skipped), `npm run lint`, `npm run docs:check`, `npm run docs:search:check`, `npx next typegen && npx tsc --noEmit`, `npm run build`, `git diff --check`. Playwright browser and page-weight checks run in GitHub Actions CI.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.

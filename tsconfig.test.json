@@ -11,11 +11,13 @@
   "include": [
     "src/components/payment/**/*.ts",
     "src/components/payment/**/*.tsx",
+    "src/components/reliability/**/*.tsx",
     "src/components/wallet/**/*.ts",
     "src/components/wallet/**/*.tsx",
     "src/lib/**/*.ts",
     "src/wallet/**/*.ts",
     "src/app/docs/search.ts",
+    "src/app/not-found.tsx",
     "tests/**/*.ts",
     "tests/**/*.tsx"
   ],
