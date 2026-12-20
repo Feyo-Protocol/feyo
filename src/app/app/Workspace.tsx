@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
-import { IncomingPayments } from "@/components/payment/IncomingPayments";
 
 
 
@@ -42,6 +41,8 @@ const loadClaims = () => import("@/components/payment/ClaimableBalances").then(m
 const loadPath = () => import("@/components/payment/PathPaymentPanel").then(m => m.PathPaymentPanel);
 const loadAnchor = () => import("@/components/payment/TestAnchorPanel").then(m => m.TestAnchorPanel);
 const loadStatement = () => import("@/components/payment/AccountStatement").then(m => m.AccountStatement);
+// Shown only with a connected account, so it is not part of the first page load.
+const loadIncoming = () => import("@/components/payment/IncomingPayments").then(m => m.IncomingPayments);
 const loadBackup = () => import("@/components/payment/BackupSettings").then(m => m.BackupSettings);
 
 type BalanceState = { address: string; balances: StellarAssetBalance[]; omittedPoolShares: number; rpcLedger?: number; observation?: ReadObservation } | { address: string; error: StellarBalanceError } | null;
@@ -314,7 +315,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <PanelBoundary title="Shared account and contract payments"><ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} /></PanelBoundary>
         <PanelBoundary title="Path payments"><DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} /></PanelBoundary>
         <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>
-        {activeAddress && <PanelBoundary title="Incoming payments"><IncomingPayments key={`incoming|${verificationContextKey}`} account={activeAddress} onVerify={openInVerify} /></PanelBoundary>}
+        {activeAddress && <PanelBoundary title="Incoming payments"><DeferredPanel key={`incoming|${verificationContextKey}`} title="incoming payments" autoOpen load={loadIncoming} panelProps={{ account: activeAddress, onVerify: openInVerify }} /></PanelBoundary>}
         <PanelBoundary title="Payment verification"><PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} /></PanelBoundary>
         <PanelBoundary title="Encrypted backup"><DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} /></PanelBoundary>
       </div>

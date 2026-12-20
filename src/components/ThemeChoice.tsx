@@ -57,6 +57,6 @@ export function ThemeChoice() {
       <option value="light">Light</option>
       <option value="dark">Dark</option>
     </select>
-    <span role="status">{notice}</span>
+    {notice && <span role="alert">{notice}</span>}
   </footer>;
 }
