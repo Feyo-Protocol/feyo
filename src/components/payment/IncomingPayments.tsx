@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PaymentWatch } from "./PaymentWatch";
 import { parsePaymentAmount } from "@/lib/payments/money";
 import { isValidStellarPublicKey } from "@/lib/stellar/address";
 import {
@@ -42,6 +43,14 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
+
+  const onPayments = useCallback((payments: IncomingPayment[]) => {
+    setList(previous => {
+      const byId = new Map((previous?.payments ?? []).map(p => [p.operationId, p]));
+      for (const payment of payments) byId.set(payment.operationId, payment);
+      return { payments: [...byId.values()].sort((a, b) => BigInt(a.operationId) > BigInt(b.operationId) ? -1 : 1), nextCursor: previous?.nextCursor ?? null, leftOut: previous?.leftOut ?? { outgoing: 0, path_payment: 0, create_account: 0, failed: 0, other: 0, malformed: 0 } };
+    });
+  }, []);
 
   async function read(cursor?: string) {
     controller.current?.abort();
@@ -85,6 +94,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
       </div>
       <p className="form-intro">Classic payments received by <code title={account}>{short(account)}</code>, newest first, from Testnet Horizon. A row here is not a receipt; open it in Verify to check the exact transaction.</p>
 
+      <PaymentWatch account={account} onPayments={onPayments} />
       <fieldset className="incoming-filter">
         <legend>Compare with a request</legend>
         <label htmlFor="incoming-filter-asset">Asset</label>

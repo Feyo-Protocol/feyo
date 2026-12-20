@@ -28,10 +28,13 @@ jobs:
         run: npm ci --prefix packages/mcp-server
       - name: MCP client and read-only boundary tests
         run: npm test --prefix packages/mcp-server
+      - run: npm run telegram:build
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run build
-      - name: Install Chromium for accessibility tests
-        run: npx playwright install --with-deps chromium
+      - name: Install browser engines for regression tests
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Browser navigation and accessibility regression tests
         run: bash scripts/check-a11y.sh
+      - name: Production JavaScript budgets
+        run: node scripts/check-page-weight.mjs

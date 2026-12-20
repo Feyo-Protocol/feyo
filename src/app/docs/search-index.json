@@ -186,6 +186,18 @@
     "summary": "Do not add live payouts, custody of user private keys, or claims about unimplemented API/MCP behavior without a reviewed implementation and tests. Read Contributing before open"
   },
   {
+    "href": "/docs/getting-started#first-testnet-payment-checklist",
+    "title": "Getting started",
+    "section": "First Testnet payment checklist",
+    "summary": "The workspace checklist follows the connected account and the classic payment controls: connect, fund, create a draft, review and sign, submit, then verify. Submitting or an un"
+  },
+  {
+    "href": "/docs/getting-started#optional-tools-and-incoming-alerts",
+    "title": "Getting started",
+    "section": "Optional tools and incoming alerts",
+    "summary": "The read-only statement, test-anchor tool and encrypted backup load when opened. A failed load offers a retry; it does not retry a payment. The saved-attempt presence warning i"
+  },
+  {
     "href": "/docs/issued-assets",
     "title": "Issued assets on Testnet",
     "section": "",
