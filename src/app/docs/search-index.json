@@ -402,6 +402,228 @@
     "summary": "The workspace can register a device passkey and derive a prospective contract address. The connected classic wallet pays deployment fees; no relayer or private-key entry is use"
   },
   {
+    "href": "/docs/reference/checkout",
+    "title": "Checkout API reference",
+    "section": "",
+    "summary": "Functions and types for Testnet payment request links and for watching possible matches. Nothing here holds keys, signs or submits a transaction."
+  },
+  {
+    "href": "/docs/reference/checkout#functions",
+    "title": "Checkout API reference",
+    "section": "Functions",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/checkout#createcheckoutlink",
+    "title": "Checkout API reference",
+    "section": "createCheckoutLink",
+    "summary": "Creates a reusable Testnet request URL using Feyo's existing request format. It is not an authenticated order, invoice, or payment receipt."
+  },
+  {
+    "href": "/docs/reference/checkout#registercheckoutstatuselement",
+    "title": "Checkout API reference",
+    "section": "registerCheckoutStatusElement",
+    "summary": "Registers a small dependency-free custom element for a checkout status."
+  },
+  {
+    "href": "/docs/reference/checkout#watchforpossiblepayments",
+    "title": "Checkout API reference",
+    "section": "watchForPossiblePayments",
+    "summary": "Watches read-only incoming Testnet records for possible matches. Because request links have no unique reference, a match only means that a payment with this exact amount and as"
+  },
+  {
+    "href": "/docs/reference/checkout#types",
+    "title": "Checkout API reference",
+    "section": "Types",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutstatusdetails",
+    "title": "Checkout API reference",
+    "section": "CheckoutStatusDetails",
+    "summary": "The request shown by the status element, and the link that opens it."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutwatchhandle",
+    "title": "Checkout API reference",
+    "section": "CheckoutWatchHandle",
+    "summary": "Controls a running watch."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutwatchoptions",
+    "title": "Checkout API reference",
+    "section": "CheckoutWatchOptions",
+    "summary": "Settings and callbacks for watchForPossiblePayments. Errors thrown by callbacks are ignored."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutwatchstatus",
+    "title": "Checkout API reference",
+    "section": "CheckoutWatchStatus",
+    "summary": "The state of a payment watch. No status proves that an order was paid."
+  },
+  {
+    "href": "/docs/reference/checkout#createcheckoutlinkresult",
+    "title": "Checkout API reference",
+    "section": "CreateCheckoutLinkResult",
+    "summary": "Either the request and its link, or a message saying what to correct. A link is not a payment."
+  },
+  {
+    "href": "/docs/reference/checkout#incomingasset",
+    "title": "Checkout API reference",
+    "section": "IncomingAsset",
+    "summary": "Native XLM, or an issued asset named by its exact code and issuer."
+  },
+  {
+    "href": "/docs/reference/checkout#incomingpayment",
+    "title": "Checkout API reference",
+    "section": "IncomingPayment",
+    "summary": "One successful classic payment listed by Horizon for an account. It is not a receipt for an order."
+  },
+  {
+    "href": "/docs/reference/checkout#requestissuedasset",
+    "title": "Checkout API reference",
+    "section": "RequestIssuedAsset",
+    "summary": "An exact issued asset: the same code with another issuer is a different asset."
+  },
+  {
+    "href": "/docs/reference/checkout#testnetpaymentrequest",
+    "title": "Checkout API reference",
+    "section": "TestnetPaymentRequest",
+    "summary": "An unauthenticated reusable request, never payment or invoice evidence."
+  },
+  {
+    "href": "/docs/reference/verifier",
+    "title": "Verifier API reference",
+    "section": "",
+    "summary": "Read-only functions and types for checking one exact classic payment on Stellar Testnet. Nothing here builds, signs or submits a transaction."
+  },
+  {
+    "href": "/docs/reference/verifier#functions",
+    "title": "Verifier API reference",
+    "section": "Functions",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/verifier#createtestnethorizonverificationclient",
+    "title": "Verifier API reference",
+    "section": "createTestnetHorizonVerificationClient",
+    "summary": "Creates a client locked to the official public Stellar Testnet Horizon URL."
+  },
+  {
+    "href": "/docs/reference/verifier#isverifiedtestnetpaymentevidence",
+    "title": "Verifier API reference",
+    "section": "isVerifiedTestnetPaymentEvidence",
+    "summary": "Runtime provenance check. Plain objects and deserialized booleans cannot become trusted verification evidence without a new Horizon verification."
+  },
+  {
+    "href": "/docs/reference/verifier#preparetestnetpaymentverification",
+    "title": "Verifier API reference",
+    "section": "prepareTestnetPaymentVerification",
+    "summary": "Converts user-facing decimal fields into the verifier's exact input type. This is the shared preflight boundary used before any Horizon request."
+  },
+  {
+    "href": "/docs/reference/verifier#verifytestnetpaymentwithtimeout",
+    "title": "Verifier API reference",
+    "section": "verifyTestnetPaymentWithTimeout",
+    "summary": "Runs the existing verifier with one bounded signal. Callers may also abort the request when form, wallet, network, or component context changes."
+  },
+  {
+    "href": "/docs/reference/verifier#constants",
+    "title": "Verifier API reference",
+    "section": "Constants",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/verifier#default_verification_timeout_ms",
+    "title": "Verifier API reference",
+    "section": "DEFAULTVERIFICATIONTIMEOUTMS",
+    "summary": "Time limit for one whole check, in milliseconds, when no timeoutMs is given."
+  },
+  {
+    "href": "/docs/reference/verifier#types",
+    "title": "Verifier API reference",
+    "section": "Types",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/verifier#createtestnethorizonclientoptions",
+    "title": "Verifier API reference",
+    "section": "CreateTestnetHorizonClientOptions",
+    "summary": "Options for createTestnetHorizonVerificationClient."
+  },
+  {
+    "href": "/docs/reference/verifier#expectedtestnetpayment",
+    "title": "Verifier API reference",
+    "section": "ExpectedTestnetPayment",
+    "summary": "The exact payment to look for. Create it with prepareTestnetPaymentVerification."
+  },
+  {
+    "href": "/docs/reference/verifier#paymentmismatchfield",
+    "title": "Verifier API reference",
+    "section": "PaymentMismatchField",
+    "summary": "A part of the expected payment that the ledger does not match."
+  },
+  {
+    "href": "/docs/reference/verifier#preparedtestnetpaymentverification",
+    "title": "Verifier API reference",
+    "section": "PreparedTestnetPaymentVerification",
+    "summary": "Either a checked expectation or the list of input problems. ok: true says only that the input is well formed; nothing was looked up."
+  },
+  {
+    "href": "/docs/reference/verifier#testnethorizonverificationclient",
+    "title": "Verifier API reference",
+    "section": "TestnetHorizonVerificationClient",
+    "summary": "The two read-only Horizon requests a check needs. The verifier refuses a client for another URL or network."
+  },
+  {
+    "href": "/docs/reference/verifier#testnetpaymentasset",
+    "title": "Verifier API reference",
+    "section": "TestnetPaymentAsset",
+    "summary": "Native XLM, or an issued asset named by its exact code and issuer. The same code from another issuer is a different asset."
+  },
+  {
+    "href": "/docs/reference/verifier#testnetpaymentverificationforminput",
+    "title": "Verifier API reference",
+    "section": "TestnetPaymentVerificationFormInput",
+    "summary": "Text input for a check. assetCode and issuer are used only when assetType is \"issued\"."
+  },
+  {
+    "href": "/docs/reference/verifier#testnetpaymentverificationresult",
+    "title": "Verifier API reference",
+    "section": "TestnetPaymentVerificationResult",
+    "summary": "The result of one check. Only verified confirms the payment. Every other status says nothing about other transactions."
+  },
+  {
+    "href": "/docs/reference/verifier#verificationinputfield",
+    "title": "Verifier API reference",
+    "section": "VerificationInputField",
+    "summary": "The form field that an input problem belongs to."
+  },
+  {
+    "href": "/docs/reference/verifier#verificationinputissue",
+    "title": "Verifier API reference",
+    "section": "VerificationInputIssue",
+    "summary": "One problem with the input, with a message that can be shown to the user."
+  },
+  {
+    "href": "/docs/reference/verifier#verificationstage",
+    "title": "Verifier API reference",
+    "section": "VerificationStage",
+    "summary": "The Horizon request that a problem happened in."
+  },
+  {
+    "href": "/docs/reference/verifier#verifiedtestnetpaymentevidence",
+    "title": "Verifier API reference",
+    "section": "VerifiedTestnetPaymentEvidence",
+    "summary": "The matching payment operation read from Horizon. It is trusted only as the original object in the process that made it: a copy or stored JSON is not evidence. Check with isVer"
+  },
+  {
+    "href": "/docs/reference/verifier#verifytestnetpaymentwithtimeoutoptions",
+    "title": "Verifier API reference",
+    "section": "VerifyTestnetPaymentWithTimeoutOptions",
+    "summary": "Options for verifyTestnetPaymentWithTimeout: a Horizon client, an abort signal, a clock now for tests, and the time limit."
+  },
+  {
     "href": "/docs/roadmap",
     "title": "Roadmap",
     "section": "",

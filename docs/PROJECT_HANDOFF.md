@@ -24,6 +24,14 @@
 - A group opens at `/app/batch#group=<name>`; the name stays in the fragment and is not sent to the server. Entered amounts become ordinary batch CSV, so `parsePaymentBatchCsv` and the later checks in `batch.ts` are unchanged. The CSV reader moved from `batch.ts` to `csv.ts` without changing its rules.
 - Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/recipient-csv.test.ts` and `tests/browser/recipient-groups.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
 
+## 2026-12-20 — Checked package files and API reference (#155)
+
+- Branch `ci/package-release-reference`, based on `61204a2`. Pushed for review; not merged or deployed.
+- The manual `Package release files` workflow builds, tests, packs and checks the verifier and checkout packages, then saves the files with `SHA256SUMS` as a run artifact. It has read-only permission, no secrets and actions pinned to commits. It does not publish. See `docs/PACKAGE_RELEASE.md`.
+- `scripts/generate-api-reference.mjs` writes `/docs/reference/verifier` and `/docs/reference/checkout` from the types and comments with the installed TypeScript compiler, so there is no new dependency. CI runs it with `--check`. It fails on an export without a description or a status without "Proves" and "Does not prove" text.
+- The checkout package now also exports the request and incoming payment types its functions already use. No runtime behavior changed.
+- Lint, types, docs checks, the production build and a local pack with checksum verification were run. The unit, package and browser tests were not run locally and rely on CI, and the workflow itself has not been run on GitHub because it must first exist on a default branch. Next: read the CI result, then run the workflow once on a fork.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.

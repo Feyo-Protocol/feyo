@@ -12,8 +12,19 @@ import {
 } from "../../src/lib/stellar/incoming-payments";
 import { parseStellarDestination } from "../../src/lib/stellar/address";
 
+export type { RequestIssuedAsset, TestnetPaymentRequest } from "../../src/lib/payments/request";
+export type { IncomingAsset, IncomingPayment } from "../../src/lib/stellar/incoming-payments";
+
+/**
+ * The state of a payment watch. No status proves that an order was paid.
+ *
+ * @status waiting Proves: the watch started and has not reported a match. Does not prove: that no payment was made.
+ * @status possible_match_found Proves: Horizon listed a successful incoming payment to this destination with the exact amount and asset. Does not prove: that it belongs to this order, because request links carry no unique reference. Verify the exact transaction before fulfilling an order.
+ * @status expired Proves: the watch reached its time limit or its settings were refused. Does not prove: that no payment was or will be made.
+ */
 export type CheckoutWatchStatus = "waiting" | "possible_match_found" | "expired";
 
+/** Either the request and its link, or a message saying what to correct. A link is not a payment. */
 export type CreateCheckoutLinkResult = {
   ok: true;
   request: TestnetPaymentRequest;
@@ -48,6 +59,7 @@ export function createCheckoutLink(
   return { ok: true, request: created.request, url: base.toString() };
 }
 
+/** Settings and callbacks for `watchForPossiblePayments`. Errors thrown by callbacks are ignored. */
 export interface CheckoutWatchOptions {
   /** Only report payments at or after this time. Defaults to the watch start. */
   since?: Date;
@@ -63,6 +75,7 @@ export interface CheckoutWatchOptions {
   onError?: (message: string) => void;
 }
 
+/** Controls a running watch. */
 export interface CheckoutWatchHandle {
   /** Stops the read-only watcher. It never signs or submits a transaction. */
   stop(): void;
@@ -201,6 +214,7 @@ export function watchForPossiblePayments(
   return { stop: () => end("stopped"), done };
 }
 
+/** The request shown by the status element, and the link that opens it. */
 export interface CheckoutStatusDetails {
   request: TestnetPaymentRequest;
   requestUrl: string;
