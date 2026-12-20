@@ -229,9 +229,9 @@
 .recipient-tools .check-row, .group-payment .check-row { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; font-size: .82rem; }
 .recipient-tools .check-row input, .group-payment .check-row input { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
 .recipient-groups { display: grid; gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
-.recipient-groups > li { padding: 14px; border: 1px solid #dce4ed; border-radius: 10px; }
+.recipient-groups > li { padding: 14px; border: 1px solid var(--line, #dce4ed); border-radius: 10px; }
 .group-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.group-payment { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid #dce4ed; border-radius: 10px; overflow-wrap: anywhere; }
+.group-payment { min-width: 0; margin: 16px 0; padding: 14px; border: 1px solid var(--line, #dce4ed); border-radius: 10px; overflow-wrap: anywhere; }
 .group-payment legend { padding: 0 6px; font-size: .8rem; font-weight: 750; }
 .group-payment ul { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
 .group-payment code { display: block; font-size: .72rem; }
