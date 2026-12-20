@@ -32,6 +32,7 @@ async function ledger(page, source, state) {
     if (request.method() === 'POST') {
       const envelope = new URLSearchParams(request.postData() ?? '').get('tx');
       state.posts.push(envelope);
+      state.saved.push(await page.evaluate(source => JSON.parse(localStorage.getItem('feyo.testnet.payment-attempt.v1.' + source)), source));
       state.hash = Buffer.from(TransactionBuilder.fromXDR(envelope, testnetPassphrase).hash()).toString('hex');
       if (state.landOnPost) state.landed = true;
       if (state.abortFirst && state.posts.length === 1) return route.abort('timedout');
@@ -47,7 +48,15 @@ async function ledger(page, source, state) {
   });
 }
 
-const fresh = () => ({ posts: [], lookups: [], landed: false, hash: '' });
+const fresh = () => ({ posts: [], saved: [], lookups: [], landed: false, hash: '' });
+
+function expectSavedPosts(state) {
+  expect(state.saved).toHaveLength(state.posts.length);
+  for (const [index, envelope] of state.posts.entries()) {
+    expect(state.saved[index]?.broadcastRequested).toBe(true);
+    expect(envelope).toBe(state.saved[index]?.signedXdr);
+  }
+}
 
 test('lost POST response reconciles one landed transaction', async ({ page }) => {
   const source = await setup(page);
@@ -57,6 +66,7 @@ test('lost POST response reconciles one landed transaction', async ({ page }) =>
   await view.getByRole('button', { name: 'Submit signed payment' }).click();
   await expect(view).toContainText('Payment verified on Testnet');
   expect(state.posts).toHaveLength(1);
+  expectSavedPosts(state);
   expect(state.lookups).toContain('/transactions/' + state.hash);
 });
 
@@ -68,6 +78,7 @@ test('unseen failed submit retries the original envelope after reload', async ({
   await view.getByRole('button', { name: 'Submit signed payment' }).click();
   await expect(view.getByRole('button', { name: 'Retry same signed envelope' })).toBeEnabled();
   expect(state.posts).toHaveLength(1);
+  expectSavedPosts(state);
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Connect Freighter' }).click();
   await expect(view).toContainText(state.hash);
@@ -76,6 +87,7 @@ test('unseen failed submit retries the original envelope after reload', async ({
   await view.getByRole('button', { name: 'Retry same signed envelope' }).click();
   await expect(view).toContainText('Payment verified on Testnet');
   expect(state.posts).toEqual([state.posts[0], state.posts[0]]);
+  expectSavedPosts(state);
   expect(await page.evaluate(() => window.__feyoSignRequests)).toEqual([]);
 });
 
@@ -95,6 +107,7 @@ test('two tabs share one broadcast for the saved envelope', async ({ page, conte
   await Promise.all(buttons.map(button => button.click()));
   await expect.poll(() => state.lookups.filter(path => path.endsWith('/operations')).length).toBeGreaterThan(0);
   expect(state.posts).toHaveLength(1);
+  expectSavedPosts(state);
   expect(await sibling.evaluate(() => window.__feyoSignRequests)).toEqual([]);
 });
 

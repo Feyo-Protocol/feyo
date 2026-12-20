@@ -1,0 +1,35 @@
+name: Submission Safety Regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/submission-safety.yml'
+      - 'scripts/check-submission-regressions.mjs'
+      - 'src/lib/stellar/payment-attempt.ts'
+      - 'src/components/payment/UnsignedPaymentPreview.tsx'
+      - 'tests/browser/submission-failures.spec.mjs'
+      - 'tests/browser/helpers/payment-fixtures.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  submission-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FEYO_RUN_SUBMISSION_REGRESSIONS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci
+      - run: npm run verifier:build
+      - run: npm run checkout:build
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Ten submission repetitions and three assertion-checked safety mutations
+        run: node scripts/check-submission-regressions.mjs

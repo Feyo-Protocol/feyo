@@ -49,7 +49,13 @@ test('asset search pages without repeating issuers and supports comparisons', as
     const cursor = new URL(route.request().url()).searchParams.get('cursor');
     return route.fulfill({ json: { _embedded: { records: cursor === '10' ? assets.slice(9) : assets.slice(0, 10) } } });
   });
-  await page.route('https://horizon-testnet.stellar.org/accounts/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('https://horizon-testnet.stellar.org/accounts/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.includes(issuers[0])) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: path.endsWith('/transactions')
+      ? { _embedded: { records: [{ created_at: '2026-12-01T12:00:00.000Z' }] } }
+      : { account_id: issuers[0], home_domain: 'issuer.example', thresholds: { med_threshold: 1 }, signers: [{ weight: 1 }] } });
+  });
   await page.goto('/app/assets');
   await page.getByLabel('Exact asset code').fill('USDC');
   await page.getByRole('button', { name: 'Search Testnet assets' }).click();
@@ -60,6 +66,12 @@ test('asset search pages without repeating issuers and supports comparisons', as
   await page.getByRole('checkbox', { name: new RegExp(issuers[0]) }).check();
   await page.getByRole('checkbox', { name: new RegExp(issuers[10]) }).check();
   await expect(page.getByRole('region', { name: 'Selected issuer details' })).toContainText('Compare issuers');
+  const comparison = page.getByRole('region', { name: 'Selected issuer details' });
+  await expect(comparison.locator('article')).toHaveCount(2);
+  await expect(comparison.locator('article').filter({ hasText: issuers[0] })).toContainText('issuer.example');
+  const unavailableIssuer = comparison.locator('article').filter({ hasText: issuers[10] });
+  await expect(unavailableIssuer.getByText('Loading…', { exact: true })).toHaveCount(0);
+  await expect(unavailableIssuer).toContainText('Unavailable');
   const requestLinks = page.getByRole('link', { name: 'Create a payment request for this asset' });
   await expect(requestLinks).toHaveCount(2);
   await requestLinks.first().click();
