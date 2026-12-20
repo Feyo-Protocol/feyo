@@ -2,7 +2,7 @@
 
 ## 2026-12-20 — Dark workspace and accessibility scan (#153)
 
-- Branch `feat/dark-workspace-a11y`, based on `61204a2`. Pushed for review; not merged or deployed.
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/dark-workspace-a11y`), based on `61204a2`. Pushed for review; not merged or deployed.
 - All workspace, wallet and docs colors are shared variables in `globals.css`, each holding a light and a dark value. New styles should use these variables. The landing page keeps its one fixed palette in both themes. QR codes keep their own black on white.
 - A System, Light or Dark choice is shown below every `/app` and docs page. An inline script with the request's CSP nonce sets the theme before the first paint; `ThemeSync` follows system changes and other tabs.
 - Adds `@axe-core/playwright` 4.14.1, approved in #153. `tests/browser/accessibility.spec.mjs` scans the landing page, docs and every `/app` page found on disk, plus error states, in both themes. No rule is turned off.
@@ -10,7 +10,7 @@
 
 ## 2026-12-20 — Error pages, panel boundaries and Stellar service status (#154)
 
-- Branch `feat/error-pages-status`, based on `61204a2`. Pushed for review; not merged or deployed.
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/error-pages-status`), based on `61204a2`. Pushed for review; not merged or deployed.
 - Adds `not-found`, `error` and `global-error` pages and a `PanelBoundary` around each workspace, batch, receipt and issuer panel. Retrying only mounts a page or panel again; signing and submission still need their own explicit clicks. A saved attempt of any kind, or unreadable storage, shows a "do not pay again yet" warning.
 - In production an inline script with the request's CSP nonce replaces `console.error` before the framework loads, because Next.js otherwise prints caught errors with their message and stack.
 - `/app/status` shows Horizon and Stellar RPC with latest ledger and typical fee, refreshes every 30 seconds and stops while hidden. It is information only and no payment module imports it. RPC counts as slow after a 4-second answer or when more than 6 ledgers behind Horizon.
@@ -18,7 +18,7 @@
 
 ## 2026-12-20 — Recipient CSV and groups (#152)
 
-- Branch `feat/recipient-groups-csv`, based on `61204a2`. Pushed for review; not merged or deployed.
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/recipient-groups-csv`), based on `61204a2`. Pushed for review; not merged or deployed.
 - `/app/recipients` exports saved recipients as CSV and imports a file after a review that marks each row new, existing or invalid with its row number and reason. Nothing is saved before confirmation, and lookalike addresses need a separate acknowledgement. Labels that a spreadsheet could run as a formula are exported with a leading apostrophe, which import removes again.
 - Groups are stored under `feyo.testnet.recipient-groups.v1` as addresses only. `saveRecipients` writes recipients and groups together with rollback, so a deleted recipient leaves its groups. Groups are included in encrypted backup and restore.
 - A group opens at `/app/batch#group=<name>`; the name stays in the fragment and is not sent to the server. Entered amounts become ordinary batch CSV, so `parsePaymentBatchCsv` and the later checks in `batch.ts` are unchanged. The CSV reader moved from `batch.ts` to `csv.ts` without changing its rules.
@@ -26,7 +26,7 @@
 
 ## 2026-12-20 — Checked package files and API reference (#155)
 
-- Branch `ci/package-release-reference`, based on `61204a2`. Pushed for review; not merged or deployed.
+- Branch `feat/reliability-recipients-theme-release` (combined from `ci/package-release-reference`), based on `61204a2`. Pushed for review; not merged or deployed.
 - The manual `Package release files` workflow builds, tests, packs and checks the verifier and checkout packages, then saves the files with `SHA256SUMS` as a run artifact. It has read-only permission, no secrets and actions pinned to commits. It does not publish. See `docs/PACKAGE_RELEASE.md`.
 - `scripts/generate-api-reference.mjs` writes `/docs/reference/verifier` and `/docs/reference/checkout` from the types and comments with the installed TypeScript compiler, so there is no new dependency. CI runs it with `--check`. It fails on an export without a description or a status without "Proves" and "Does not prove" text.
 - The checkout package now also exports the request and incoming payment types its functions already use. No runtime behavior changed.

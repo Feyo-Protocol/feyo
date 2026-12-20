@@ -84,6 +84,12 @@ export const STATES = [
     await page.getByRole('button', { name: 'Create request link' }).click();
     await page.locator('main [role=status]').filter({ hasText: /\S/ }).first().waitFor();
   } },
+  { name: 'recipients import with an invalid row', path: '/app/recipients', error: true, run: async (page) => {
+    await page.getByLabel('Recipients CSV file').setInputFiles({ name: 'recipients.csv', mimeType: 'text/csv', buffer: Buffer.from(`label,address\nAda,${destination}\nBad,GBAD`) });
+    await page.locator('tr[data-status="invalid"]').waitFor();
+  } },
+  { name: 'service status unavailable', path: '/app/status', offline: true, error: true, run: (page) => page.locator('[data-testid="status-horizon"][data-state="unavailable"]').waitFor() },
+  { name: 'page not found', path: '/app/nope', error: true, run: (page) => page.locator('.not-found-links').waitFor() },
   { name: 'request link invalid', path: '/app/requests#v=bad', error: true, run: (page) => page.getByRole('heading', { name: 'Cannot open payment request' }).waitFor() },
 ];
 
