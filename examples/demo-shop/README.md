@@ -2,6 +2,14 @@
 
 This runnable example shows the part developers most often get wrong: **the server, not the browser, decides whether an order is paid.** It uses Stellar Testnet only; test assets have no real value.
 
+## Screenshots
+
+These local screenshots show the product list and a waiting checkout created with a fixture recipient. No payment was submitted.
+
+![Demo shop product list](./demo-shop-products.png)
+
+![Waiting Testnet checkout](./demo-shop-checkout.png)
+
 ## Run locally
 
 Requires Node.js 22.13 or newer. From the repository root:
