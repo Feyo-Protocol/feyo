@@ -27,7 +27,7 @@ const link = (amount: string) => `Please check https://example.test/app/receipt#
 function deps(overrides: Partial<BotDeps> = {}): BotDeps {
   return {
     verify: (expected) => verifyTestnetPayment(expected, { client: horizon, now: () => new Date("2026-11-20T10:01:00.000Z") }),
-    readBalances: async () => ({ ok: true, value: { address: SOURCE, network: "testnet", balances: [{ kind: "native", assetType: "native", code: "XLM", balance: "10.0000000" }] } }),
+    readBalances: async () => ({ ok: true, value: { address: SOURCE, network: "testnet", omittedPoolShares: 0, balances: [{ kind: "native", assetType: "native", code: "XLM", balance: "10.0000000" }] } }),
     limiter: createChatLimiter(),
     ...overrides,
   };

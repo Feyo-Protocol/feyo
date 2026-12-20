@@ -51,7 +51,7 @@ test("a double click sends one request and a later click can send another", asyn
 });
 
 test("the balance is read again after funding and never after a failure", async () => {
-  const balances = { address: ACCOUNT, network: "testnet" as const, balances: [{ kind: "native" as const, assetType: "native" as const, code: "XLM" as const, balance: "10000.0000000" }] };
+  const balances = { address: ACCOUNT, network: "testnet" as const, omittedPoolShares: 0, balances: [{ kind: "native" as const, assetType: "native" as const, code: "XLM" as const, balance: "10000.0000000" }] };
   let reads = 0;
   const readBalances = async () => { reads += 1; return { ok: true as const, value: balances }; };
 

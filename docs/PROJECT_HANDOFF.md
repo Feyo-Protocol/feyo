@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — Testnet balances, request links and asset discovery
+
+- Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
+- The workspace omits and counts liquidity pool positions. The request creator exports native XLM SEP-7, validates explicitly Testnet-only imports and opens the existing review screen. The asset directory reads bounded Horizon pages and compares exact code-plus-issuer identities. An issuer's stated domain and earliest visible transaction are observations, not trust or issuance guarantees.
+- Browser tests share the existing wallet and Horizon fixtures and exercise ambiguous POST outcomes, reload recovery, cross-tab coordination, wallet changes, expiry and corrupt storage. They use generated fixture keys only and do not perform live transfers.
+- Before integrating the latest main changes, production build, type checks, lint, docs checks and 375 offline tests passed on Node 22.23.3. Ten focused browser checks passed on an earlier branch revision. A repeat run on the final fixture revisions was interrupted by environment shutdown before the final result was collected. Rerun the focused specs and repeat the submission spec before marking the draft ready.
+
 ## 2026-12-19 — PR #143 final public-receipt fixture corrected
 
 - Corrected matrix run passed 67 cases and failed four fresh-receipt cases because the fixture matched an operations URL including its query string incorrectly. The application correctly refused malformed operations evidence. Matching the URL pathname corrects the fixture; all eight public-receipt cases then passed across Chromium, Firefox, WebKit and the phone profile. This changes no production verification rule.

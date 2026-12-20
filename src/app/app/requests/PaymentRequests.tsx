@@ -3,30 +3,35 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createTestnetPaymentRequest, parsePaymentRequestFragment, paymentRequestFragment } from "@/lib/payments/request";
+import { createSep7Link, parseSep7Link } from "@/lib/payments/sep7";
 import Workspace from "../Workspace";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 import { PaymentQrScanner } from "@/components/payment/PaymentQrScanner";
 
-export default function PaymentRequests() {
+export default function PaymentRequests({ asset }: { asset?: { code: string; issuer: string } }) {
   const [fragment, setFragment] = useState<string | null>(null);
   const [destination, setDestination] = useState("");
   const [amount, setAmount] = useState("");
-  const [assetType, setAssetType] = useState<"native" | "issued">("native");
-  const [assetCode, setAssetCode] = useState("");
-  const [assetIssuer, setAssetIssuer] = useState("");
+  const [assetType, setAssetType] = useState<"native" | "issued">(asset ? "issued" : "native");
+  const [assetCode, setAssetCode] = useState(asset?.code ?? "");
+  const [assetIssuer, setAssetIssuer] = useState(asset?.issuer ?? "");
+  const [sep7Link, setSep7Link] = useState("");
+  const [incomingLink, setIncomingLink] = useState("");
+  const [incoming, setIncoming] = useState<Extract<ReturnType<typeof parseSep7Link>, { ok: true }> | null>(null);
+  const [importError, setImportError] = useState("");
   const [link, setLink] = useState("");
   const [feedback, setFeedback] = useState("");
   const generation = useRef({ value: 0 });
 
   useEffect(() => {
     const token = generation.current;
-    const update = () => { token.value++; setFragment(window.location.hash); setLink(""); setFeedback(""); };
+    const update = () => { token.value++; setFragment(window.location.hash); setIncoming(null); setLink(""); setSep7Link(""); setFeedback(""); };
     update();
     window.addEventListener("hashchange", update);
     return () => { token.value++; window.removeEventListener("hashchange", update); };
   }, []);
 
-  function edit() { generation.current.value++; setLink(""); setFeedback(""); }
+  function edit() { generation.current.value++; setLink(""); setSep7Link(""); setFeedback(""); }
 
   function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,13 +39,14 @@ export default function PaymentRequests() {
     if (!result.ok) { setLink(""); setFeedback(result.message); return; }
     generation.current.value++;
     setLink(`${window.location.origin}/app/requests${paymentRequestFragment(result.request)}`);
+    setSep7Link(result.request.asset === "XLM" ? createSep7Link(result.request) : "");
     setFeedback("Request link created. No payment has been made.");
   }
 
-  async function copy() {
+  async function copy(value: string) {
     const current = generation.current.value;
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(value);
       if (generation.current.value === current) setFeedback("Request link copied.");
     } catch {
       if (generation.current.value === current) setFeedback("Could not copy. Select and copy the link below.");
@@ -48,6 +54,10 @@ export default function PaymentRequests() {
   }
 
   if (fragment === null) return <main className="workspace-shell"><p role="status">Loading payment request…</p></main>;
+  if (incoming) return <>
+    {incoming.senderMessage && <p className="workspace-shell">Sender message: {incoming.senderMessage}</p>}
+    <Workspace key={incomingLink} paymentRequest={incoming.request} />
+  </>;
   if (fragment) {
     const agentProposed = new URLSearchParams(window.location.search).get("source") === "agent";
     const parsed = parsePaymentRequestFragment(fragment);
@@ -77,7 +87,23 @@ export default function PaymentRequests() {
         <button className="create-draft-button" type="submit">Create request link</button>
       </form>
       <p role="status">{feedback}</p>
-      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={copy}>Copy request link</button><a href={link}>Open request for review</a><PaymentQr value={link} label="QR code for this Testnet payment request" /></div>}
+      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a><PaymentQr value={link} label="QR code for this Testnet payment request" /></div>}
+      {sep7Link && <div className="draft-form">
+        <label htmlFor="generated-sep7">SEP-7 payment link</label>
+        <textarea id="generated-sep7" readOnly value={sep7Link} rows={3} />
+        <button type="button" className="refresh-button" onClick={() => void copy(sep7Link)}>Copy SEP-7 link</button>
+      </div>}
+      <form className="draft-form" onSubmit={(event) => {
+        event.preventDefault();
+        const result = parseSep7Link(incomingLink.trim());
+        if (result.ok) { setImportError(""); setIncoming(result); }
+        else setImportError(result.message);
+      }}>
+        <label htmlFor="incoming-sep7">Paste a Testnet SEP-7 payment link</label>
+        <input id="incoming-sep7" value={incomingLink} onChange={(event) => { setIncomingLink(event.target.value); setImportError(""); }} />
+        {importError && <p role="alert">{importError}</p>}
+        <button type="submit" className="refresh-button">Review SEP-7 request</button>
+      </form>
       <PaymentQrScanner />
       <p>Requests are reusable and can be paid more than once. Feyo does not track invoices or authenticate the merchant. Confirm the recipient through a trusted channel. Opening a request never signs or sends funds.</p>
       <Link href="/docs/payment-requests">How payment requests work</Link>

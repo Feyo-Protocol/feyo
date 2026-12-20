@@ -294,6 +294,12 @@
     "summary": "The request screen encodes the complete local request URL (v1 native XLM or"
   },
   {
+    "href": "/docs/payment-requests#import-or-export-a-sep-7-link",
+    "title": "Testnet payment requests",
+    "section": "Import or export a SEP-7 link",
+    "summary": "For native XLM requests, Feyo also creates a standard web+stellar:pay link"
+  },
+  {
     "href": "/docs/payments",
     "title": "Payment intents",
     "section": "",

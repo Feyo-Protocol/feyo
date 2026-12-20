@@ -57,6 +57,7 @@ export interface TestnetAccountBalances {
   address: string;
   network: "testnet";
   balances: StellarAssetBalance[];
+  omittedPoolShares: number;
   rpcLedger?: number;
   observation?: ReadObservation;
 }
@@ -113,8 +114,7 @@ function malformed(details: string): Result<TestnetAccountBalances, StellarBalan
 /**
  * Normalizes a Horizon account payload into native and issued balances.
  *
- * Unknown asset types (for example liquidity pool shares) are rejected as a
- * malformed response rather than being mapped to an invented asset identity.
+ * Liquidity pool shares are counted separately. Unknown asset types are rejected.
  */
 export function parseTestnetAccountBalances(
   payload: unknown,
@@ -135,10 +135,16 @@ export function parseTestnetAccountBalances(
   }
 
   const balances: StellarAssetBalance[] = [];
+  let omittedPoolShares = 0;
 
   for (const [index, entry] of payload.balances.entries()) {
     if (!isRecord(entry)) {
       return malformed(`Balance at index ${index} is not an object.`);
+    }
+
+    if (entry.asset_type === "liquidity_pool_shares") {
+      omittedPoolShares += 1;
+      continue;
     }
 
     if (typeof entry.balance !== "string" || !STELLAR_AMOUNT_PATTERN.test(entry.balance)) {
@@ -187,6 +193,7 @@ export function parseTestnetAccountBalances(
       address: expectedAddress,
       network: "testnet",
       balances,
+      omittedPoolShares,
     },
   };
 }
