@@ -60,3 +60,36 @@ test("mobile manifest exposes installable standalone metadata", async ({ page })
     expect(response.headers()["content-type"]).toContain("image/png");
   }
 });
+
+test("waiting worker update does not reload or discard the current tab", async ({ page, baseURL }) => {
+  let revision = 1;
+  const proxy = createServer((req, res) => {
+    const upstream = request(new URL(req.url, baseURL), { method: req.method, headers: { ...req.headers, "accept-encoding": "identity" } }, response => {
+      if (new URL(req.url, baseURL).pathname === "/sw.js") {
+        const chunks = [];
+        response.on("data", chunk => chunks.push(chunk));
+        response.on("end", () => {
+          res.writeHead(200, { "content-type": "application/javascript", "cache-control": "no-store" });
+          res.end(Buffer.concat(chunks).toString() + "\n// revision " + revision);
+        });
+      } else { res.writeHead(response.statusCode, response.headers); response.pipe(res); }
+    });
+    upstream.on("error", () => res.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise(resolve => proxy.listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + proxy.address().port;
+  try {
+    await page.goto(origin + "/app");
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await page.locator("#amount").fill("12.50");
+    revision = 2;
+    await page.evaluate(async () => { const registration = await navigator.serviceWorker.ready; await registration.update(); });
+    await page.getByRole("button", { name: "Update safely" }).click();
+    await expect(page.getByText("Finish any payment review or signing", { exact: false })).toBeVisible();
+    await expect(page.locator("#amount")).toHaveValue("12.50");
+    expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(true);
+  } finally { await page.close(); proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+});
