@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
+import { PanelBoundary } from "@/components/reliability/PanelBoundary";
+import { StatusLink } from "@/components/reliability/StatusLink";
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
 import { parseStellarDestination } from "@/lib/stellar/address";
 import { STELLAR_TESTNET_PASSPHRASE } from "@/lib/stellar/network";
@@ -34,8 +36,8 @@ export default function BatchPayoutWorkspace() {
   return <main className="workspace-shell batch-workspace">
     <header className="workspace-nav"><Link className="workspace-brand" href="/app"><span>f</span> feyo</Link><nav aria-label="Batch payout navigation"><Link href="/app">Workspace</Link><Link href="/docs/payments">Payment docs</Link></nav><span className="network-pill"><i /> Stellar Testnet</span></header>
     <section className="workspace-heading"><div><p className="workspace-eyebrow">Multi-payment transaction · Testnet only</p><h1>Batch payouts</h1><p>Upload up to 100 classic payments, review every row, sign once, then verify every recipient row.</p></div></section>
-    <section className="workspace-card" aria-labelledby="batch-wallet-title"><h2 id="batch-wallet-title">Connect Freighter</h2><WalletConnection adapter={adapter} onStateChange={setWallet} /></section>
-    <BatchSession key={sessionKey} source={source} adapter={adapter} />
+    <section className="workspace-card" aria-labelledby="batch-wallet-title"><h2 id="batch-wallet-title">Connect Freighter</h2><PanelBoundary title="Wallet connection"><WalletConnection adapter={adapter} onStateChange={setWallet} /></PanelBoundary></section>
+    <PanelBoundary title="Batch payment"><BatchSession key={sessionKey} source={source} adapter={adapter} /></PanelBoundary>
   </main>;
 }
 
@@ -44,6 +46,8 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
   const [preview, setPreview] = useState<UnsignedTestnetBatchPreview | null>(null);
   const [issues, setIssues] = useState<BatchRowIssue[]>([]);
   const [message, setMessage] = useState("");
+  // True only after a network read failed; row problems and wallet refusals are not service problems.
+  const [readFailed, setReadFailed] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SubmitPaymentBatchResult | null>(null);
@@ -74,9 +78,9 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
     action.current?.abort();
     const controller = new AbortController(); action.current = controller;
     const current = () => action.current === controller && !controller.signal.aborted;
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setReadFailed(false);
     try { await work(controller.signal, current); }
-    catch { if (current()) setMessage("The result is uncertain. Keep the saved attempt and check its exact hash before taking further action."); }
+    catch { if (current()) { setReadFailed(true); setMessage("The result is uncertain. Keep the saved attempt and check its exact hash before taking further action."); } }
     finally { if (current()) { setBusy(false); refresh(); } }
   }
   function cancel() {
@@ -99,7 +103,7 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
       setIssues([]); setResult(null); setPreview(null); setAcknowledged(false);
       const built = await buildUnsignedTestnetPaymentBatch(source, csv, { signal });
       if (!current()) return;
-      if (!built.ok) { setIssues(built.issues); setMessage(built.message); }
+      if (!built.ok) { setIssues(built.issues); setMessage(built.message); setReadFailed(!built.issues.length); }
       else { setPreview(built.preview); setMessage("Unsigned batch built and decoded. Review every row and total before signing."); }
     });
   }
@@ -162,6 +166,7 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
     {displayed && <><h3>Totals and transaction fee</h3><ul>{displayed.totals.map((total, index) => <li key={index}>{total.amount} {total.asset.type === "native" ? "XLM" : `${total.asset.code} (${total.asset.issuer})`}</li>)}</ul><p>Total network fee: {displayed.totalFeeStroops} stroops · {displayed.rows.length} operations · expires at {new Date(Number(displayed.maxTime) * 1000).toLocaleTimeString()}</p></>}
     {preview && !saved && <><label><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /> I reviewed every decoded destination, amount, asset, duplicate and total.</label><button className="wallet-button wallet-button-primary" type="button" disabled={!acknowledged || busy || conflict} onClick={() => void signAndSave()}>Sign once and save batch</button></>}
     {message && <p role="status">{message}</p>}
+    {(result?.status === "pending" || readFailed) && <StatusLink />}
     {result?.status === "verified" && <div role="status"><h3>Verified per recipient</h3>{result.verification.evidence.map(evidence => <VerifiedPaymentReceipt key={evidence.operationId} evidence={evidence} />)}</div>}
     {result?.status === "mismatched" && <p role="alert">A ledger mismatch needs investigation. The saved attempt cannot be cleared or replaced. CSV rows: {result.verification.status === "mismatched" ? result.verification.rowIndexes.map(index => saved?.preview.rows[index]?.rowNumber ?? index + 2).join(", ") : "unknown"}</p>}
     {result && ["verified", "failed", "expired"].includes(result.status) && <button className="refresh-button" type="button" disabled={busy} onClick={() => void clearResolvedAttempt()}>Clear resolved local attempt</button>}

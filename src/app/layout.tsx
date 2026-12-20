@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ThemeSync } from "@/components/ThemeChoice";
 import { themeInitScript } from "@/lib/theme";
+import { consoleRedactionScript } from "@/lib/reliability/console-redaction";
 import { rootMetadata } from "@/lib/seo/metadata";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -30,8 +31,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      {/* Runs before the first paint. Browsers hide the nonce attribute, so React must not compare it. */}
-      <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript() }} /></head>
+      {/* Both run before the first paint and the framework. Browsers hide the nonce attribute, so React must not compare it. */}
+      <head>
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+        {process.env.NODE_ENV === "production" && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: consoleRedactionScript() }} />}
+      </head>
       <body className="min-h-full flex flex-col"><ThemeSync />{children}</body>
     </html>
   );

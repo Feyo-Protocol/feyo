@@ -8,6 +8,14 @@
 - Adds `@axe-core/playwright` 4.14.1, approved in #153. `tests/browser/accessibility.spec.mjs` scans the landing page, docs and every `/app` page found on disk, plus error states, in both themes. No rule is turned off.
 - A one-off local scan of the same pages and states with system Chrome found contrast, label and list problems, which were fixed. Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new spec, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
 
+## 2026-12-20 — Error pages, panel boundaries and Stellar service status (#154)
+
+- Branch `feat/error-pages-status`, based on `61204a2`. Pushed for review; not merged or deployed.
+- Adds `not-found`, `error` and `global-error` pages and a `PanelBoundary` around each workspace, batch, receipt and issuer panel. Retrying only mounts a page or panel again; signing and submission still need their own explicit clicks. A saved attempt of any kind, or unreadable storage, shows a "do not pay again yet" warning.
+- In production an inline script with the request's CSP nonce replaces `console.error` before the framework loads, because Next.js otherwise prints caught errors with their message and stack.
+- `/app/status` shows Horizon and Stellar RPC with latest ledger and typical fee, refreshes every 30 seconds and stops while hidden. It is information only and no payment module imports it. RPC counts as slow after a 4-second answer or when more than 6 ledgers behind Horizon.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/reliability.test.tsx` and `tests/browser/reliability.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
