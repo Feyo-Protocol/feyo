@@ -1,5 +1,11 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — read-only CLI contributor draft (#115)
+
+- Branch `feat/cli` on the fork starts at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. Implementation commits through `8dc3ee6f` are pushed; review, merge and deployment are not claimed.
+- Adds `packages/cli` with verify, balances, inspect and request commands, exact JSON strings, distinct exits, secret-like input refusal, output sanitization, and a packed consumer fixture suite. The separate CI workflow builds and exercises the package. No live calls, signing, sending, or Mainnet support is added.
+- Local installation and verification are pending. Run the packed package test and all repository checks on Node 22.23.3 before requesting review. Confirm installed executable, text/JSON output, test isolation, and security-sensitive negative cases. Other newly assigned issues remain separate branches (#111, #113, #114).
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
