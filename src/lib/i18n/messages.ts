@@ -1,5 +1,27 @@
 export type Locale = "en" | "fr";
 export const en = {
+  connectAccount: "Connect a Testnet account",
+  publicBalances: "Your public XLM and issued asset balances will appear here.",
+  draftIntro: "This validates details and creates a local draft. It cannot authorize or send funds.",
+  createDraft: "Create local draft",
+  networkFixed: "Network is fixed for this workspace.",
+  localOnly: "LOCAL ONLY",
+  publicOnly: "Public Testnet data only",
+  connected: "Connected",
+  disconnected: "Disconnected",
+  connecting: "Connecting",
+  wrongNetwork: "Wrong network",
+  connectionIssue: "Connection issue",
+  readOnly: "READ ONLY",
+  verifyIntro: "Compare one public transaction with the payment you expected. This never creates, signs, or broadcasts a transaction.",
+  verifyButton: "Verify expected payment",
+  amountEmpty: "Amount must be a non-empty decimal string without surrounding whitespace.",
+  amountZero: "Amount must be greater than zero.",
+  amountNegative: "Amount must be greater than zero; negative amounts are not supported.",
+  amountFormat: "Amount must contain only digits with an optional decimal point (for example \"12.50\").",
+  amountPrecision: "Amount supports at most 7 decimal places.",
+  amountMax: "Amount exceeds the maximum Stellar amount.",
+
   verify: "Verify a Testnet payment",
   hash: "Transaction hash",
   source: "Expected source",
@@ -30,6 +52,28 @@ export const en = {
 } as const;
 export type MessageKey = keyof typeof en;
 export const fr: Partial<Record<MessageKey, string>> = {
+  connectAccount: "Connectez un compte Testnet",
+  publicBalances: "Vos soldes publics XLM et actifs émis apparaîtront ici.",
+  draftIntro: "Cette étape valide les détails et crée un brouillon local. Elle ne peut ni autoriser ni envoyer des fonds.",
+  createDraft: "Créer un brouillon local",
+  networkFixed: "Le réseau est fixe pour cet espace de travail.",
+  localOnly: "LOCAL UNIQUEMENT",
+  publicOnly: "Données publiques Testnet uniquement",
+  connected: "Connecté",
+  disconnected: "Déconnecté",
+  connecting: "Connexion en cours",
+  wrongNetwork: "Réseau incorrect",
+  connectionIssue: "Problème de connexion",
+  readOnly: "LECTURE SEULE",
+  verifyIntro: "Comparez une transaction publique au paiement attendu. Cette opération ne crée, ne signe et ne diffuse jamais de transaction.",
+  verifyButton: "Vérifier le paiement attendu",
+  amountEmpty: "Le montant doit être une chaîne décimale non vide, sans espaces autour.",
+  amountZero: "Le montant doit être supérieur à zéro.",
+  amountNegative: "Le montant doit être supérieur à zéro ; les montants négatifs ne sont pas acceptés.",
+  amountFormat: "Le montant doit contenir uniquement des chiffres et éventuellement un point décimal (par exemple \"12.50\").",
+  amountPrecision: "Le montant accepte au maximum 7 décimales.",
+  amountMax: "Le montant dépasse le maximum autorisé par Stellar.",
+
   verify: "Vérifier un paiement Testnet",
   hash: "Hash de transaction",
   source: "Source attendue",
@@ -61,4 +105,8 @@ export const fr: Partial<Record<MessageKey, string>> = {
 export function message(locale: Locale, key: MessageKey, values: Record<string, string> = {}): string {
   const template = (locale === "fr" ? fr[key] : undefined) ?? en[key];
   return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+}
+
+export function validationKey(value: string): MessageKey | undefined {
+  return (["invalidDestination", "amountEmpty", "amountZero", "amountNegative", "amountFormat", "amountPrecision", "amountMax"] as const).find(key => en[key] === value);
 }

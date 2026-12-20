@@ -183,7 +183,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
           <p className="card-kicker">05 / NETWORK EVIDENCE</p>
           <h2 id="verification-title">{t("verify")}</h2>
         </div>
-        <span className="verification-tag">READ ONLY</span>
+        <span className="verification-tag">{t("readOnly")}</span>
       </div>
       <p className="form-intro">
         Compare one public transaction with the payment you expected. This never creates, signs,
