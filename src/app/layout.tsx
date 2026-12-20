@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { consoleRedactionScript } from "@/lib/reliability/console-redaction";
 import { rootMetadata } from "@/lib/seo/metadata";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -19,11 +21,14 @@ export const metadata = rootMetadata;
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render with the current request’s CSP nonce, never a cached HTML shell.
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      {/* Browsers hide the nonce attribute from scripts, so React must not compare it. */}
+      <head>{process.env.NODE_ENV === "production" && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: consoleRedactionScript() }} />}</head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

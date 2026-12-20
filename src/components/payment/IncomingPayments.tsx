@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusLink } from "../reliability/StatusLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaymentWatch } from "./PaymentWatch";
 import { parsePaymentAmount } from "@/lib/payments/money";
@@ -123,6 +124,8 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
           [list.leftOut.failed, "failed"], [list.leftOut.other, "other operation"], [list.leftOut.malformed, "could not be read"],
         ].filter(([n]) => (n as number) > 0).map(([n, label]) => `${n} ${label}`).join(", ")}.</p>}
       </div>
+
+      {load.status === "error" && (load.error.code === "unavailable" || load.error.code === "rate_limited" || load.error.code === "malformed_response") && <StatusLink />}
 
       {shown.length > 0 && <ol className="incoming-list">
         {shown.map((p) => (

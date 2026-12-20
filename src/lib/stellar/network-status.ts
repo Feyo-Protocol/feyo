@@ -22,6 +22,10 @@ export interface ServiceStatus {
 export const WORKING_MAX_AGE_MS = 30_000;
 const CLOCK_TOLERANCE_MS = 60_000;
 const TIMEOUT_MS = 8_000;
+/** An answer slower than this is "slow", even when its data is current. */
+export const SLOW_RESPONSE_MS = 4_000;
+/** Ledgers close about every five seconds, so this is roughly the same 30 seconds as above. */
+export const MAX_LEDGERS_BEHIND = 6;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const digits = (value: unknown): value is string => typeof value === "string" && /^[0-9]{1,20}$/.test(value);
@@ -72,6 +76,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, init?: RequestInit)
 export async function readHorizonStatus(options: { fetchImpl?: typeof fetch; now?: () => number } = {}): Promise<ServiceStatus> {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
   const now = options.now ?? Date.now;
+  const startedAt = now();
   const [ledger, fees] = await Promise.all([
     getJson(fetchImpl, `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`),
     getJson(fetchImpl, `${STELLAR_TESTNET_HORIZON_URL}/fee_stats`),
@@ -80,17 +85,20 @@ export async function readHorizonStatus(options: { fetchImpl?: typeof fetch; now
   if (ledger === "malformed") return status("Horizon", "unknown");
   const parsed = parseLatestLedger(ledger.body);
   if (!parsed) return status("Horizon", "unknown");
+  const slowAnswer = now() - startedAt > SLOW_RESPONSE_MS;
   const age = ledgerAgeMs(parsed.closedAtMs, now(), ledger.date);
   if (age === null) return status("Horizon", "unknown", { latestLedger: parsed.sequence });
   const fee = typeof fees === "object" ? parseTypicalFee(fees.body) : null;
-  return status("Horizon", age <= WORKING_MAX_AGE_MS ? "working" : "slow", {
+  return status("Horizon", age <= WORKING_MAX_AGE_MS && !slowAnswer ? "working" : "slow", {
     latestLedger: parsed.sequence,
     ledgerAgeSeconds: Math.round(age / 1000),
     ...(fee ? { typicalFeeStroops: fee } : {}),
   });
 }
 
-export async function readRpcStatus(options: { fetchImpl?: typeof fetch } = {}): Promise<ServiceStatus> {
+export async function readRpcStatus(options: { fetchImpl?: typeof fetch; now?: () => number } = {}): Promise<ServiceStatus> {
+  const now = options.now ?? Date.now;
+  const startedAt = now();
   const read = await getJson(options.fetchImpl ?? globalThis.fetch.bind(globalThis), ACCOUNT_RPC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -101,7 +109,13 @@ export async function readRpcStatus(options: { fetchImpl?: typeof fetch } = {}):
   const result = read.body.result;
   if (result.status !== "healthy") return status("Stellar RPC", "unavailable");
   const ledger = result.latestLedger;
-  return status("Stellar RPC", "working", typeof ledger === "number" && Number.isSafeInteger(ledger) ? { latestLedger: ledger } : {});
+  return status("Stellar RPC", now() - startedAt > SLOW_RESPONSE_MS ? "slow" : "working", typeof ledger === "number" && Number.isSafeInteger(ledger) ? { latestLedger: ledger } : {});
+}
+
+/** RPC reports no ledger time, so a working RPC that is well behind a working Horizon is shown as slow. */
+export function compareWithHorizon(rpc: ServiceStatus, horizon: ServiceStatus): ServiceStatus {
+  if (rpc.state !== "working" || horizon.state !== "working" || rpc.latestLedger === undefined || horizon.latestLedger === undefined) return rpc;
+  return horizon.latestLedger - rpc.latestLedger > MAX_LEDGERS_BEHIND ? { ...rpc, state: "slow", label: label(rpc.service, "slow") } : rpc;
 }
 
 /** Wraps a reader so at most one request per service runs at a time; callers share the running one. */
