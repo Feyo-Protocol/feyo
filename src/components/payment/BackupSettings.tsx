@@ -16,7 +16,7 @@ export function BackupSettings() {
   }
   return <section className="workspace-card" aria-labelledby="backup-title">
     <div className="card-heading"><div><p className="card-kicker">LOCAL SETTINGS</p><h2 id="backup-title">Encrypted backup</h2></div></div>
-    <p>Export saved recipients and unresolved classic, shared-account, contract, path, batch and claim attempts. Session-only drafts are not saved. The password and file stay on your device. Signed XDR is a bearer authorization until expiry; keep the backup and password private. There is no password recovery.</p>
+    <p>Export saved recipients, recipient groups and unresolved classic, shared-account, contract, path, batch and claim attempts. Session-only drafts are not saved. The password and file stay on your device. Signed XDR is a bearer authorization until expiry; keep the backup and password private. There is no password recovery.</p>
     <div className="draft-form">
       <label htmlFor="backup-password">Backup password</label>
       <input id="backup-password" type="password" autoComplete="new-password" value={password} disabled={busy} onChange={e => { setPassword(e.target.value); setPlan(null); }} />
