@@ -14,6 +14,8 @@ const navigation = [
   { href: "/docs/payment-requests", label: "Payment requests" },
   { href: "/docs/issued-assets", label: "Issued assets" },
   { href: "/docs/api", label: "Developer API" },
+  { href: "/docs/reference/verifier", label: "Verifier reference" },
+  { href: "/docs/reference/checkout", label: "Checkout reference" },
   { href: "/docs/mcp", label: "MCP server" },
   { href: "/docs/contributing", label: "Contributing" },
   { href: "/docs/roadmap", label: "Roadmap" },
