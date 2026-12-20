@@ -102,7 +102,7 @@ export function ClaimableBalances({ address, walletAdapter }: { address?: string
       </button>
       {rows.map(row => {
         const status = evaluateClaimCondition(row.condition, row.createdAt, nowSeconds);
-        return <article key={row.id} style={{ borderTop: "1px solid #ddd", padding: "12px 0", overflowWrap: "anywhere" }}>
+        return <article key={row.id} style={{ borderTop: "1px solid var(--line)", padding: "12px 0", overflowWrap: "anywhere" }}>
           <strong>{row.amount} {row.asset.code}</strong>
           <p>Asset issuer: {row.asset.issuer ?? "Native XLM"}</p>
           <p>Balance ID: <code>{row.id}</code></p>

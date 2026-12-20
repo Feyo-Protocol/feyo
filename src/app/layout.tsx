@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { ThemeSync } from "@/components/ThemeChoice";
+import { themeInitScript } from "@/lib/theme";
 import { rootMetadata } from "@/lib/seo/metadata";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -19,12 +22,17 @@ export const metadata = rootMetadata;
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render with the current request’s CSP nonce, never a cached HTML shell.
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
+      // The theme script sets data-theme before React starts.
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      {/* Runs before the first paint. Browsers hide the nonce attribute, so React must not compare it. */}
+      <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript() }} /></head>
+      <body className="min-h-full flex flex-col"><ThemeSync />{children}</body>
     </html>
   );
 }

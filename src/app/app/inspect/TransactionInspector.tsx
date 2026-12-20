@@ -61,7 +61,7 @@ export default function TransactionInspector() {
         ? <p>No predefined warnings found. <strong>This does not mean the transaction is safe.</strong></p>
         : <ul>{inspection.risks.map((risk, index) => <li key={index}><strong>{risk.level.toUpperCase()}</strong>{risk.operation ? " · Operation " + risk.operation : ""}: {risk.message}</li>)}</ul>}
       <h2>Operations ({inspection.operations.length})</h2>
-      {inspection.operations.map(op => <article key={op.index} style={{ borderTop: "1px solid #ddd", padding: "12px 0" }}>
+      {inspection.operations.map(op => <article key={op.index} style={{ borderTop: "1px solid var(--line)", padding: "12px 0" }}>
         <h3>{op.index}. {op.type}</h3><p>{op.explanation}</p>
         <p>Source: {op.source}</p>
         <dl>{op.fields.map(field => <div key={field.name}><dt>{field.name}</dt><dd>{field.value}</dd></div>)}</dl>

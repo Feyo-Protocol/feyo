@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — Dark workspace and accessibility scan (#153)
+
+- Branch `feat/dark-workspace-a11y`, based on `61204a2`. Pushed for review; not merged or deployed.
+- All workspace, wallet and docs colors are shared variables in `globals.css`, each holding a light and a dark value. New styles should use these variables. The landing page keeps its one fixed palette in both themes. QR codes keep their own black on white.
+- A System, Light or Dark choice is shown below every `/app` and docs page. An inline script with the request's CSP nonce sets the theme before the first paint; `ThemeSync` follows system changes and other tabs.
+- Adds `@axe-core/playwright` 4.14.1, approved in #153. `tests/browser/accessibility.spec.mjs` scans the landing page, docs and every `/app` page found on disk, plus error states, in both themes. No rule is turned off.
+- A one-off local scan of the same pages and states with system Chrome found contrast, label and list problems, which were fixed. Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new spec, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
