@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-19 — #156 demo-shop server and checkout pages (draft PR preparation)
+
+- Branch `feat/demo-shop-checkout-156` is based on `main` at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. The implementation is local and uncommitted; fork remote is `origin` (`Jiggyfavour001/feyo`). No PR has been opened yet.
+- Added a runnable Node HTTP server and checkout/order pages in `examples/demo-shop/server.ts` and `main.ts`, using the existing checkout-link builder and exact Testnet payment verifier. Prices and order states are server-owned; submitted hashes are independently checked, reserved against reuse, and only matching verified Testnet evidence marks an order paid. Added build/start scripts, generated-output ignores, CI build coverage, focused HTTP tests and run/safety documentation.
+- Validation on local Node 24.13.1 (project CI baseline is Node 22.23.3): `npm run demo-shop:build`, `npm test` (454 passed, 1 skipped, 0 failed), `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, `npm run build`, `npm run docs:check`, `npm run docs:search:check` and `git diff --check` all passed. Tests use deterministic verifier fixtures; no real wallet or live Testnet transaction was performed.
+- The order store is intentionally in-memory and clears on server restart. No durable database, Mainnet, signing, submission or live-value flow was added. The issue's requested genuine Testnet checkout evidence/public transaction hash is still outstanding; do not claim #156 complete or use `Closes #156` until that evidence and maintainer acceptance exist.
+- Next: review and commit this issue-scoped diff, push the branch to the fork, then open a draft PR targeting `Feyo-Protocol/feyo:main` with the repository template and `Part of #156`; report the missing live evidence explicitly. Keep the issue open until its remaining evidence requirement is satisfied.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.

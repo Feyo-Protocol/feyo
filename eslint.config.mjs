@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     ".test-build/**",
+    "examples/demo-shop/.build/**",
     "packages/mcp-server/dist/**",
     "packages/telegram-bot/dist/**",
     "packages/verifier/dist/**",
