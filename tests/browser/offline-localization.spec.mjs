@@ -91,5 +91,16 @@ test("waiting worker update does not reload or discard the current tab", async (
     await expect(page.getByText("Finish any payment review or signing", { exact: false })).toBeVisible();
     await expect(page.locator("#amount")).toHaveValue("12.50");
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(true);
-  } finally { await page.close(); proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+    const context = page.context();
+    await page.close();
+    const reopened = await context.newPage();
+    try {
+      await reopened.goto(origin + "/app");
+      await expect.poll(() => reopened.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return Boolean(registration.active && !registration.waiting && !registration.installing);
+      })).toBe(true);
+      await expect(reopened.getByRole("button", { name: "Update safely" })).toHaveCount(0);
+    } finally { await reopened.close(); }
+  } finally { if (!page.isClosed()) await page.close(); proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
 });
