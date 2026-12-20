@@ -221,22 +221,22 @@
 .extended-payment-warning { color: #8a5a12; background: #fffbf2; border: 1px solid #f1dfb9; border-radius: 7px; padding: 8px; }
 
 /* Error pages, panel boundaries and service status. State is always written out, never color alone. */
-.reliability-warning { margin: 12px 0; padding: 12px; border: 2px solid #975007; border-radius: 8px; background: #fff8e7; color: #632b06; font-size: .85rem; line-height: 1.55; }
+.reliability-warning { margin: 12px 0; padding: 12px; border: 2px solid var(--warn-strong, #975007); border-radius: 8px; background: var(--warn-bg, #fff8e7); color: var(--warn-text, #632b06); font-size: .85rem; line-height: 1.55; }
 .reliability-warning p { margin: 6px 0 0; }
 .panel-error { align-self: start; }
 .panel-error h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .panel-error p { margin: 0 0 12px; font-size: .8rem; line-height: 1.55; }
 .error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0; font-size: .8rem; }
 .not-found-links { display: grid; gap: 10px; margin: 16px 0; padding-left: 18px; }
-.status-link { display: inline-block; padding: 6px 0; color: #087956; font-size: .74rem; font-weight: 700; text-underline-offset: 3px; }
+.status-link { display: inline-block; padding: 6px 0; color: var(--accent, #087956); font-size: .74rem; font-weight: 700; text-underline-offset: 3px; }
 .service-status-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 18px; margin: 18px 0; padding: 0; list-style: none; }
 .service-status-list h2 { margin: 0; font-size: 1.1rem; }
 .service-status-list p, .service-status-list dl { margin: 10px 0 0; font-size: .8rem; line-height: 1.55; }
 .service-status-list dl div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .service-status-list dt { color: var(--muted); }
 .service-status-list dd { margin: 0; font-weight: 700; }
-.service-state { display: inline-block; padding: 5px 10px; border: 1px solid #b9c8d9; border-radius: 99px; background: #f7f9fc; color: #33445c; }
-[data-state="working"] .service-state { border-color: #bde5d6; background: #f0fbf7; color: #126b51; }
-[data-state="slow"] .service-state { border-color: #ead9a9; background: #fffaf0; color: #735214; }
-[data-state="unavailable"] .service-state { border-color: #efc9c2; background: #fff8f7; color: #a03d2a; }
+.service-state { display: inline-block; padding: 5px 10px; border: 1px solid var(--line-strong, #b9c8d9); border-radius: 99px; background: var(--surface-soft, #f7f9fc); color: var(--text-strong, #33445c); }
+[data-state="working"] .service-state { border-color: var(--ok-line, #bde5d6); background: var(--ok-bg, #f0fbf7); color: var(--ok-text, #126b51); }
+[data-state="slow"] .service-state { border-color: var(--warn-line, #ead9a9); background: var(--warn-bg, #fffaf0); color: var(--warn-text, #735214); }
+[data-state="unavailable"] .service-state { border-color: var(--danger-line, #efc9c2); background: var(--danger-bg, #fff8f7); color: var(--danger-text, #a03d2a); }
 .status-note { max-width: 780px; padding-bottom: 40px; color: var(--muted); font-size: .8rem; line-height: 1.6; }
