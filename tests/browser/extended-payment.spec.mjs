@@ -120,7 +120,10 @@ test('two independent wallets review the same package, enforce current 2-of-3 po
     await expect(panel.getByRole('button', { name: 'Save signed attempt' })).toBeDisabled();
     await other.goto('http://127.0.0.1:3100/app');
     await other.getByRole('button', { name: 'Connect Freighter' }).click();
+    await expect(other.getByTestId('wallet-public-address')).toHaveText(keys[1].publicKey());
     await cosigner.getByLabel('Import shared signing package').fill(exported);
+    await expect(cosigner.getByLabel('Import shared signing package')).toHaveValue(exported);
+    await expect(cosigner.getByRole('button', { name: 'Review imported package' })).toBeEnabled();
     await cosigner.getByRole('button', { name: 'Review imported package' }).click();
     await expect(cosigner).toContainText(destination);
     await expect(cosigner).toContainText('1000000 stroops');
