@@ -19,6 +19,11 @@ import {
   verifyTestnetPaymentWithTimeout,
   createTestnetHorizonVerificationClient,
 } from "../../src/lib/stellar/payment-verification";
+import {
+  inspectTransactionXdr,
+  MAX_INSPECT_XDR_LENGTH,
+} from "../../src/lib/stellar/transaction-inspector";
+import { fetchActivityPage } from "../../src/lib/stellar/activity";
 
 const address = { type: "string" as const, pattern: "^G[A-Z2-7]{55}$" };
 const amount = {
@@ -57,6 +62,19 @@ const schemas = {
   }),
   check_testnet_recipient: object({ destination: address, asset }),
   get_testnet_balances: object({ address }),
+  explain_testnet_transaction: object({
+    xdr: { type: "string" as const, minLength: 1, maxLength: MAX_INSPECT_XDR_LENGTH },
+  }),
+  get_testnet_account_activity: {
+    type: "object" as const,
+    properties: {
+      address,
+      cursor: { type: "string" as const, maxLength: 128 },
+      limit: { type: "integer" as const, minimum: 1, maximum: 20 },
+    },
+    required: ["address"],
+    additionalProperties: false,
+  },
   validate_payment_draft: object(draft),
   propose_testnet_payment: {
     type: "object" as const,
@@ -77,6 +95,9 @@ type Input = {
   source: string;
   transactionHash: string;
   address: string;
+  xdr?: string;
+  cursor?: string;
+  limit?: number;
   note?: string;
 };
 const validator = new AjvJsonSchemaValidator();
@@ -98,6 +119,16 @@ const validate = new Map(
 );
 const invalid = { status: "invalid_request" } as const;
 const unavailable = { status: "unavailable" } as const;
+
+const MAX_LEDGER_TEXT_LENGTH = 200;
+const STELLAR_SECRET_RE = /^S[A-Z2-7]{55}$/;
+
+function asUntrustedLedgerData(value: string) {
+  const truncated = value.length > MAX_LEDGER_TEXT_LENGTH
+    ? `${value.slice(0, MAX_LEDGER_TEXT_LENGTH)}...`
+    : value;
+  return { untrustedLedgerData: true as const, value: truncated };
+}
 
 async function execute(
   name: string,
@@ -141,6 +172,58 @@ async function execute(
       return result.ok
         ? { status: "balances", balances: result.value.balances }
         : { status: result.error.code };
+    }
+    case "explain_testnet_transaction": {
+      const xdr = (input.xdr ?? "").trim();
+      if (!xdr || STELLAR_SECRET_RE.test(xdr)) return invalid;
+      const inspected = inspectTransactionXdr(xdr, "testnet");
+      if (!inspected.ok) return invalid;
+      const tx = inspected.value;
+      // Never return signatures from a signed XDR; mark ledger-sourced text as untrusted data.
+      return {
+        status: "explained",
+        source: tx.source,
+        hash: tx.hash,
+        feeStroops: tx.feeStroops,
+        timeBounds: tx.timeBounds,
+        memo: tx.memo ? asUntrustedLedgerData(tx.memo) : null,
+        operations: tx.operations.map((op) => ({
+          index: op.index,
+          type: op.type,
+          explanation: op.explanation,
+          source: op.source,
+          fields: op.fields.map((f) => ({
+            name: f.name,
+            data: asUntrustedLedgerData(f.value),
+          })),
+        })),
+        risks: tx.risks,
+      };
+    }
+    case "get_testnet_account_activity": {
+      const result = await fetchActivityPage(input.address, {
+        cursor: input.cursor,
+        limit: input.limit ?? 10,
+        fetchImpl,
+        horizonUrl: STELLAR_TESTNET_HORIZON_URL,
+        signal,
+      });
+      if (!result.ok) return { status: result.error.code };
+      return {
+        status: "activity",
+        nextCursor: result.value.nextCursor,
+        malformed: result.value.malformed,
+        rows: result.value.rows.map((row) => ({
+          id: row.id,
+          createdAt: row.createdAt,
+          category: row.category,
+          horizonType: row.horizonType,
+          transactionHash: row.transactionHash,
+          failed: row.failed,
+          explained: row.explained,
+          summary: asUntrustedLedgerData(row.sentence),
+        })),
+      };
     }
     case "check_testnet_recipient": {
       const result = await inspectTestnetRecipientReadiness(

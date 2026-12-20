@@ -10,6 +10,28 @@ The local server in `packages/mcp-server` uses the official TypeScript SDK over 
 - `check_testnet_recipient` inspects the public account or an exact trustline.
 - `get_testnet_balances` reads public balances with issuer identity.
 - `validate_payment_draft` validates details locally without storing anything.
+- `explain_testnet_transaction` inspects an unsigned or signed Stellar Testnet XDR and returns operation explanations and risks without exposing signatures. Ledger-derived text is marked as bounded untrusted data.
+
+```json
+{
+  "name": "explain_testnet_transaction",
+  "arguments": {
+    "xdr": "<base64-transaction-envelope-xdr>"
+  }
+}
+```
+
+- `get_testnet_account_activity` returns a bounded page of Testnet account activity along with `nextCursor` for pagination.
+
+```json
+{
+  "name": "get_testnet_account_activity",
+  "arguments": {
+    "address": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "limit": 10
+  }
+}
+```
 
 ## Permission first
 
