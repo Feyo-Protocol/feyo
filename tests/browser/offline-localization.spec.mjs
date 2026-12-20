@@ -11,6 +11,11 @@ test("French preference persists and keeps the workspace within mobile viewport"
   await page.goto("/app");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("heading", { name: "Soldes Testnet" })).toBeVisible();
+  await page.locator("#recipient").fill("invalid");
+  await page.locator("#amount").fill("-1");
+  await page.getByRole("button", { name: "Créer un brouillon local" }).click();
+  await expect(page.locator("#recipient-error")).toContainText("adresse Stellar");
+  await expect(page.locator("#amount-error")).toContainText("supérieur à zéro");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 test("offline navigation shows no payment data", async ({ page, context, baseURL }) => {
@@ -38,4 +43,20 @@ test("offline navigation shows no payment data", async ({ page, context, baseURL
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await expect(page.getByText("No payment will be queued or sent by this page.")).toBeVisible();
   } finally { await context.close(); proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+});
+
+test("mobile manifest exposes installable standalone metadata", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const manifest = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel="manifest"]');
+    return (await fetch(link.href)).json();
+  });
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.start_url).toBe("/");
+  for (const icon of manifest.icons) {
+    const response = await page.request.get(icon.src);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("image/png");
+  }
 });
