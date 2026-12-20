@@ -16,12 +16,15 @@ import {
 const TRANSACTION_HASH_PATTERN = /^[a-fA-F0-9]{64}$/;
 const ASSET_CODE_PATTERN = /^[A-Za-z0-9]{1,12}$/;
 
+/** Default timeout (in milliseconds) for bounded Testnet payment verification lookups. */
 export const DEFAULT_VERIFICATION_TIMEOUT_MS = 10_000;
 
+/** Exact Stellar Testnet asset identity: native XLM or an issued asset with code and issuer G-address. */
 export type TestnetPaymentAsset =
   | { type: "native"; code: "XLM" }
   | { type: "issued"; code: string; issuer: string };
 
+/** Validated payment expectation checked against independent Testnet Horizon transaction and operation records. */
 export interface ExpectedTestnetPayment {
   network: "testnet";
   transactionHash: string;
@@ -32,6 +35,7 @@ export interface ExpectedTestnetPayment {
   asset: TestnetPaymentAsset;
 }
 
+/** Input field name reported when preflight payment verification validation fails. */
 export type VerificationInputField =
   | "transactionHash"
   | "source"
@@ -40,6 +44,7 @@ export type VerificationInputField =
   | "assetCode"
   | "issuer";
 
+/** Unvalidated user-facing strings supplied to `prepareTestnetPaymentVerification`. */
 export interface TestnetPaymentVerificationFormInput {
   transactionHash: string;
   source: string;
@@ -50,11 +55,13 @@ export interface TestnetPaymentVerificationFormInput {
   issuer: string;
 }
 
+/** Validation issue describing a single rejected verification input field. */
 export interface VerificationInputIssue {
   field: VerificationInputField;
   message: string;
 }
 
+/** Preflight preparation outcome returning either exact stroop expectations or field-level validation issues. */
 export type PreparedTestnetPaymentVerification =
   | { ok: true; expected: ExpectedTestnetPayment }
   | { ok: false; issues: VerificationInputIssue[] };
@@ -135,6 +142,7 @@ export function prepareTestnetPaymentVerification(
   return { ok: true, expected };
 }
 
+/** Read-only Horizon client interface pinned to Stellar Testnet transaction and operation reads. */
 export interface TestnetHorizonVerificationClient {
   readonly horizonUrl: string;
   readonly networkPassphrase: string;
@@ -142,6 +150,7 @@ export interface TestnetHorizonVerificationClient {
   getOperations(transactionHash: string, signal?: AbortSignal): Promise<Response>;
 }
 
+/** Options for constructing the default Testnet Horizon verification client. */
 export interface CreateTestnetHorizonClientOptions {
   fetchImpl?: typeof fetch;
 }
@@ -176,7 +185,9 @@ export function createTestnetHorizonVerificationClient(
   };
 }
 
+/** Horizon lookup stage where an unavailable or malformed response occurred. */
 export type VerificationStage = "transaction" | "operations";
+/** Payment attribute that differed between the expected payment and observed ledger operation. */
 export type PaymentMismatchField =
   | "source"
   | "destination"
@@ -184,6 +195,7 @@ export type PaymentMismatchField =
   | "asset"
   | "operation_type";
 
+/** Independently retrieved, provenance-branded Stellar Testnet ledger evidence for one exact payment. */
 export interface VerifiedTestnetPaymentEvidence {
   readonly network: "testnet";
   readonly networkPassphrase: typeof STELLAR_TESTNET_PASSPHRASE;
@@ -200,6 +212,7 @@ export interface VerifiedTestnetPaymentEvidence {
   readonly verifiedAt: string;
 }
 
+/** Discriminated verification result; only `verified` proves the exact expected Testnet payment settled on-chain. */
 export type TestnetPaymentVerificationResult =
   | { status: "verified"; evidence: VerifiedTestnetPaymentEvidence }
   | {
@@ -532,6 +545,7 @@ export interface VerifyTestnetPaymentOptions {
   now?: () => Date;
 }
 
+/** Options for running a bounded-timeout Testnet payment verification lookup. */
 export interface VerifyTestnetPaymentWithTimeoutOptions
   extends VerifyTestnetPaymentOptions {
   timeoutMs?: number;

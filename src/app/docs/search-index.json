@@ -24,10 +24,82 @@
     "summary": "Implemented: present in this repository and verified by the project checks."
   },
   {
+    "href": "/docs/api/checkout",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "",
+    "summary": "Generated directly from packages/checkout/index.ts for @feyo/testnet-checkout-kit. Creates reusable Stellar Testnet payment request links and provides read-only possible-match "
+  },
+  {
+    "href": "/docs/api/checkout#result-status-guarantees",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "Result status guarantees",
+    "summary": ""
+  },
+  {
+    "href": "/docs/api/checkout#public-exports",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "Public exports",
+    "summary": ""
+  },
+  {
+    "href": "/docs/api/checkout#createcheckoutlink",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "createCheckoutLink",
+    "summary": "Creates a reusable Testnet request URL using Feyo's existing request format. It is not an authenticated order, invoice, or payment receipt."
+  },
+  {
+    "href": "/docs/api/checkout#registercheckoutstatuselement",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "registerCheckoutStatusElement",
+    "summary": "Registers a small dependency-free custom element for a checkout status."
+  },
+  {
+    "href": "/docs/api/checkout#watchforpossiblepayments",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "watchForPossiblePayments",
+    "summary": "Watches read-only incoming Testnet records for possible matches. Because request links have no unique reference, a match only means that a payment with this exact amount and as"
+  },
+  {
+    "href": "/docs/api/checkout#checkoutstatusdetails",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "CheckoutStatusDetails",
+    "summary": "Display fields accepted by the &lt;feyo-checkout-status&gt; custom element."
+  },
+  {
+    "href": "/docs/api/checkout#checkoutwatchhandle",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "CheckoutWatchHandle",
+    "summary": "Handle returned by watchForPossiblePayments to stop polling or await completion."
+  },
+  {
+    "href": "/docs/api/checkout#checkoutwatchoptions",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "CheckoutWatchOptions",
+    "summary": "Configuration for read-only possible-match polling in watchForPossiblePayments."
+  },
+  {
+    "href": "/docs/api/checkout#checkoutwatchstatus",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "CheckoutWatchStatus",
+    "summary": "Read-only checkout watch status; \"possiblematchfound\" is never proof that an order is paid."
+  },
+  {
+    "href": "/docs/api/checkout#createcheckoutlinkresult",
+    "title": "Checkout Kit SDK API Reference",
+    "section": "CreateCheckoutLinkResult",
+    "summary": "Outcome of building a reusable Testnet checkout request link with createCheckoutLink."
+  },
+  {
     "href": "/docs/api",
     "title": "Developer API",
     "section": "",
     "summary": "The Feyo developer API is a planned interface for applications that need to create payment intents and read their verifiable status."
+  },
+  {
+    "href": "/docs/api#sdk-api-references-available-today-testnet-only",
+    "title": "Developer API",
+    "section": "SDK API references (available today, Testnet only)",
+    "summary": "The TypeScript developer packages shipped in this repository have generated API references:"
   },
   {
     "href": "/docs/api#proposed-shape",
@@ -40,6 +112,132 @@
     "title": "Developer API",
     "section": "Design principles",
     "summary": "Make authorization explicit and inspectable."
+  },
+  {
+    "href": "/docs/api/verifier",
+    "title": "Verifier SDK API Reference",
+    "section": "",
+    "summary": "Generated directly from packages/verifier/index.ts for @feyo/testnet-payment-verifier. Verifies one exact Stellar Testnet classic payment against independent Horizon transactio"
+  },
+  {
+    "href": "/docs/api/verifier#result-status-guarantees",
+    "title": "Verifier SDK API Reference",
+    "section": "Result status guarantees",
+    "summary": ""
+  },
+  {
+    "href": "/docs/api/verifier#public-exports",
+    "title": "Verifier SDK API Reference",
+    "section": "Public exports",
+    "summary": ""
+  },
+  {
+    "href": "/docs/api/verifier#createtestnethorizonverificationclient",
+    "title": "Verifier SDK API Reference",
+    "section": "createTestnetHorizonVerificationClient",
+    "summary": "Creates a client locked to the official public Stellar Testnet Horizon URL."
+  },
+  {
+    "href": "/docs/api/verifier#isverifiedtestnetpaymentevidence",
+    "title": "Verifier SDK API Reference",
+    "section": "isVerifiedTestnetPaymentEvidence",
+    "summary": "Runtime provenance check. Plain objects and deserialized booleans cannot become trusted verification evidence without a new Horizon verification."
+  },
+  {
+    "href": "/docs/api/verifier#preparetestnetpaymentverification",
+    "title": "Verifier SDK API Reference",
+    "section": "prepareTestnetPaymentVerification",
+    "summary": "Converts user-facing decimal fields into the verifier's exact input type. This is the shared preflight boundary used before any Horizon request."
+  },
+  {
+    "href": "/docs/api/verifier#verifytestnetpaymentwithtimeout",
+    "title": "Verifier SDK API Reference",
+    "section": "verifyTestnetPaymentWithTimeout",
+    "summary": "Runs the existing verifier with one bounded signal. Callers may also abort the request when form, wallet, network, or component context changes."
+  },
+  {
+    "href": "/docs/api/verifier#default_verification_timeout_ms",
+    "title": "Verifier SDK API Reference",
+    "section": "DEFAULTVERIFICATIONTIMEOUTMS",
+    "summary": "Default timeout (in milliseconds) for bounded Testnet payment verification lookups."
+  },
+  {
+    "href": "/docs/api/verifier#createtestnethorizonclientoptions",
+    "title": "Verifier SDK API Reference",
+    "section": "CreateTestnetHorizonClientOptions",
+    "summary": "Options for constructing the default Testnet Horizon verification client."
+  },
+  {
+    "href": "/docs/api/verifier#expectedtestnetpayment",
+    "title": "Verifier SDK API Reference",
+    "section": "ExpectedTestnetPayment",
+    "summary": "Validated payment expectation checked against independent Testnet Horizon transaction and operation records."
+  },
+  {
+    "href": "/docs/api/verifier#testnethorizonverificationclient",
+    "title": "Verifier SDK API Reference",
+    "section": "TestnetHorizonVerificationClient",
+    "summary": "Read-only Horizon client interface pinned to Stellar Testnet transaction and operation reads."
+  },
+  {
+    "href": "/docs/api/verifier#testnetpaymentverificationforminput",
+    "title": "Verifier SDK API Reference",
+    "section": "TestnetPaymentVerificationFormInput",
+    "summary": "Unvalidated user-facing strings supplied to prepareTestnetPaymentVerification."
+  },
+  {
+    "href": "/docs/api/verifier#verificationinputissue",
+    "title": "Verifier SDK API Reference",
+    "section": "VerificationInputIssue",
+    "summary": "Validation issue describing a single rejected verification input field."
+  },
+  {
+    "href": "/docs/api/verifier#verifiedtestnetpaymentevidence",
+    "title": "Verifier SDK API Reference",
+    "section": "VerifiedTestnetPaymentEvidence",
+    "summary": "Independently retrieved, provenance-branded Stellar Testnet ledger evidence for one exact payment."
+  },
+  {
+    "href": "/docs/api/verifier#verifytestnetpaymentwithtimeoutoptions",
+    "title": "Verifier SDK API Reference",
+    "section": "VerifyTestnetPaymentWithTimeoutOptions",
+    "summary": "Options for running a bounded-timeout Testnet payment verification lookup."
+  },
+  {
+    "href": "/docs/api/verifier#paymentmismatchfield",
+    "title": "Verifier SDK API Reference",
+    "section": "PaymentMismatchField",
+    "summary": "Payment attribute that differed between the expected payment and observed ledger operation."
+  },
+  {
+    "href": "/docs/api/verifier#preparedtestnetpaymentverification",
+    "title": "Verifier SDK API Reference",
+    "section": "PreparedTestnetPaymentVerification",
+    "summary": "Preflight preparation outcome returning either exact stroop expectations or field-level validation issues."
+  },
+  {
+    "href": "/docs/api/verifier#testnetpaymentasset",
+    "title": "Verifier SDK API Reference",
+    "section": "TestnetPaymentAsset",
+    "summary": "Exact Stellar Testnet asset identity: native XLM or an issued asset with code and issuer G-address."
+  },
+  {
+    "href": "/docs/api/verifier#testnetpaymentverificationresult",
+    "title": "Verifier SDK API Reference",
+    "section": "TestnetPaymentVerificationResult",
+    "summary": "Discriminated verification result; only verified proves the exact expected Testnet payment settled on-chain."
+  },
+  {
+    "href": "/docs/api/verifier#verificationinputfield",
+    "title": "Verifier SDK API Reference",
+    "section": "VerificationInputField",
+    "summary": "Input field name reported when preflight payment verification validation fails."
+  },
+  {
+    "href": "/docs/api/verifier#verificationstage",
+    "title": "Verifier SDK API Reference",
+    "section": "VerificationStage",
+    "summary": "Horizon lookup stage where an unavailable or malformed response occurred."
   },
   {
     "href": "/docs/architecture",

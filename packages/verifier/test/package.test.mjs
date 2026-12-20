@@ -67,8 +67,9 @@ async function run(mock, input = form()) {
   return verifier.verifyTestnetPaymentWithTimeout(prepared.expected, { client: verifier.createTestnetHorizonVerificationClient({ fetchImpl: mock.fetchImpl }), timeoutMs: 2_000 });
 }
 
-test("packed contents are only the entry, the shared verifier modules, README and package.json", () => {
+test("packed contents are only the entry, the shared verifier modules, CHANGELOG, README and package.json", () => {
   assert.deepEqual(packedFiles, [
+    "CHANGELOG.md",
     "README.md",
     "dist/packages/verifier/index.d.ts",
     "dist/packages/verifier/index.js",

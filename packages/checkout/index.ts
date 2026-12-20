@@ -12,8 +12,10 @@ import {
 } from "../../src/lib/stellar/incoming-payments";
 import { parseStellarDestination } from "../../src/lib/stellar/address";
 
+/** Read-only checkout watch status; `"possible_match_found"` is never proof that an order is paid. */
 export type CheckoutWatchStatus = "waiting" | "possible_match_found" | "expired";
 
+/** Outcome of building a reusable Testnet checkout request link with `createCheckoutLink`. */
 export type CreateCheckoutLinkResult = {
   ok: true;
   request: TestnetPaymentRequest;
@@ -48,6 +50,7 @@ export function createCheckoutLink(
   return { ok: true, request: created.request, url: base.toString() };
 }
 
+/** Configuration for read-only possible-match polling in `watchForPossiblePayments`. */
 export interface CheckoutWatchOptions {
   /** Only report payments at or after this time. Defaults to the watch start. */
   since?: Date;
@@ -63,6 +66,7 @@ export interface CheckoutWatchOptions {
   onError?: (message: string) => void;
 }
 
+/** Handle returned by `watchForPossiblePayments` to stop polling or await completion. */
 export interface CheckoutWatchHandle {
   /** Stops the read-only watcher. It never signs or submits a transaction. */
   stop(): void;
@@ -201,6 +205,7 @@ export function watchForPossiblePayments(
   return { stop: () => end("stopped"), done };
 }
 
+/** Display fields accepted by the `<feyo-checkout-status>` custom element. */
 export interface CheckoutStatusDetails {
   request: TestnetPaymentRequest;
   requestUrl: string;

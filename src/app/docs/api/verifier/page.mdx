@@ -1,0 +1,299 @@
+export const metadata = { title: "Verifier SDK API Reference" }
+
+{/* Auto-generated from packages/verifier/index.ts by scripts/generate-sdk-api-docs.mjs. Do not edit by hand. */}
+
+# Verifier SDK API Reference
+
+Generated directly from `packages/verifier/index.ts` for `@feyo/testnet-payment-verifier`. Verifies one exact Stellar Testnet classic payment against independent Horizon transaction and operation records.
+
+> **Stellar Testnet only.** Read-only package documentation — nothing in this package holds keys, signs envelopes, submits transactions, or supports Mainnet.
+
+## Result status guarantees
+
+| Status | What it proves | What it does not prove |
+| --- | --- | --- |
+| `verified` | Horizon independently returned a succeeded Stellar Testnet transaction matching the exact hash, source, destination, asset/issuer, and exact stroop amount. | Does not prove Mainnet settlement, off-chain invoice fulfillment, or compliance outside Stellar Testnet. |
+| `not_found` | Testnet Horizon returned HTTP 404 for the requested transaction hash at the time of the check. | Does not prove the payment failed or will never appear; the transaction may still be pending or the hash may be wrong. |
+| `failed` | The transaction hash exists on Testnet Horizon with `successful: false`, so no payment settled under that transaction. | Does not prove the sender did not pay via a different transaction hash. |
+| `mismatched` | The transaction succeeded on Testnet, but one or more fields (`source`, `destination`, `amount`, `asset`, or `operation_type`) differed from the expected payment. | Does not prove the expected payment was made; an unrelated successful transaction is never proof. |
+| `invalid_request` | Input validation rejected malformed addresses, hash, amount, or asset fields before making any network request. | Does not prove anything about the Stellar ledger because Horizon was never queried. |
+| `unavailable` | Horizon could not be reached, timed out, returned 5xx/429, or the lookup was cancelled. | Does not prove either paid or unpaid; retry later before making any state decision. |
+| `malformed` | Horizon returned an unreadable, truncated, or schema-invalid response body. | Does not prove either paid or unpaid; malformed evidence is never treated as verified. |
+
+## Public exports
+
+### `createTestnetHorizonVerificationClient`
+
+**Kind:** `function`
+
+Creates a client locked to the official public Stellar Testnet Horizon URL.
+
+```ts
+function createTestnetHorizonVerificationClient(options?: CreateTestnetHorizonClientOptions): TestnetHorizonVerificationClient
+```
+
+### `isVerifiedTestnetPaymentEvidence`
+
+**Kind:** `function`
+
+Runtime provenance check. Plain objects and deserialized booleans cannot become trusted verification evidence without a new Horizon verification.
+
+```ts
+function isVerifiedTestnetPaymentEvidence(value: unknown): value is VerifiedTestnetPaymentEvidence
+```
+
+### `prepareTestnetPaymentVerification`
+
+**Kind:** `function`
+
+Converts user-facing decimal fields into the verifier's exact input type. This is the shared preflight boundary used before any Horizon request.
+
+```ts
+function prepareTestnetPaymentVerification(input: TestnetPaymentVerificationFormInput): PreparedTestnetPaymentVerification
+```
+
+### `verifyTestnetPaymentWithTimeout`
+
+**Kind:** `function`
+
+Runs the existing verifier with one bounded signal. Callers may also abort the request when form, wallet, network, or component context changes.
+
+```ts
+function verifyTestnetPaymentWithTimeout(expected: ExpectedTestnetPayment, options?: VerifyTestnetPaymentWithTimeoutOptions): Promise<TestnetPaymentVerificationResult>
+```
+
+### `DEFAULT_VERIFICATION_TIMEOUT_MS`
+
+**Kind:** `constant`
+
+Default timeout (in milliseconds) for bounded Testnet payment verification lookups.
+
+```ts
+const DEFAULT_VERIFICATION_TIMEOUT_MS: 10000
+```
+
+### `CreateTestnetHorizonClientOptions`
+
+**Kind:** `interface`
+
+Options for constructing the default Testnet Horizon verification client.
+
+```ts
+interface CreateTestnetHorizonClientOptions {
+  fetchImpl?: typeof fetch;
+}
+```
+
+### `ExpectedTestnetPayment`
+
+**Kind:** `interface`
+
+Validated payment expectation checked against independent Testnet Horizon transaction and operation records.
+
+```ts
+interface ExpectedTestnetPayment {
+  network: "testnet";
+  transactionHash: string;
+  source: string;
+  destination: string;
+  amountStroops: bigint;
+  asset: TestnetPaymentAsset;
+}
+```
+
+### `TestnetHorizonVerificationClient`
+
+**Kind:** `interface`
+
+Read-only Horizon client interface pinned to Stellar Testnet transaction and operation reads.
+
+```ts
+interface TestnetHorizonVerificationClient {
+  readonly horizonUrl: string;
+  readonly networkPassphrase: string;
+  getTransaction(transactionHash: string, signal?: AbortSignal): Promise<Response>;
+  getOperations(transactionHash: string, signal?: AbortSignal): Promise<Response>;
+}
+```
+
+### `TestnetPaymentVerificationFormInput`
+
+**Kind:** `interface`
+
+Unvalidated user-facing strings supplied to `prepareTestnetPaymentVerification`.
+
+```ts
+interface TestnetPaymentVerificationFormInput {
+  transactionHash: string;
+  source: string;
+  destination: string;
+  amount: string;
+  assetType: "native" | "issued";
+  assetCode: string;
+  issuer: string;
+}
+```
+
+### `VerificationInputIssue`
+
+**Kind:** `interface`
+
+Validation issue describing a single rejected verification input field.
+
+```ts
+interface VerificationInputIssue {
+  field: VerificationInputField;
+  message: string;
+}
+```
+
+### `VerifiedTestnetPaymentEvidence`
+
+**Kind:** `interface`
+
+Independently retrieved, provenance-branded Stellar Testnet ledger evidence for one exact payment.
+
+```ts
+interface VerifiedTestnetPaymentEvidence {
+  readonly network: "testnet";
+  readonly networkPassphrase: typeof STELLAR_TESTNET_PASSPHRASE;
+  readonly horizonUrl: string;
+  readonly transactionHash: string;
+  readonly ledger: number;
+  readonly ledgerClosedAt: string;
+  readonly operationId: string;
+  readonly source: string;
+  readonly destination: string;
+  readonly amountStroops: string;
+  readonly asset: TestnetPaymentAsset;
+  readonly verifiedAt: string;
+}
+```
+
+### `VerifyTestnetPaymentWithTimeoutOptions`
+
+**Kind:** `interface`
+
+Options for running a bounded-timeout Testnet payment verification lookup.
+
+```ts
+interface VerifyTestnetPaymentWithTimeoutOptions {
+  timeoutMs?: number;
+}
+```
+
+### `PaymentMismatchField`
+
+**Kind:** `type`
+
+Payment attribute that differed between the expected payment and observed ledger operation.
+
+```ts
+type PaymentMismatchField = | "source"
+  | "destination"
+  | "amount"
+  | "asset"
+  | "operation_type"
+```
+
+### `PreparedTestnetPaymentVerification`
+
+**Kind:** `type`
+
+Preflight preparation outcome returning either exact stroop expectations or field-level validation issues.
+
+```ts
+type PreparedTestnetPaymentVerification = | { ok: true; expected: ExpectedTestnetPayment }
+  | { ok: false; issues: VerificationInputIssue[] }
+```
+
+### `TestnetPaymentAsset`
+
+**Kind:** `type`
+
+Exact Stellar Testnet asset identity: native XLM or an issued asset with code and issuer G-address.
+
+```ts
+type TestnetPaymentAsset = | { type: "native"; code: "XLM" }
+  | { type: "issued"; code: string; issuer: string }
+```
+
+### `TestnetPaymentVerificationResult`
+
+**Kind:** `type`
+
+Discriminated verification result; only `verified` proves the exact expected Testnet payment settled on-chain.
+
+```ts
+type TestnetPaymentVerificationResult = | { status: "verified"; evidence: VerifiedTestnetPaymentEvidence }
+  | {
+      status: "not_found";
+      network: "testnet";
+      transactionHash: string;
+      message: string;
+    }
+  | {
+      status: "failed";
+      network: "testnet";
+      transactionHash: string;
+      ledger: number;
+      message: string;
+    }
+  | {
+      status: "mismatched";
+      network: "testnet";
+      transactionHash: string;
+      ledger: number;
+      mismatches: PaymentMismatchField[];
+      paymentOperationCount: number;
+      message: string;
+    }
+  | {
+      status: "invalid_request";
+      network: "testnet";
+      issues: string[];
+      message: string;
+    }
+  | {
+      status: "unavailable";
+      network: "testnet";
+      transactionHash?: string;
+      stage: VerificationStage;
+      httpStatus?: number;
+      details?: string;
+      message: string;
+    }
+  | {
+      status: "malformed";
+      network: "testnet";
+      transactionHash: string;
+      stage: VerificationStage;
+      details: string;
+      message: string;
+    }
+```
+
+### `VerificationInputField`
+
+**Kind:** `type`
+
+Input field name reported when preflight payment verification validation fails.
+
+```ts
+type VerificationInputField = | "transactionHash"
+  | "source"
+  | "destination"
+  | "amount"
+  | "assetCode"
+  | "issuer"
+```
+
+### `VerificationStage`
+
+**Kind:** `type`
+
+Horizon lookup stage where an unavailable or malformed response occurred.
+
+```ts
+type VerificationStage = "transaction" | "operations"
+```

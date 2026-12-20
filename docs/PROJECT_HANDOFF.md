@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — Checked SDK release artifacts workflow and generated API reference (#155)
+
+- Branch `feat/sdk-release-api-docs-155` adds `.github/workflows/package-release-artifacts.yml` (manual `workflow_dispatch`, read-only `contents: read`, zero secrets, full 40-char commit-pinned actions, never publishes to npm or creates public releases), `scripts/build-package-releases.mjs`, `docs/PACKAGE_RELEASES.md`, and `CHANGELOG.md` files for `packages/verifier` and `packages/checkout`.
+- Added dependency-free TypeScript AST API reference generator `scripts/generate-sdk-api-docs.mjs` (`npm run docs:api:generate` / `npm run docs:api:check`), generating `src/app/docs/api/verifier/page.mdx` (18 documented exports) and `src/app/docs/api/checkout/page.mdx` (8 documented exports), wired into docs nav (`DocsLayout.tsx`), `/docs/api`, search index (`search-index.json`), and `.github/workflows/ci.yml`.
+- Every public export has a JSDoc description enforced by the generator, and every verifier/checkout result status documents both what it proves and what it does not prove.
+- Verification run locally: `npm run verifier:test`, `npm run checkout:test`, `npm run release:artifacts`, `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:api:check`, `npm run docs:search:check`, `npx next typegen && npx tsc --noEmit`, `npm run build`, `git diff --check`.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
