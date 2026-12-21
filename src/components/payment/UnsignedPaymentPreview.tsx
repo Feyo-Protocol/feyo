@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusLink } from "../reliability/StatusLink";
 import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
@@ -323,6 +324,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
         <div className="recipient-readiness__result" data-tone={state.error.code === "horizon_unavailable" ? "error" : "warning"} role="alert">
           <strong>Preview not built</strong>
           <p>{state.error.message}</p>
+          {state.error.code === "horizon_unavailable" && <StatusLink />}
           {state.error.observations && <dl>{(["source", "recipient", "fee", "baseReserve"] as const).map(kind => state.error.observations?.[kind] ? <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : kind === "fee" ? "Fee estimate read" : "Base reserve read"}</dt><dd>{observationLabel(state.error.observations![kind]!)}</dd></div> : null)}</dl>}
         </div>
       ) : state.status === "expired" ? (

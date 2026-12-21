@@ -16,6 +16,8 @@
 /.test-build/
 /packages/verifier/dist/
 /packages/checkout/dist/
+/examples/demo-shop/.build/
+/release-files/
 
 # next.js
 /.next/

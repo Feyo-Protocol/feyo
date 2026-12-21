@@ -79,3 +79,7 @@ status.setStatus("waiting"); // or "possible_match_found" / "expired"
 
 The element shows the amount, asset, destination, Feyo request link, current
 status and the limits of a possible match. It has no wallet or signing code.
+
+## Full reference
+
+Every export is described at `/docs/reference/checkout` on the Feyo website, generated from the types and comments in this package.

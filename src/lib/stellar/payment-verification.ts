@@ -16,12 +16,15 @@ import {
 const TRANSACTION_HASH_PATTERN = /^[a-fA-F0-9]{64}$/;
 const ASSET_CODE_PATTERN = /^[A-Za-z0-9]{1,12}$/;
 
+/** Time limit for one whole check, in milliseconds, when no `timeoutMs` is given. */
 export const DEFAULT_VERIFICATION_TIMEOUT_MS = 10_000;
 
+/** Native XLM, or an issued asset named by its exact code and issuer. The same code from another issuer is a different asset. */
 export type TestnetPaymentAsset =
   | { type: "native"; code: "XLM" }
   | { type: "issued"; code: string; issuer: string };
 
+/** The exact payment to look for. Create it with `prepareTestnetPaymentVerification`. */
 export interface ExpectedTestnetPayment {
   network: "testnet";
   transactionHash: string;
@@ -34,6 +37,7 @@ export interface ExpectedTestnetPayment {
   asset: TestnetPaymentAsset;
 }
 
+/** The form field that an input problem belongs to. */
 export type VerificationInputField =
   | "transactionHash"
   | "source"
@@ -42,6 +46,7 @@ export type VerificationInputField =
   | "assetCode"
   | "issuer";
 
+/** Text input for a check. `assetCode` and `issuer` are used only when `assetType` is `"issued"`. */
 export interface TestnetPaymentVerificationFormInput {
   transactionHash: string;
   source: string;
@@ -52,11 +57,13 @@ export interface TestnetPaymentVerificationFormInput {
   issuer: string;
 }
 
+/** One problem with the input, with a message that can be shown to the user. */
 export interface VerificationInputIssue {
   field: VerificationInputField;
   message: string;
 }
 
+/** Either a checked expectation or the list of input problems. `ok: true` says only that the input is well formed; nothing was looked up. */
 export type PreparedTestnetPaymentVerification =
   | { ok: true; expected: ExpectedTestnetPayment }
   | { ok: false; issues: VerificationInputIssue[] };
@@ -137,6 +144,7 @@ export function prepareTestnetPaymentVerification(
   return { ok: true, expected };
 }
 
+/** The two read-only Horizon requests a check needs. The verifier refuses a client for another URL or network. */
 export interface TestnetHorizonVerificationClient {
   readonly horizonUrl: string;
   readonly networkPassphrase: string;
@@ -144,7 +152,9 @@ export interface TestnetHorizonVerificationClient {
   getOperations(transactionHash: string, signal?: AbortSignal): Promise<Response>;
 }
 
+/** Options for `createTestnetHorizonVerificationClient`. */
 export interface CreateTestnetHorizonClientOptions {
+  /** Replaces the global `fetch`, for example in tests. */
   fetchImpl?: typeof fetch;
 }
 
@@ -178,7 +188,9 @@ export function createTestnetHorizonVerificationClient(
   };
 }
 
+/** The Horizon request that a problem happened in. */
 export type VerificationStage = "transaction" | "operations";
+/** A part of the expected payment that the ledger does not match. */
 export type PaymentMismatchField =
   | "source"
   | "destination"
@@ -186,6 +198,10 @@ export type PaymentMismatchField =
   | "asset"
   | "operation_type";
 
+/**
+ * The matching payment operation read from Horizon. It is trusted only as the original object in the
+ * process that made it: a copy or stored JSON is not evidence. Check with `isVerifiedTestnetPaymentEvidence`.
+ */
 export interface VerifiedTestnetPaymentEvidence {
   readonly network: "testnet";
   readonly networkPassphrase: typeof STELLAR_TESTNET_PASSPHRASE;
@@ -203,6 +219,18 @@ export interface VerifiedTestnetPaymentEvidence {
   readonly verifiedAt: string;
 }
 
+/**
+ * The result of one check. Only `verified` confirms the payment. Every other status says nothing
+ * about other transactions.
+ *
+ * @status verified Proves: the Horizon server reported a successful Testnet transaction with this hash and at least one payment operation matching the source, destination, asset and amount. Does not prove: who controls the accounts, that an order was paid, that the match is unique, or anything about Mainnet.
+ * @status not_found Proves: Horizon had no transaction with this hash when it was asked. Does not prove: that the payment failed or will not appear later.
+ * @status failed Proves: Horizon reported that this transaction is on the ledger and failed, so it moved no payment. Does not prove: that no other transaction made the payment.
+ * @status mismatched Proves: the transaction succeeded, but no single payment operation in it matches every expected field. Does not prove: that the expected payment was not made in another transaction.
+ * @status invalid_request Proves: the expected payment or the options were not valid. Does not prove: anything about the ledger, because the check was refused.
+ * @status unavailable Proves: the check did not finish because Horizon could not be read, timed out or was cancelled. Does not prove: that the payment succeeded or failed.
+ * @status malformed Proves: Horizon answered with data that failed strict checks. Does not prove: that the payment succeeded or failed.
+ */
 export type TestnetPaymentVerificationResult =
   | { status: "verified"; evidence: VerifiedTestnetPaymentEvidence }
   | {
@@ -569,8 +597,10 @@ export interface VerifyTestnetPaymentOptions {
   now?: () => Date;
 }
 
+/** Options for `verifyTestnetPaymentWithTimeout`: a Horizon `client`, an abort `signal`, a clock `now` for tests, and the time limit. */
 export interface VerifyTestnetPaymentWithTimeoutOptions
   extends VerifyTestnetPaymentOptions {
+  /** Whole milliseconds above zero. Defaults to `DEFAULT_VERIFICATION_TIMEOUT_MS`. */
   timeoutMs?: number;
 }
 

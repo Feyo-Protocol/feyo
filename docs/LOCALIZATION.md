@@ -1,0 +1,2 @@
+# Localization (in progress)
+English is the default; French is opt-in and stored as a language preference only. Typed messages live in src/lib/i18n/messages.ts. Missing French entries fall back to English. Interpolation preserves supplied values without numeric or address formatting. Translate presentation strings only, never asset codes, XDR, addresses, hashes or protocol values. Remaining untranslated screens and validation messages are not yet covered.

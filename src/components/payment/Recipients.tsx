@@ -1,35 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useState } from "react";
+import { saveRecipients } from "../../lib/payments/recipient-groups";
+import { announceRecipientChange, useContacts } from "./recipient-store";
 import {
-  contactKey,
   contactLimit,
-  parseContacts,
   validContacts,
   validLabel,
   lookalikes,
   type Contact,
 } from "../../lib/payments/contacts";
 import { isValidStellarDestinationAddress, parseStellarDestination } from "../../lib/stellar/address";
-
-function read() {
-  try {
-    return localStorage.getItem(contactKey);
-  } catch {
-    return null;
-  }
-}
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  window.addEventListener(contactKey, refresh);
-  return () => {
-    window.removeEventListener("storage", refresh);
-    window.removeEventListener(contactKey, refresh);
-  };
-}
-function useContacts() {
-  return parseContacts(useSyncExternalStore(subscribe, read, () => null));
-}
 
 function MuxedAddressDetails({ address }: { address: string }) {
   const parsed = parseStellarDestination(address);
@@ -80,11 +62,9 @@ export function Recipients({
           " unique recipients.",
       );
     try {
-      localStorage.setItem(
-        contactKey,
-        JSON.stringify({ version: 1, contacts: next }),
-      );
-      window.dispatchEvent(new Event(contactKey));
+      // Also drops a deleted recipient from every group.
+      saveRecipients(localStorage, next);
+      announceRecipientChange();
       setLabel("");
       setMessage(success);
     } catch {
@@ -120,6 +100,11 @@ export function Recipients({
         <p>
           Only in this browser. Labels are personal notes and do not verify
           identity.
+        </p>
+        <p>
+          <Link href="/app/recipients" target="_blank">
+            Import, export or group recipients (opens in a new tab)
+          </Link>
         </p>
         <label htmlFor="contact-label">Recipient label</label>
         <input
