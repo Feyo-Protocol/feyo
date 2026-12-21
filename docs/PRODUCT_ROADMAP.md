@@ -128,3 +128,8 @@ At every significant merge or release, and at least once before each prospective
 ## PR #109 review — 2026-12-19
 
 Implemented on the contributor branch, pending final CI and merge: unpublished framework-free checkout possible-match helpers (#101), exact-row Testnet batch review/sign/save/separate submission and recovery (#102), full muxed-destination handling through receipts (#103), and seeded parser properties with reproducible shrinking (#105). Existing classic payment/claim locks and encrypted backups also recognize batch attempts. Validation uses generated in-memory signers, mocked wallet messages and deterministic ledger fixtures. No new real-wallet transfer, npm publication or Mainnet readiness is claimed. Record final review, merge and deployment evidence in PROJECT_HANDOFF.md.
+
+
+## PR #182 — demo-shop implementation acceptance (2026-12-21)
+
+The original contributor PR supplies the runnable local Testnet shop, server-owned exact prices, checkout/order pages and real-HTTP fixture coverage. Merge awaits fresh required CI. The maintainer explicitly deferred the genuine Testnet-order/public-hash smoke check; no live-wallet, funded-order, hosting or Mainnet claim follows from this acceptance.
