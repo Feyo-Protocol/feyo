@@ -68,6 +68,8 @@ try {
   await expect(block.locator("a")).toHaveCount(0);
   await expect(block).toContainText("Stellar Testnet, no real value.");
   await page.screenshot({ path: directory + "/editor-invalid-input.png", fullPage: true });
+  await update({ label: "Restored valid request", amount: "3" });
+  await expect(block.locator("a")).toHaveAttribute("href", /amount=3(?:&|$)/);
   await update({ amount: "3", recipient: "not-a-public-address" });
   await expect(block.locator("a")).toHaveCount(0);
   await expect(block).toContainText("Stellar Testnet, no real value.");

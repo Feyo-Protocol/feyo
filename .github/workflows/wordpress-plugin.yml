@@ -17,6 +17,7 @@ permissions:
 jobs:
   wordpress:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Run standalone PHP link tests
@@ -71,7 +72,7 @@ jobs:
             -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
             -e WORDPRESS_DB_NAME=wordpress \
             wordpress:cli-php8.3 \
-            core install --path=/var/www/html \
+            wp core install --path=/var/www/html \
               --url=http://127.0.0.1:8080 \
               --title="Feyo plugin integration" \
               --admin_user=feyo-admin \
@@ -86,7 +87,7 @@ jobs:
             -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
             -e WORDPRESS_DB_NAME=wordpress \
             wordpress:cli-php8.3 \
-            plugin activate feyo-testnet-request --path=/var/www/html --allow-root
+            wp plugin activate feyo-testnet-request --path=/var/www/html --allow-root
           docker run --rm \
             --network feyo-wordpress-test \
             --volumes-from feyo-wordpress \
@@ -95,7 +96,7 @@ jobs:
             -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
             -e WORDPRESS_DB_NAME=wordpress \
             wordpress:cli-php8.3 \
-            eval-file /feyo-tests/wordpress-integration.php \
+            wp eval-file /feyo-tests/wordpress-integration.php \
               --path=/var/www/html --allow-root
           page_id=$(docker run --rm \
             --network feyo-wordpress-test \
@@ -105,7 +106,7 @@ jobs:
             -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
             -e WORDPRESS_DB_NAME=wordpress \
             wordpress:cli-php8.3 \
-            post create --path=/var/www/html --post_type=page --post_status=publish \
+            wp post create --path=/var/www/html --post_type=page --post_status=publish \
               --post_title="Feyo request integration" \
               --post_content='<!-- wp:feyo/testnet-request {"recipient":"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","amount":"3","asset":"XLM","issuer":"","label":"Coffee"} /-->' \
               --porcelain --allow-root)
