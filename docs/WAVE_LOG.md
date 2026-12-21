@@ -2,6 +2,23 @@
 
 **Purpose:** maintain factual, date-scoped records without changing Feyo's independent product roadmap. Source of truth for actual eligibility is the Drips maintainer dashboard, not this log. Refer to [MAINTAINER_PLAYBOOK.md](MAINTAINER_PLAYBOOK.md) and official rules before acting.
 
+## 2026-12-21 — Contributor PR #180 merged; four observed point awards
+
+The maintainer required merging Prudentdev-xyz's original PR rather than a replacement maintainer PR. Conflicts were resolved on the original branch with all source heads preserved. [#180](https://github.com/Feyo-Protocol/feyo/pull/180) and its constituent #176–#179 are all marked merged at `c8f91a7175582ff317b7fc82aea2a188dc8e9cb1`; temporary #184 was closed without merging. Exact-head required CI and submission-safety checks passed; no local build/tests or live payment was performed.
+
+For #155 the maintainer expressly accepted execution of the same package workflow in Feyo instead of on the contributor's fork. [Run 50745659653](https://github.com/Feyo-Protocol/feyo/actions/runs/50745659653) passed and stored both checked package tarballs with SHA256SUMS. The issue was closed as completed only afterwards. The run did not publish anything. All four issue assignments remained Prudentdev-xyz.
+
+Drips bot notifications observed on 2026-12-21:
+
+| Issue | Observed award | Evidence |
+| --- | --- | --- |
+| #152 | 200 points | [Bot notification](https://github.com/Feyo-Protocol/feyo/issues/152#issuecomment-7904098227) |
+| #153 | 200 points | [Bot notification](https://github.com/Feyo-Protocol/feyo/issues/153#issuecomment-7904099270) |
+| #154 | 200 points | [Bot notification](https://github.com/Feyo-Protocol/feyo/issues/154#issuecomment-7904098880) |
+| #155 | 200 points | [Bot notification](https://github.com/Feyo-Protocol/feyo/issues/155#issuecomment-7904172023) |
+
+Total observed: **800 points for Prudentdev-xyz** in the bot's Wave 12 messages. No finalized reward payout, amount, dashboard reconciliation or future-cycle acceptance was observed or promised. Earlier rejection/appeal entries below are historical and are not a current eligibility determination.
+
 ## 2026-12-19 — PR #107 maintainer completion decision
 
 The maintainer authorized corrections on Aabidah-06's existing PR #107 and a normal merge after all code, fixture and exact-head CI gates pass. Keep the original contributor commits and issue assignment for #92–#95; maintainer follow-up commits remain visibly attributed. The maintainer explicitly deferred the real anchor sign-in and real-phone scan. These checks have not passed; [the follow-up](PR107_MANUAL_FOLLOWUP.md) records the remaining evidence. No live signing, funds or credentials are used by the automated checks.
