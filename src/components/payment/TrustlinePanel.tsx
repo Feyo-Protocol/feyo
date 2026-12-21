@@ -136,7 +136,7 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
 
   const preview = view.preview;
   return (
-    <section className="recipient-readiness unsigned-preview" aria-labelledby="trustline-panel-title" data-testid="trustline-panel">
+    <section className="trustline-panel" aria-labelledby="trustline-panel-title" data-testid="trustline-panel">
       <div className="recipient-readiness__heading">
         <div>
           <p className="recipient-readiness__eyebrow">CHANGE TRUST · TESTNET</p>

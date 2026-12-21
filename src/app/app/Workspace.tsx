@@ -333,7 +333,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>
           <p className="form-intro">This validates details and creates a local draft. It cannot authorize or send funds.</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
-            <label htmlFor="recipient">Recipient G-address, muxed M-address or federation address</label>
+            <label htmlFor="recipient">Recipient G-address or muxed M-address</label>
             <div className="federation-resolve">
               <input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G… or name*example.com" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => updateRecipient(e.target.value)} />
               <button type="button" className="refresh-button" data-testid="resolve-federation" disabled={federationBusy || !parseFederationAddress(recipient)} onClick={() => void resolveFederation()}>{federationBusy ? "Resolving…" : "Resolve federation address"}</button>

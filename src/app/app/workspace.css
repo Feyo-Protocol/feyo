@@ -137,7 +137,8 @@
 .recipient-readiness__details code { font-size: .64rem; }
 .recipient-readiness__caveat { padding-top: 7px; border-top: 1px solid #e6edf3; }
 .recipient-readiness__footnote { margin: 0; color: #64748b; font-size: .62rem; line-height: 1.45; }
-.unsigned-preview { margin-top: 14px; }
+.unsigned-preview, .trustline-panel { margin-top: 14px; }
+.trustline-panel { display: grid; gap: 11px; margin-top: 18px; padding: 15px; border: 1px solid #dce4ed; border-radius: 10px; background: #f8fafc; }
 .unsigned-preview__badge { padding: 6px 9px; border: 1px solid #f1dfb9; border-radius: 99px; background: #fffbf2; color: #8a5a12; font-size: .55rem; font-weight: 850; letter-spacing: .06em; white-space: nowrap; }
 .unsigned-preview__xdr summary { color: #24364d; font-size: .66rem; font-weight: 750; cursor: pointer; }
 .unsigned-preview__xdr code { display: block; margin-top: 7px; padding: 9px; border-radius: 7px; background: #f1f5f9; color: #334155; font-size: .6rem; line-height: 1.5; overflow-wrap: anywhere; }
