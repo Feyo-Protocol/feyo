@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Printable verified receipts and bulk receipt checker (#164 draft)
+
+- Branch `feat/receipt-print-bulk`, based on upstream `main` at `554cbbf`.
+- Updated `src/components/payment/VerifiedPaymentReceipt.tsx` and `src/app/app/workspace.css` with a print layout (`@page`, `@media print`) for freshly verified receipts showing full addresses, exact amount/issuer, ledger time, hash, check timestamp, explicit "printed copy is not proof" notice, and a QR code linking to the live `/app/receipt#...` check. Unverified receipt claims cannot print as receipts.
+- Added `src/lib/payments/bulk-receipts.ts` and the bulk receipt checker view on `/app/receipt` (when no `#...` fragment is present) supporting up to 50 receipt links, duplicate transaction hash marking, bounded concurrency (`DEFAULT_BULK_CONCURRENCY = 3`) with HTTP 429 backoff/retry, cancellation via `AbortController`, and formula-injection-safe CSV export where "Could not check" is kept clearly distinct from verified results.
+- Local checks (Node v22.15.0 on Windows; CI uses Node 22.23.3): `npm run docs:check` (14 pages, 40 internal links), `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on changed files, `npm run build`, focused unit tests (`bulk-receipts.test.tsx`, `verified-payment-receipt.test.tsx`, `payment-qr.test.ts`, 12/12), and Playwright (`receipt-print-bulk.spec.mjs` + `receipt-public.spec.mjs` 4/4, receipt accessibility checks 6/6 light/dark on Chromium) passed.
+
 ## 2026-12-21 — #182 merged and #181 final combined validation
 
 - Original Jiggyfavour001 PR #182 merged at `b3b8d6831201b1bf5fa523e362155bf66521ea49` after required exact-head CI [50748657027](https://github.com/Feyo-Protocol/feyo/actions/runs/50748657027) passed. #156 is completed with the same assignee; [Drips confirms 200 points](https://github.com/Feyo-Protocol/feyo/issues/156#issuecomment-7904832536). The genuine Testnet order/public-hash smoke check remains explicitly deferred by the maintainer, not passed or fabricated.
