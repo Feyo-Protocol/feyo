@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/LocaleProvider";
 
 import { StatusLink } from "../reliability/StatusLink";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,6 +49,7 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
 
 /** Prefill is an untrusted expectation, never a verification result. */
 export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaymentVerificationFormInput } = {}) {
+  const { t } = useLocale();
   const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
   const [unresolvedConflict, setUnresolvedConflict] = useState<Extract<RpcComparison, { status: "conflict" }> | null>(null);
   const [form, setForm] = useState(initialForm ?? emptyForm);
@@ -180,9 +182,9 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
       <div className="card-heading">
         <div>
           <p className="card-kicker">05 / NETWORK EVIDENCE</p>
-          <h2 id="verification-title">Verify a Testnet payment</h2>
+          <h2 id="verification-title">{t("verify")}</h2>
         </div>
-        <span className="verification-tag">READ ONLY</span>
+        <span className="verification-tag">{t("readOnly")}</span>
       </div>
       <p className="form-intro">
         Compare one public transaction with the payment you expected. This never creates, signs,
@@ -191,7 +193,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
 
       <form className="verification-form" onSubmit={submit} noValidate aria-busy={checking}>
         <div className="verification-field verification-field-wide">
-          <label htmlFor="verification-hash">Transaction hash</label>
+          <label htmlFor="verification-hash">{t("hash")}</label>
           <input
             id="verification-hash"
             name="transactionHash"
@@ -209,25 +211,25 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         </div>
 
         <div className="verification-field">
-          <label htmlFor="verification-source">Expected source</label>
+          <label htmlFor="verification-source">{t("source")}</label>
           <input id="verification-source" name="source" autoComplete="off" spellCheck={false} placeholder="G…" value={form.source} aria-invalid={!!issueFor(issues, "source")} aria-describedby="verification-source-help" onChange={(event) => updateField("source", event.target.value)} />
           <span className={issueFor(issues, "source") ? "field-error" : "field-help"} id="verification-source-help">{issueFor(issues, "source") ?? "Account that sent the payment operation"}</span>
         </div>
         <div className="verification-field">
-          <label htmlFor="verification-destination">Expected destination</label>
+          <label htmlFor="verification-destination">{t("destination")}</label>
           <input id="verification-destination" name="destination" autoComplete="off" spellCheck={false} placeholder="G…" value={form.destination} aria-invalid={!!issueFor(issues, "destination")} aria-describedby="verification-destination-help" onChange={(event) => updateField("destination", event.target.value)} />
           <span className={issueFor(issues, "destination") ? "field-error" : "field-help"} id="verification-destination-help">{issueFor(issues, "destination") ?? "Account that received the payment operation"}</span>
         </div>
 
         <div className="verification-field">
-          <label htmlFor="verification-asset-type">Asset type</label>
+          <label htmlFor="verification-asset-type">{t("assetType")}</label>
           <select id="verification-asset-type" name="assetType" value={form.assetType} onChange={(event) => updateField("assetType", event.target.value as "native" | "issued")}>
             <option value="native">XLM · Native</option>
             <option value="issued">Issued asset</option>
           </select>
         </div>
         <div className="verification-field">
-          <label htmlFor="verification-amount">Exact amount</label>
+          <label htmlFor="verification-amount">{t("amount")}</label>
           <input id="verification-amount" name="amount" inputMode="decimal" placeholder="0.0000000" value={form.amount} aria-invalid={!!issueFor(issues, "amount")} aria-describedby="verification-amount-help" onChange={(event) => updateField("amount", event.target.value)} />
           <span className={issueFor(issues, "amount") ? "field-error" : "field-help"} id="verification-amount-help">{issueFor(issues, "amount") ?? "Exact decimal value, up to 7 places"}</span>
         </div>
@@ -235,12 +237,12 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         {form.assetType === "issued" && (
           <>
             <div className="verification-field">
-              <label htmlFor="verification-asset-code">Asset code</label>
+              <label htmlFor="verification-asset-code">{t("assetCode")}</label>
               <input id="verification-asset-code" name="assetCode" autoComplete="off" spellCheck={false} placeholder="USDC" value={form.assetCode} aria-invalid={!!issueFor(issues, "assetCode")} aria-describedby="verification-asset-code-help" onChange={(event) => updateField("assetCode", event.target.value)} />
               <span className={issueFor(issues, "assetCode") ? "field-error" : "field-help"} id="verification-asset-code-help">{issueFor(issues, "assetCode") ?? "Exact on-chain asset code"}</span>
             </div>
             <div className="verification-field">
-              <label htmlFor="verification-issuer">Expected issuer</label>
+              <label htmlFor="verification-issuer">{t("issuer")}</label>
               <input id="verification-issuer" name="issuer" autoComplete="off" spellCheck={false} placeholder="G…" value={form.issuer} aria-invalid={!!issueFor(issues, "issuer")} aria-describedby="verification-issuer-help" onChange={(event) => updateField("issuer", event.target.value)} />
               <span className={issueFor(issues, "issuer") ? "field-error" : "field-help"} id="verification-issuer-help">{issueFor(issues, "issuer") ?? "Required for every issued asset"}</span>
             </div>

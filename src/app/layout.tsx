@@ -1,4 +1,6 @@
 import { headers } from "next/headers";
+import { LocaleProvider, LanguageChoice } from "@/components/LocaleProvider";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { connection } from "next/server";
 import { ThemeSync } from "@/components/ThemeChoice";
 import { themeInitScript } from "@/lib/theme";
@@ -18,7 +20,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata = rootMetadata;
+export const metadata = { ...rootMetadata, manifest: "/manifest.webmanifest" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render with the current request’s CSP nonce, never a cached HTML shell.
@@ -36,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
         {process.env.NODE_ENV === "production" && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: consoleRedactionScript() }} />}
       </head>
-      <body className="min-h-full flex flex-col"><ThemeSync />{children}</body>
+      <body className="min-h-full flex flex-col"><ThemeSync /><LocaleProvider>{children}<LanguageChoice /><OfflineSupport /></LocaleProvider></body>
     </html>
   );
 }

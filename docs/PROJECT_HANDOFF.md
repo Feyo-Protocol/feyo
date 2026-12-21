@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Remote integration of PR #180 (#176–#179)
+
+- Maintainer authorized remote conflict resolution and merge without a local checkout, downloads or local tests. Original contributor head `3bc68007b7480a7e408d83aa9f5bb2f5e3ca55b1` is integrated with main `2be9a11b13e5528fa3209e9f4f36535b0af4f3e2` using a two-parent commit and fast-forward branch update. All four constituent PR heads remain ancestors; no contributor history is rewritten.
+- Reconciles workspace error boundaries with main's activity navigation, security checkup, contract tokens, templates and translated messages. Root layout preserves locale/offline support and the manifest alongside nonce-bound theme/error scripts. Hash inspection, verifier translations and both documentation histories are retained. API-reference freshness is required; the maintainer's advisory JavaScript-size step remains advisory.
+- Validation at this entry: remote source/tree/ancestry review only. Earlier #180 CI passed before integration and does not validate this commit. Fresh required GitHub CI must pass before merging. No local install, lint, typecheck, build, browser tests, wallet action or live payment was performed.
+- Package-workflow fork-run evidence and UI screenshots remain outstanding; #155 remains open for its missing evidence. No deployment or Mainnet readiness is claimed. Next: inspect exact-head CI, repair integration failures remotely, merge #180 with attribution intact, and verify constituent PR status. GitHub's eventual merge event records the actual merge SHA separately.
+
 ## 2026-12-20 — Dark workspace and accessibility scan (#153)
 
 - Branch `feat/reliability-recipients-theme-release` (combined from `feat/dark-workspace-a11y`), based on `61204a2`. Pushed for review; not merged or deployed.
@@ -31,6 +38,17 @@
 - `scripts/generate-api-reference.mjs` writes `/docs/reference/verifier` and `/docs/reference/checkout` from the types and comments with the installed TypeScript compiler, so there is no new dependency. CI runs it with `--check`. It fails on an export without a description or a status without "Proves" and "Does not prove" text.
 - The checkout package now also exports the request and incoming payment types its functions already use. No runtime behavior changed.
 - Lint, types, docs checks, the production build and a local pack with checksum verification were run. The unit, package and browser tests were not run locally and rely on CI, and the workflow itself has not been run on GitHub because it must first exist on a default branch. Next: read the CI result, then run the workflow once on a fork.
+
+## 2026-12-20 — read-only CLI contributor draft (#115)
+
+- Branch `feat/cli` on the fork starts at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. Implementation commits through `8dc3ee6f` are pushed; review, merge and deployment are not claimed.
+- Adds `packages/cli` with verify, balances, inspect and request commands, exact JSON strings, distinct exits, secret-like input refusal, output sanitization, and a packed consumer fixture suite. The separate CI workflow builds and exercises the package. No live calls, signing, sending, or Mainnet support is added.
+- Local installation and verification are pending. Run the packed package test and all repository checks on Node 22.23.3 before requesting review. Confirm installed executable, text/JSON output, test isolation, and security-sensitive negative cases. Other newly assigned issues remain separate branches (#111, #113, #114).
+## 2026-12-20 — Python verifier contributor draft (#114)
+
+- Branch `feat/python-verifier`, base `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`, implementation commits through `8cfbf54f` pushed. Adds a Python 3.11+ read-only stdlib verifier, fixed Testnet transport, integer stroops, exact address and asset identity checks, and 18 shared JSON cases consumed by Python and TypeScript tests. No signing or Mainnet.
+- Python shared fixtures pass locally (18 subcases); an earlier revision also built and installed in a Python 3.12 venv using available build tooling. The final package needs a fresh isolated installation and the JavaScript parity suite/full CI checks. Timestamp parsing and timeout behavior warrant cross-language review before considering parity complete. No deployment or merge claimed.
+- Next: run full repository verification on pinned Node and the CI Python matrix, review differences in strict evidence parsing, address any failures before marking draft ready.
 
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
