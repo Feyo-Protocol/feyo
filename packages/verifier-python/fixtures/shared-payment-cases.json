@@ -1,0 +1,746 @@
+[
+  {
+    "name": "exact-native",
+    "status": "verified",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "failed",
+    "status": "failed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": false,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "not-found",
+    "status": "not_found",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 404,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "wrong-amount",
+    "status": "mismatched",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.4999999",
+            "asset_type": "native"
+          }
+        ]
+      }
+    },
+    "mismatches": [
+      "amount"
+    ]
+  },
+  {
+    "name": "wrong-issuer",
+    "status": "mismatched",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "issued",
+        "code": "USDC",
+        "issuer": "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "credit_alphanum4",
+            "asset_code": "USDC",
+            "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          }
+        ]
+      }
+    },
+    "mismatches": [
+      "asset"
+    ]
+  },
+  {
+    "name": "exact-issued",
+    "status": "verified",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "issued",
+        "code": "USDC",
+        "issuer": "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "credit_alphanum4",
+            "asset_code": "USDC",
+            "asset_issuer": "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "timeout-or-offline",
+    "status": "unavailable",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    },
+    "offline": true
+  },
+  {
+    "name": "server-error",
+    "status": "unavailable",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 503,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "operation-404",
+    "status": "unavailable",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 404,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "malformed-transaction",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab"
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "truncated-operations",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": []
+      }
+    }
+  },
+  {
+    "name": "wrong-source-evidence",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "asset-fields-on-native",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native",
+            "asset_code": "XLM"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "too-precise",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.50000001",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "invalid-amount",
+    "status": "invalid_request",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "0",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "muxed-destination",
+    "status": "verified",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "MCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS66AAAAAAAAAAAFLB46",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native",
+            "to_muxed": "MCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS66AAAAAAAAAAAFLB46",
+            "to_muxed_id": "42"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "contradictory-muxed-id",
+    "status": "malformed",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "MCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS66AAAAAAAAAAAFLB46",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native",
+            "to_muxed": "MCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS66AAAAAAAAAAAFLB46",
+            "to_muxed_id": "43"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "plain-destination-not-muxed",
+    "status": "mismatched",
+    "expected": {
+      "transactionHash": "abababababababababababababababababababababababababababababababab",
+      "source": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "destination": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+      "amountStroops": "125000000",
+      "asset": {
+        "type": "native",
+        "code": "XLM"
+      }
+    },
+    "txStatus": 200,
+    "tx": {
+      "hash": "abababababababababababababababababababababababababababababababab",
+      "ledger": 42,
+      "successful": true,
+      "created_at": "2026-12-01T00:00:00Z",
+      "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "operation_count": 1
+    },
+    "opsStatus": 200,
+    "ops": {
+      "_embedded": {
+        "records": [
+          {
+            "id": "1",
+            "transaction_hash": "abababababababababababababababababababababababababababababababab",
+            "transaction_successful": true,
+            "source_account": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "type": "payment",
+            "from": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+            "to": "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+            "amount": "12.5000000",
+            "asset_type": "native",
+            "to_muxed": "MCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS66AAAAAAAAAAAFLB46",
+            "to_muxed_id": "42"
+          }
+        ]
+      }
+    },
+    "mismatches": [
+      "destination"
+    ]
+  }
+]

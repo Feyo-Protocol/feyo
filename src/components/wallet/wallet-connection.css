@@ -32,26 +32,26 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: rgba(11, 20, 38, 0.05);
+  background: var(--surface-soft);
   border: 1px solid var(--line);
 }
 
 .wallet-badge.connected {
-  background: rgba(22, 163, 74, 0.12);
-  color: #15803d;
-  border-color: rgba(22, 163, 74, 0.3);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border-color: var(--ok-line);
 }
 
 .wallet-badge.connecting {
-  background: rgba(234, 179, 8, 0.12);
-  color: #a16207;
-  border-color: rgba(234, 179, 8, 0.3);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-line);
 }
 
 .wallet-badge.error {
-  background: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
-  border-color: rgba(220, 38, 38, 0.3);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-line);
 }
 
 .wallet-connection-body {
@@ -70,9 +70,9 @@
 .wallet-error-alert {
   padding: 1rem;
   border-radius: 10px;
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  background: rgba(220, 38, 38, 0.06);
-  color: #991b1b;
+  border: 1px solid var(--danger-line);
+  background: var(--danger-bg);
+  color: var(--danger-text);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -153,12 +153,12 @@
 }
 
 .wallet-button-primary {
-  background: var(--navy);
-  color: #fff;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 
 .wallet-button-primary:hover:not(:disabled) {
-  background: #172944;
+  background: var(--solid-hover);
 }
 
 .wallet-button-secondary {
@@ -168,7 +168,7 @@
 }
 
 .wallet-button-secondary:hover:not(:disabled) {
-  background: rgba(11, 20, 38, 0.04);
+  background: var(--surface-hover);
 }
 
 .wallet-button:disabled {

@@ -1,4 +1,5 @@
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { parseCsvRecords } from "./csv";
 import { MAX_STROOPS, parsePaymentAmount } from "./money";
 import type { PaymentAsset } from "./intent";
 import { isValidStellarPublicKey, parseStellarDestination } from "../stellar/address";
@@ -46,55 +47,6 @@ export type ParsePaymentBatchResult =
   | { ok: true; batch: ParsedPaymentBatch }
   | { ok: false; issues: BatchRowIssue[] };
 
-interface CsvRecord { fields: string[]; rowNumber: number }
-
-function parseCsvRecords(input: string): { ok: true; records: CsvRecord[] } | { ok: false; issue: BatchRowIssue } {
-  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const records: CsvRecord[] = [];
-  let fields: string[] = [];
-  let field = "";
-  let quoted = false;
-  let afterQuote = false;
-  let rowNumber = 1;
-  let recordStart = 1;
-  const finishField = () => { fields.push(field); field = ""; afterQuote = false; };
-  const finishRecord = () => {
-    finishField();
-    if (!fields.every((value) => value.trim() === "")) records.push({ fields, rowNumber: recordStart });
-    fields = [];
-    rowNumber += 1;
-    recordStart = rowNumber;
-  };
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (quoted) {
-      if (char === '"') {
-        if (text[index + 1] === '"') { field += '"'; index += 1; }
-        else { quoted = false; afterQuote = true; }
-      } else {
-        if (char === "\r" && text[index + 1] === "\n") { field += "\n"; index += 1; rowNumber += 1; }
-        else { field += char; if (char === "\n" || char === "\r") rowNumber += 1; }
-      }
-      continue;
-    }
-    if (afterQuote && char !== "," && char !== "\r" && char !== "\n" && char.trim() !== "") {
-      return { ok: false, issue: { rowNumber, field: "csv", message: "Unexpected characters after a closing quote." } };
-    }
-    if (char === '"') {
-      if (field.trim() !== "" || afterQuote) return { ok: false, issue: { rowNumber, field: "csv", message: "A quote may only begin an empty CSV field." } };
-      field = "";
-      quoted = true;
-    } else if (char === ",") finishField();
-    else if (char === "\r" || char === "\n") {
-      if (char === "\r" && text[index + 1] === "\n") index += 1;
-      finishRecord();
-    } else if (!afterQuote) field += char;
-  }
-  if (quoted) return { ok: false, issue: { rowNumber: recordStart, field: "csv", message: "A quoted CSV field was not closed." } };
-  if (fields.length > 0 || field.length > 0 || afterQuote) finishRecord();
-  return { ok: true, records };
-}
-
 function assetKey(asset: PaymentAsset): string {
   return asset.type === "native" ? "native:XLM" : `issued:${asset.code}:${asset.issuer}`;
 }
@@ -120,7 +72,7 @@ export function parsePaymentBatchCsv(csv: unknown): ParsePaymentBatchResult {
   if (typeof csv !== "string") return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV input must be text." }] };
   if (new TextEncoder().encode(csv).byteLength > 1_000_000) return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV must be no larger than 1 MB." }] };
   const parsed = parseCsvRecords(csv);
-  if (!parsed.ok) return { ok: false, issues: [parsed.issue] };
+  if (!parsed.ok) return { ok: false, issues: [{ ...parsed.issue, field: "csv" }] };
   const [header, ...records] = parsed.records;
   if (!header) return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV must include a header and at least one payment row." }] };
   const headers = header.fields.map((value) => value.trim().toLowerCase());

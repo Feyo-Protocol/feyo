@@ -1,0 +1,40 @@
+name: Package release files
+
+# Started by hand. It only saves files on the workflow run: nothing is published to npm and no
+# GitHub release or tag is created.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.3
+      - run: npm ci
+      - name: Check that the API reference matches the code
+        run: npm run docs:api:check
+      - name: Unit tests
+        run: npm test
+      - name: Build the verifier and test it installed outside the repository
+        run: npm run verifier:test
+      - name: Build the checkout kit and test it installed outside the repository
+        run: npm run checkout:test
+      - name: Pack and check files, changelog and checksums
+        run: npm run release:pack -- --out release-files
+      - name: Confirm the checksums
+        working-directory: release-files
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: feyo-packages-${{ github.sha }}
+          path: release-files/
+          if-no-files-found: error
+          retention-days: 14

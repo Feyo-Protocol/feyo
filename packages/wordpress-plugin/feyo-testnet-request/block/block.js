@@ -1,11 +1,12 @@
 ( function ( blocks, blockEditor, components, element, serverSideRender ) {
 	const el = element.createElement;
-	const { InspectorControls } = blockEditor;
+	const { InspectorControls, useBlockProps } = blockEditor;
 	const { PanelBody, TextControl } = components;
-	const ServerSideRender = serverSideRender;
+	const ServerSideRender = serverSideRender.ServerSideRender || serverSideRender.default || serverSideRender;
 
 	blocks.registerBlockType( 'feyo/testnet-request', {
-		edit: function ( props ) {
+		edit: function Edit( props ) {
+			const blockProps = useBlockProps();
 			const setAttribute = function ( name, value ) {
 				props.setAttributes( { [ name ]: value } );
 			};
@@ -18,8 +19,8 @@
 			];
 
 			return el(
-				element.Fragment,
-				null,
+				'div',
+				blockProps,
 				el(
 					InspectorControls,
 					null,

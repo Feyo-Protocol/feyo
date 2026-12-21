@@ -108,3 +108,7 @@ No React, Next.js or wallet code, nothing that signs or sends, no Mainnet, no ho
 npm run verifier:build   # compiles packages/verifier/index.ts and the shared src/lib modules it imports into packages/verifier/dist
 npm run verifier:test    # builds, packs, installs the tarball in a temporary folder outside the repo, and runs it with a mocked fetch
 ```
+
+## Full reference
+
+Every export is described at `/docs/reference/verifier` on the Feyo website, generated from the types and comments in this package.

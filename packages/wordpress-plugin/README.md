@@ -35,6 +35,12 @@ php packages/wordpress-plugin/tests/test-links.php
 
 The `WordPress plugin` GitHub Actions workflow runs those PHP checks and installs the plugin into a clean WordPress/MySQL environment. It verifies the block, settings page, shortcode, rendered request link and invalid-input handling.
 
+## Screenshots from clean WordPress
+
+The [WordPress plugin workflow](https://github.com/Feyo-Protocol/feyo/actions/workflows/wordpress-plugin.yml) opens the real block editor in the pinned Chromium after installing a clean WordPress/MySQL instance. Open a successful run and its **feyo-wordpress-editor** artifact for `editor-valid.png`, `editor-escaped-label.png` and `editor-invalid-input.png`. These are CI screenshots of the actual editor and PHP preview, not illustrations or ledger/payment evidence. Artifacts are retained for 90 days; later runs provide fresh evidence.
+
+The browser also checks that a valid preview renders a request, script-looking labels remain plain text, and invalid amounts/addresses produce no link. It never opens the request, connects a wallet or requests ledger data.
+
 ## Not included
 
 WooCommerce, confirming payments, wallets inside WordPress, the WordPress plugin store and Mainnet.

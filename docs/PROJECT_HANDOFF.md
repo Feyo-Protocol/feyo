@@ -1,5 +1,14 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — PR #181 remote WordPress integration review
+
+- Original Jiggyfavour001 head `e9f2ce3f885b6d662fa8e0cbd753264796b17c98` is integrated with main `c8f91a7175582ff317b7fc82aea2a188dc8e9cb1` using a two-parent commit and non-forced update to the contributor's branch. No replacement PR is opened; the maintainer's audit draft #185 is closed, and its factual #180 merge/point record is retained below.
+- Fixes the clean-WordPress CI test-file mount/path. The editor uses the required API-v3 block wrapper and the supported server-render export with backwards-compatible globals. The existing pinned Playwright dependency runs the real editor in GitHub CI, checks valid preview, escaped labels and invalid input, and captures screenshot artifacts linked from the README.
+- Fresh exact-head required CI and the dedicated WordPress/PHP/browser workflow remain pending at this commit. Older contributor tests and CI approval requests are historical, not final passing evidence. Keep the original PR draft until these checks pass, then mark ready, merge #181 and close #157 if its criteria are met.
+- No local checkout, repository download, dependency install, build, PHP/browser tests, wallet signing or ledger payment was performed. Ephemeral WordPress test credentials stay masked in GitHub CI and are not production credentials. This plugin only creates Testnet request links; it does not verify or submit payments. Next: inspect fresh CI and the screenshot artifact, correct failures remotely and preserve Jiggyfavour001's issue assignment.
+
+### Contributor's preceding WordPress implementation record
+
 ## 2026-12-20 — Issue #157 WordPress block implementation (PR #181 draft)
 
 - Draft PR #181 is open against `Feyo-Protocol/feyo:main` from `Jiggyfavour001/feyo:feat/wordpress-editor-block-157`, commit `6c39e0f159965d617920fde42d3f3d3fc9c15a2f`, based on upstream `main` at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. The plugin registers a Gutenberg block with recipient, exact text amount, asset code, issuer and label fields. Its server-rendered preview and front end reuse the existing PHP request renderer; the shortcode remains compatible and accepts matching optional overrides.
@@ -7,6 +16,65 @@
 - **Local validation:** Node 24.13.1 (repository `.nvmrc` is 22.23.3): `npm ci`, `npm run lint`, `npm test` (451 passed, 1 skipped), `npm run docs:check`, `npm run docs:search:generate`, `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, `npm run build`, `node --check packages/wordpress-plugin/feyo-testnet-request/block/block.js`, block JSON parsing and `git diff --check` passed. The PHP tests and clean WordPress Docker integration could not run locally because PHP and Docker are unavailable; the new workflow has not yet run.
 - **Still outstanding:** issue #157 asks for screenshots in the README; none has been captured from a real WordPress editor. Keep the PR as `Part of #157` until visual evidence and required CI are reviewed. No GitHub check runs had appeared at handoff; the Vercel status reports "Authorization required to deploy" and is a preview authorization warning, not a passing test. PHP tests and the WordPress Docker integration were not run locally because PHP/Docker are unavailable. No real payment, wallet action, Mainnet support or plugin-store claim was added. Issue #156 is a separate scope and is not included in this branch.
 - **Next:** review the new WordPress workflow result and obtain an authentic editor screenshot. Then work on #156 on its own branch; do not close it without the issue's required genuine public Testnet order evidence.
+
+## 2026-12-21 — Original contributor PRs #176–#180 merged; #152–#155 completed
+
+- Maintainer explicitly requested preserving the contributor's original PR and issue attribution. #180 merged at `c8f91a7175582ff317b7fc82aea2a188dc8e9cb1`, with tested head `049513647c347ed74201d403a4fd7c208eee7b09`. GitHub also marks #176, #177, #178 and #179 merged at that SHA. Prudentdev-xyz remains the author of every original PR and assignee of all four issues. Temporary maintainer #184 was closed without merging.
+- Resolved current-main overlap in CI, handoff, workspace, root layout, hash inspection and payment verification without rewriting contributor history. Retained translations, locale/offline support, activity, security checkup, contract tokens and templates alongside the contributor's error boundaries, service status, recipient CSV/groups, themes/accessibility, checked package artifacts and API reference.
+- Exact-head GitHub CI [50743992775](https://github.com/Feyo-Protocol/feyo/actions/runs/50743992775) passed lint, docs/API/search checks, units, package/MCP checks, types, build and all 304 pinned browser tests. Submission safety [50743992555](https://github.com/Feyo-Protocol/feyo/actions/runs/50743992555), docs search and all Python matrix jobs passed. The optional CLI inspector assertion remains the same failure observed before this integration in #175. Advisory JavaScript-size reporting still reports the landing route above budget (153964 > 150000 gzip bytes); neither result is called a pass or hidden.
+- The maintainer explicitly accepted a successful upstream run instead of a contributor-fork run for #155. [Package release run 50745659653](https://github.com/Feyo-Protocol/feyo/actions/runs/50745659653) passed on the merged SHA: both development packages built/tested/packed, contents/changelogs checked, and both SHA256SUMS checks returned OK. Artifact `17414756223` is nonempty (30459 bytes), unexpired and named `feyo-packages-c8f91a7175582ff317b7fc82aea2a188dc8e9cb1`. Nothing was downloaded locally or published to npm/a GitHub release. #155 closed only after this evidence.
+- Drips bot confirms 200 points each for #152, #153, #154 and #155, 800 total for Prudentdev-xyz; evidence links are in WAVE_LOG.md. These are observed point notifications, not a finalized payout or future-Wave guarantee.
+- No local checkout, repository download, dependency install, lint, build or tests were run; the terminal was used for authenticated GitHub API calls. No wallet signing, funds, Mainnet, or manual production deployment action occurred. UI screenshots and deployed-browser observation remain unrecorded. Next: investigate the pre-existing CLI inspector refusal and reduce initial JavaScript, without weakening required functional tests. Earlier dated pending records below are historical.
+
+## 2026-12-21 — Remote integration of PR #180 (#176–#179)
+
+- Maintainer authorized remote conflict resolution and merge without a local checkout, downloads or local tests. The initial API attempt could not reference unpublished Git objects from the fork. Publishing the resolution temporarily on `review/pr180-integration-20261221` made those objects reachable, after which a non-forced API update successfully advanced the contributor's original #180 branch to `172c9d1b530430f2d44433360c1a7689a382a09e`. At the maintainer's explicit instruction, the original contributor PR #180 is the merge target; temporary #184 is closed without merging. Contributor commits and author attribution remain intact; program rewards depend on the program's own processing. Original contributor head `3bc68007b7480a7e408d83aa9f5bb2f5e3ca55b1` is integrated with main `2be9a11b13e5528fa3209e9f4f36535b0af4f3e2` using a two-parent commit and fast-forward branch update. All four constituent PR heads remain ancestors; no contributor history is rewritten.
+- Reconciles workspace error boundaries with main's activity navigation, security checkup, contract tokens, templates and translated messages. Root layout preserves locale/offline support and the manifest alongside nonce-bound theme/error scripts. Hash inspection, verifier translations and both documentation histories are retained. API-reference freshness is required; the maintainer's advisory JavaScript-size step remains advisory.
+- Validation at this entry: remote source/tree/ancestry review only. Earlier #180 CI passed before integration and does not validate this commit. Fresh required GitHub CI must pass before merging. No local install, lint, typecheck, build, browser tests, wallet action or live payment was performed.
+- Package-workflow fork-run evidence and UI screenshots remain outstanding; #155 remains open for its missing evidence. No deployment or Mainnet readiness is claimed. Next: inspect exact-head CI, repair integration failures remotely, merge #180 with attribution intact, and verify constituent PR status. GitHub's eventual merge event records the actual merge SHA separately.
+
+## 2026-12-20 — Dark workspace and accessibility scan (#153)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/dark-workspace-a11y`), based on `61204a2`. Pushed for review; not merged or deployed.
+- All workspace, wallet and docs colors are shared variables in `globals.css`, each holding a light and a dark value. New styles should use these variables. The landing page keeps its one fixed palette in both themes. QR codes keep their own black on white.
+- A System, Light or Dark choice is shown below every `/app` and docs page. An inline script with the request's CSP nonce sets the theme before the first paint; `ThemeSync` follows system changes and other tabs.
+- Adds `@axe-core/playwright` 4.14.1, approved in #153. `tests/browser/accessibility.spec.mjs` scans the landing page, docs and every `/app` page found on disk, plus error states, in both themes. No rule is turned off.
+- A one-off local scan of the same pages and states with system Chrome found contrast, label and list problems, which were fixed. Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new spec, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Error pages, panel boundaries and Stellar service status (#154)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/error-pages-status`), based on `61204a2`. Pushed for review; not merged or deployed.
+- Adds `not-found`, `error` and `global-error` pages and a `PanelBoundary` around each workspace, batch, receipt and issuer panel. Retrying only mounts a page or panel again; signing and submission still need their own explicit clicks. A saved attempt of any kind, or unreadable storage, shows a "do not pay again yet" warning.
+- In production an inline script with the request's CSP nonce replaces `console.error` before the framework loads, because Next.js otherwise prints caught errors with their message and stack.
+- `/app/status` shows Horizon and Stellar RPC with latest ledger and typical fee, refreshes every 30 seconds and stops while hidden. It is information only and no payment module imports it. RPC counts as slow after a 4-second answer or when more than 6 ledgers behind Horizon.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/reliability.test.tsx` and `tests/browser/reliability.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Recipient CSV and groups (#152)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/recipient-groups-csv`), based on `61204a2`. Pushed for review; not merged or deployed.
+- `/app/recipients` exports saved recipients as CSV and imports a file after a review that marks each row new, existing or invalid with its row number and reason. Nothing is saved before confirmation, and lookalike addresses need a separate acknowledgement. Labels that a spreadsheet could run as a formula are exported with a leading apostrophe, which import removes again.
+- Groups are stored under `feyo.testnet.recipient-groups.v1` as addresses only. `saveRecipients` writes recipients and groups together with rollback, so a deleted recipient leaves its groups. Groups are included in encrypted backup and restore.
+- A group opens at `/app/batch#group=<name>`; the name stays in the fragment and is not sent to the server. Entered amounts become ordinary batch CSV, so `parsePaymentBatchCsv` and the later checks in `batch.ts` are unchanged. The CSV reader moved from `batch.ts` to `csv.ts` without changing its rules.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/recipient-csv.test.ts` and `tests/browser/recipient-groups.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Checked package files and API reference (#155)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `ci/package-release-reference`), based on `61204a2`. Pushed for review; not merged or deployed.
+- The manual `Package release files` workflow builds, tests, packs and checks the verifier and checkout packages, then saves the files with `SHA256SUMS` as a run artifact. It has read-only permission, no secrets and actions pinned to commits. It does not publish. See `docs/PACKAGE_RELEASE.md`.
+- `scripts/generate-api-reference.mjs` writes `/docs/reference/verifier` and `/docs/reference/checkout` from the types and comments with the installed TypeScript compiler, so there is no new dependency. CI runs it with `--check`. It fails on an export without a description or a status without "Proves" and "Does not prove" text.
+- The checkout package now also exports the request and incoming payment types its functions already use. No runtime behavior changed.
+- Lint, types, docs checks, the production build and a local pack with checksum verification were run. The unit, package and browser tests were not run locally and rely on CI, and the workflow itself has not been run on GitHub because it must first exist on a default branch. Next: read the CI result, then run the workflow once on a fork.
+
+## 2026-12-20 — read-only CLI contributor draft (#115)
+
+- Branch `feat/cli` on the fork starts at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. Implementation commits through `8dc3ee6f` are pushed; review, merge and deployment are not claimed.
+- Adds `packages/cli` with verify, balances, inspect and request commands, exact JSON strings, distinct exits, secret-like input refusal, output sanitization, and a packed consumer fixture suite. The separate CI workflow builds and exercises the package. No live calls, signing, sending, or Mainnet support is added.
+- Local installation and verification are pending. Run the packed package test and all repository checks on Node 22.23.3 before requesting review. Confirm installed executable, text/JSON output, test isolation, and security-sensitive negative cases. Other newly assigned issues remain separate branches (#111, #113, #114).
+## 2026-12-20 — Python verifier contributor draft (#114)
+
+- Branch `feat/python-verifier`, base `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`, implementation commits through `8cfbf54f` pushed. Adds a Python 3.11+ read-only stdlib verifier, fixed Testnet transport, integer stroops, exact address and asset identity checks, and 18 shared JSON cases consumed by Python and TypeScript tests. No signing or Mainnet.
+- Python shared fixtures pass locally (18 subcases); an earlier revision also built and installed in a Python 3.12 venv using available build tooling. The final package needs a fresh isolated installation and the JavaScript parity suite/full CI checks. Timestamp parsing and timeout behavior warrant cross-language review before considering parity complete. No deployment or merge claimed.
+- Next: run full repository verification on pinned Node and the CI Python matrix, review differences in strict evidence parsing, address any failures before marking draft ready.
 
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
