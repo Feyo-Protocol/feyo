@@ -1,0 +1,21 @@
+name: Python verifier
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  python-verifier:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m venv /tmp/feyo-verify
+      - run: /tmp/feyo-verify/bin/pip install ./packages/verifier-python
+      - run: /tmp/feyo-verify/bin/python -m unittest discover -s packages/verifier-python/tests

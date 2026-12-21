@@ -1,25 +1,27 @@
 "use client";
 
+import { useLocale } from "./LocaleProvider";
 import Link from "next/link";
 import { BrandMark } from "./BrandMark";
 
 const links = [
-  { href: "#product", label: "Product" },
-  { href: "#developers", label: "Developers" },
-  { href: "/docs", label: "Docs" },
+  { href: "#product", label: "product" as const },
+  { href: "#developers", label: "developers" as const },
+  { href: "/docs", label: "docs" as const },
 ];
 
 export function MarketingNav() {
+  const { t } = useLocale();
   return (
     <header className="marketing-nav-wrap">
       <nav className="marketing-nav" aria-label="Primary navigation">
         <BrandMark light />
         <div className="marketing-nav-links">
-          {links.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
+          {links.map((link) => <Link key={link.href} href={link.href}>{t(link.label)}</Link>)}
         </div>
         <div className="marketing-nav-actions">
           <a href="https://github.com/Feyo-Protocol/feyo" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-          <Link className="button button-small button-outline-light" href="/app">Open app <span aria-hidden="true">↗</span></Link>
+          <Link className="button button-small button-outline-light" href="/app">{t("openApp")} <span aria-hidden="true">↗</span></Link>
         </div>
         <details className="mobile-menu" onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -27,11 +29,11 @@ export function MarketingNav() {
             event.currentTarget.querySelector("summary")?.focus();
           }
         }}>
-          <summary aria-label="Open navigation menu"><span aria-hidden="true">☰</span><span className="sr-only">Open navigation menu</span></summary>
+          <summary aria-label={t("menu")}><span aria-hidden="true">☰</span><span className="sr-only">{t("menu")}</span></summary>
           <div className="mobile-menu-panel">
-            {links.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
+            {links.map((link) => <Link key={link.href} href={link.href}>{t(link.label)}</Link>)}
             <a href="https://github.com/Feyo-Protocol/feyo" target="_blank" rel="noreferrer">GitHub ↗</a>
-            <Link className="button button-small button-accent" href="/app">Open app ↗</Link>
+            <Link className="button button-small button-accent" href="/app">{t("openApp")} ↗</Link>
           </div>
         </details>
       </nav>
