@@ -2,6 +2,7 @@ import { signerLimit } from "./signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
+import { parsePaymentMemo, type PaymentMemo } from "../payments/memo";
 import { isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { recheckIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
@@ -19,6 +20,8 @@ import {
 } from "./payment-verification";
 
 import { hasOtherTestnetAttempt, paymentAttemptStorageKey } from "./attempt-keys";
+import { fetchTestnetAccountBalances } from "./account-balances";
+import { formatStroopsAsXlm } from "./spendable-xlm";
 export { paymentAttemptStorageKey } from "./attempt-keys";
 const HASH = /^[0-9a-f]{64}$/;
 const INTEGER = /^[1-9]\d*$/;
@@ -26,9 +29,10 @@ const SUBMISSION_TIMEOUT_MS = 12_000;
 
 /** The signed envelope is a bearer authorization until its time bound expires. */
 export interface StoredTestnetPaymentAttempt {
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   /** Absent only in legacy v1 records, which always represent native XLM. */
   asset?: PaymentAsset;
+  memo?: PaymentMemo;
   attemptId: string;
   intentId: string;
   idempotencyKey: string;
@@ -73,7 +77,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function attemptAsset(attempt: StoredTestnetPaymentAttempt): PaymentAsset | null {
   if (attempt.version === 1) return attempt.asset === undefined ? { type: "native", code: "XLM" } : null;
-  if ((attempt.version !== 2 && attempt.version !== 3) || !isRecord(attempt.asset)) return null;
+  if ((attempt.version !== 2 && attempt.version !== 3 && attempt.version !== 4) || !isRecord(attempt.asset)) return null;
   if (attempt.asset.type === "native" && attempt.asset.code === "XLM") return { type: "native", code: "XLM" };
   if (attempt.asset.type === "issued" && typeof attempt.asset.code === "string" &&
     /^[A-Za-z0-9]{1,12}$/.test(attempt.asset.code) && isValidStellarPublicKey(attempt.asset.issuer)) {
@@ -86,6 +90,7 @@ function fingerprint(attempt: StoredTestnetPaymentAttempt, asset: PaymentAsset):
   const fields = [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
     attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash];
   if (attempt.version >= 2) fields.push(asset.type, asset.code, asset.type === "issued" ? asset.issuer : "");
+  if (attempt.version === 4) fields.push(attempt.memo?.type ?? "none", attempt.memo?.value ?? "");
   return fields.join("|");
 }
 
@@ -93,7 +98,8 @@ function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
   try {
     const asset = attemptAsset(attempt);
     const destination = parseStellarDestination(attempt.destination);
-    if (!asset || !destination || (attempt.version === 3) !== (destination.muxedId !== undefined) || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
+    const validMemo = attempt.version === 4 ? parsePaymentMemo(attempt.memo) : attempt.memo === undefined;
+    if (!asset || !destination || (attempt.version === 1 || attempt.version === 2 ? destination.muxedId !== undefined : attempt.version === 3 ? destination.muxedId === undefined || attempt.memo !== undefined : validMemo === null || validMemo === undefined) || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
       !HASH.test(attempt.transactionHash) || !INTEGER.test(attempt.amountStroops) ||
       !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < BigInt(100) || BigInt(attempt.feeStroops) > MAX_PREVIEW_FEE_STROOPS ||
       !INTEGER.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
@@ -102,8 +108,10 @@ function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
     if (!(tx instanceof Transaction) || tx.source !== attempt.source || tx.sequence !== attempt.sequence ||
       tx.fee !== attempt.feeStroops || !tx.timeBounds || tx.timeBounds.minTime !== attempt.minTime ||
       tx.timeBounds.maxTime !== attempt.maxTime || BigInt(attempt.maxTime) <= BigInt(attempt.minTime) ||
-      tx.memo.type !== "none" || tx.operations.length !== 1 || tx.signatures.length !== 1 ||
+      tx.operations.length !== 1 || tx.signatures.length !== 1 ||
       hashHex(tx.hash()) !== attempt.transactionHash) return false;
+    const decodedMemo = tx.memo.type === "none" ? undefined : tx.memo.type === "text" ? parsePaymentMemo({ type: "text", value: typeof tx.memo.value === "string" ? tx.memo.value : tx.memo.value instanceof Uint8Array ? new TextDecoder("utf-8", { fatal: true }).decode(tx.memo.value) : "" }) : tx.memo.type === "id" ? parsePaymentMemo({ type: "id", value: String(tx.memo.value) }) : null;
+    if (decodedMemo === null || JSON.stringify(decodedMemo ?? null) !== JSON.stringify(attempt.memo ?? null)) return false;
     const operation = tx.operations[0];
     if (operation.type !== "payment" || operation.source !== undefined ||
       operation.destination !== attempt.destination ||
@@ -171,8 +179,9 @@ function persistUnderLock(
       signed.signatures.length !== 1) throw new Error("Changed envelope");
     const transactionHash = hashHex(signed.hash());
     const attempt: StoredTestnetPaymentAttempt = {
-      version: parseStellarDestination(preview.destination)?.muxedId === undefined ? 2 : 3,
+      version: preview.memo !== "none" ? 4 : parseStellarDestination(preview.destination)?.muxedId === undefined ? 2 : 3,
       asset: preview.asset,
+      ...(preview.memo === "none" ? {} : { memo: preview.memo }),
       attemptId: crypto.randomUUID(),
       intentId: preview.intentId,
       idempotencyKey: preview.idempotencyKey,
@@ -239,6 +248,7 @@ function expected(attempt: StoredTestnetPaymentAttempt) {
     destination: attempt.destination,
     amountStroops: BigInt(attempt.amountStroops),
     asset,
+    memo: attempt.memo ?? null,
   };
 }
 
@@ -297,6 +307,7 @@ export async function destinationAllowsNoMemo(
   destination: string,
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
+  memo?: PaymentMemo,
 ): Promise<boolean> {
   const parsedDestination = parseStellarDestination(destination);
   if (!parsedDestination) return false;
@@ -314,7 +325,8 @@ export async function destinationAllowsNoMemo(
       if (!isRecord(body) || body.account_id !== accountAddress) return false;
       if (body.data !== undefined && !isRecord(body.data)) return false;
       const memoRequired = isRecord(body.data) ? body.data["config.memo_required"] : undefined;
-      return memoRequired === undefined || (typeof memoRequired === "string" && memoRequired !== "MQ==");
+      if (memoRequired !== undefined && typeof memoRequired !== "string") return false;
+      return memoRequired !== "MQ==" || memo !== undefined;
     }).catch(() => false);
     const deadline = new Promise<false>((resolve) => {
       timer = setTimeout(() => { abort(); resolve(false); }, 5_000);
@@ -391,8 +403,8 @@ async function submitUnderLock(
   if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) {
     return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
   }
-  if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal))) {
-    return { status: "blocked", message: "The destination may require a memo or could not be checked. Feyo cannot send a memo in this milestone, so nothing was submitted." };
+  if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal, attempt.memo))) {
+    return { status: "blocked", message: "The destination memo requirement could not be satisfied or checked. Nothing was submitted." };
   }
   const asset = attemptAsset(attempt);
   if (!asset) return { status: "blocked", message: "The saved asset identity is invalid. Nothing was submitted." };
@@ -402,6 +414,20 @@ async function submitUnderLock(
       options.fetchImpl ?? globalThis.fetch, options.signal,
     );
     if (!readiness.ok) return { status: "blocked", message: `${readiness.message} Nothing was submitted.` };
+  } else {
+    const freshBalances = await fetchTestnetAccountBalances(attempt.source, {
+      fetchImpl: options.fetchImpl,
+      signal: options.signal,
+      timeoutMs: 5_000,
+    });
+    if (!freshBalances.ok) return { status: "blocked", message: `Could not verify current spendable XLM before broadcast (${freshBalances.error.message}). Nothing was submitted.` };
+    const native = freshBalances.value.balances.find((balance) => balance.kind === "native");
+    if (!native?.spendableStroops) return { status: "blocked", message: "Current reserve and offer-liability data is unavailable. Nothing was submitted." };
+    const required = BigInt(attempt.amountStroops) + BigInt(attempt.feeStroops);
+    const spendable = BigInt(native.spendableStroops);
+    if (required > spendable) {
+      return { status: "blocked", message: `Only ${formatStroopsAsXlm(spendable)} XLM is spendable after reserve and offer liabilities; this payment needs ${formatStroopsAsXlm(required)} XLM including its fee. Nothing was submitted.` };
+    }
   }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed before broadcast." };
   const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);

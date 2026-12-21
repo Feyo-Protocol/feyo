@@ -1,4 +1,5 @@
 import { MAX_STROOPS, parsePaymentAmount } from "../payments/money";
+import { parsePaymentMemo, type PaymentMemo } from "../payments/memo";
 import { isValidStellarDestinationAddress, isValidStellarPublicKey, parseStellarDestination } from "./address";
 import {
   STELLAR_TESTNET_HORIZON_URL,
@@ -30,6 +31,8 @@ export interface ExpectedTestnetPayment {
   /** Exact positive amount in stroops; JavaScript numbers are not accepted. */
   amountStroops: bigint;
   asset: TestnetPaymentAsset;
+  /** undefined means unconstrained; null explicitly requires no memo. */
+  memo?: PaymentMemo | null;
 }
 
 export type VerificationInputField =
@@ -38,7 +41,8 @@ export type VerificationInputField =
   | "destination"
   | "amount"
   | "assetCode"
-  | "issuer";
+  | "issuer"
+  | "memo";
 
 export interface TestnetPaymentVerificationFormInput {
   transactionHash: string;
@@ -48,6 +52,7 @@ export interface TestnetPaymentVerificationFormInput {
   assetType: "native" | "issued";
   assetCode: string;
   issuer: string;
+  memo?: PaymentMemo | null;
 }
 
 export interface VerificationInputIssue {
@@ -113,6 +118,10 @@ export function prepareTestnetPaymentVerification(
     }
   }
 
+  if (input.memo !== undefined && input.memo !== null && !parsePaymentMemo(input.memo)) {
+    issues.push({ field: "memo", message: "Memo must be valid text of at most 28 UTF-8 bytes or an unsigned 64-bit ID." });
+  }
+
   if (issues.length > 0 || !amount.ok || asset === undefined) {
     return { ok: false, issues };
   }
@@ -124,6 +133,7 @@ export function prepareTestnetPaymentVerification(
     destination,
     amountStroops: amount.value.minorUnits,
     asset,
+    ...(input.memo === undefined ? {} : { memo: input.memo }),
   };
   const verifierIssues = validateExpectedPayment(expected);
   if (verifierIssues.length > 0) {
@@ -182,7 +192,8 @@ export type PaymentMismatchField =
   | "destination"
   | "amount"
   | "asset"
-  | "operation_type";
+  | "operation_type"
+  | "memo";
 
 export interface VerifiedTestnetPaymentEvidence {
   readonly network: "testnet";
@@ -197,6 +208,7 @@ export interface VerifiedTestnetPaymentEvidence {
   /** Decimal string because evidence may be rendered or serialized without BigInt coercion. */
   readonly amountStroops: string;
   readonly asset: TestnetPaymentAsset;
+  readonly memo: PaymentMemo | null;
   readonly verifiedAt: string;
 }
 
@@ -304,6 +316,10 @@ function validateExpectedPayment(input: unknown): string[] {
   if (!isValidAsset(input.asset)) {
     issues.push("Asset must be native XLM or an issued asset with an exact code and issuer.");
   }
+  if (input.memo !== undefined && input.memo !== null) {
+    const memo = parsePaymentMemo(input.memo);
+    if (!memo) issues.push("Memo must be valid text of at most 28 UTF-8 bytes or an unsigned 64-bit ID.");
+  }
   return issues;
 }
 
@@ -348,6 +364,7 @@ interface ParsedTransaction {
   successful: boolean;
   createdAt: string;
   operationCount: number;
+  memo: PaymentMemo | null;
 }
 
 function parseTransaction(
@@ -380,6 +397,20 @@ function parseTransaction(
     return { ok: false, details: "Transaction operation_count was invalid." };
   }
 
+  let memo: PaymentMemo | null = null;
+  if (payload.memo_type !== undefined || payload.memo !== undefined) {
+    if (payload.memo_type === "none" && payload.memo === undefined) memo = null;
+    else if (payload.memo_type === "text") {
+      const parsedMemo = parsePaymentMemo({ type: "text", value: payload.memo });
+      if (!parsedMemo || parsedMemo.type !== "text") return { ok: false, details: "Transaction text memo was malformed or exceeded 28 UTF-8 bytes." };
+      memo = parsedMemo;
+    } else if (payload.memo_type === "id") {
+      const parsedMemo = parsePaymentMemo({ type: "id", value: typeof payload.memo === "number" && Number.isSafeInteger(payload.memo) ? String(payload.memo) : payload.memo });
+      if (!parsedMemo || parsedMemo.type !== "id") return { ok: false, details: "Transaction ID memo was malformed or outside unsigned 64-bit range." };
+      memo = parsedMemo;
+    } else return { ok: false, details: "Transaction memo type was unsupported or malformed." };
+  }
+
   return {
     ok: true,
     value: {
@@ -389,6 +420,7 @@ function parseTransaction(
       successful: payload.successful,
       createdAt: payload.created_at,
       operationCount: payload.operation_count as number,
+      memo,
     },
   };
 }
@@ -524,6 +556,10 @@ function operationMismatches(
   if (operation.amountStroops !== expected.amountStroops) mismatches.push("amount");
   if (!assetsEqual(operation.asset, expected.asset)) mismatches.push("asset");
   return mismatches;
+}
+
+function memosEqual(left: PaymentMemo | null, right: PaymentMemo | null): boolean {
+  return left === null || right === null ? left === right : left.type === right.type && left.value === right.value;
 }
 
 export interface VerifyTestnetPaymentOptions {
@@ -795,7 +831,8 @@ export async function verifyTestnetPayment(
   }
 
   for (const payment of payments) {
-    if (operationMismatches(payment, expected).length !== 0) continue;
+    if (operationMismatches(payment, expected).length !== 0 ||
+      (Object.hasOwn(expected, "memo") && !memosEqual(transaction.value.memo, expected.memo ?? null))) continue;
 
     const evidence: VerifiedTestnetPaymentEvidence = Object.freeze({
       network: "testnet",
@@ -809,6 +846,7 @@ export async function verifyTestnetPayment(
       destination: payment.destination,
       amountStroops: payment.amountStroops.toString(),
       asset: Object.freeze({ ...payment.asset }),
+      memo: transaction.value.memo === null ? null : Object.freeze({ ...transaction.value.memo }),
       verifiedAt: (options.now ?? (() => new Date()))().toISOString(),
     });
     trustedEvidence.add(evidence);
@@ -820,6 +858,7 @@ export async function verifyTestnetPayment(
   for (const payment of payments) {
     for (const mismatch of operationMismatches(payment, expected)) mismatches.add(mismatch);
   }
+  if (Object.hasOwn(expected, "memo") && !memosEqual(transaction.value.memo, expected.memo ?? null)) mismatches.add("memo");
 
   return {
     status: "mismatched",
@@ -898,7 +937,7 @@ export async function verifyTestnetPaymentBatch(
   }
   if (missing.length || unused.size) return { status: "mismatched", transactionHash, ledger: tx.value.ledger, rowIndexes: missing.length ? missing : [...unused], message: "One or more expected rows were missing, changed or duplicated by extra payment operations." };
   const evidence = matched.map(({ payment }) => {
-    const value: VerifiedTestnetPaymentEvidence = Object.freeze({ network: "testnet", networkPassphrase: STELLAR_TESTNET_PASSPHRASE, horizonUrl: client.horizonUrl, transactionHash: tx.value.hash, ledger: tx.value.ledger, ledgerClosedAt: tx.value.createdAt, operationId: payment.id, source: payment.source, destination: payment.destination, amountStroops: payment.amountStroops.toString(), asset: Object.freeze({ ...payment.asset }), verifiedAt: (options.now ?? (() => new Date()))().toISOString() });
+    const value: VerifiedTestnetPaymentEvidence = Object.freeze({ network: "testnet", networkPassphrase: STELLAR_TESTNET_PASSPHRASE, horizonUrl: client.horizonUrl, transactionHash: tx.value.hash, ledger: tx.value.ledger, ledgerClosedAt: tx.value.createdAt, operationId: payment.id, source: payment.source, destination: payment.destination, amountStroops: payment.amountStroops.toString(), asset: Object.freeze({ ...payment.asset }), memo: tx.value.memo === null ? null : Object.freeze({ ...tx.value.memo }), verifiedAt: (options.now ?? (() => new Date()))().toISOString() });
     trustedEvidence.add(value);
     return value;
   });
@@ -915,6 +954,7 @@ function expectedFingerprint(expected: ExpectedTestnetPayment): string {
     expected.source,
     expected.destination,
     expected.amountStroops.toString(),
+    expected.memo === undefined ? "unconstrained" : JSON.stringify(expected.memo),
     asset,
   ].join("|");
 }

@@ -8,6 +8,7 @@ import { hasOtherTestnetAttempt, paymentBatchAttemptStorageKey } from "../stella
 export { paymentBatchAttemptStorageKey } from "../stellar/attempt-keys";
 import { assessIssuedAssetPaymentAccounts } from "../stellar/issued-asset-readiness";
 import { createTestnetHorizonVerificationClient, verifyTestnetPaymentBatch, type TestnetPaymentBatchVerificationResult } from "../stellar/payment-verification";
+import { calculateSpendableXlm } from "../stellar/spendable-xlm";
 
 export const MAX_BATCH_ROWS = 100;
 const MAX_FEE_PER_OPERATION = BigInt(100_000);
@@ -232,10 +233,6 @@ function balanceEntry(account: Record<string, unknown>, asset: PaymentAsset): Re
     : item.asset_type === (asset.code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12") && item.asset_code === asset.code && item.asset_issuer === asset.issuer));
   return matches.length === 1 && record(matches[0]) ? matches[0] : null;
 }
-function getBalance(account: Record<string, unknown>, asset: PaymentAsset): bigint | null {
-  const entry = balanceEntry(account, asset);
-  return entry ? amountUnits(entry.balance) : null;
-}
 function getAvailableIssuedBalance(account: Record<string, unknown>, asset: Extract<PaymentAsset, { type: "issued" }>): bigint | null {
   const entry = balanceEntry(account, asset);
   if (!entry) return null;
@@ -328,15 +325,21 @@ async function buildBatch(source: unknown, csv: unknown, options: BatchPreviewOp
   }
   for (const group of issuedGroups.values()) {
     const destinationBody = accountIndex.get(group.destination);
-    const readiness = assessIssuedAssetPaymentAccounts(sourceAccount, destinationBody, source, group.destination, group.asset, group.amount.toString(), fee.toString());
+    const readiness = assessIssuedAssetPaymentAccounts(sourceAccount, destinationBody, source, group.destination, group.asset, group.amount.toString(), fee.toString(), String(reserveValue));
     if (!readiness.ok) issues.push({ rowNumber: group.row, field: "asset", message: readiness.message });
   }
   const totals = parsed.batch.totals;
   const nativeTotal = totals.find((total) => total.asset.type === "native")?.amountStroops ?? BigInt(0);
-  const sourceNative = getBalance(sourceAccount, { type: "native", code: "XLM" });
   const nativeEntry = balanceEntry(sourceAccount, { type: "native", code: "XLM" });
-  const nativeSelling = nativeEntry ? amountUnits(nativeEntry.selling_liabilities) : null;
-  if (sourceNative === null || nativeSelling === null || sourceNative - nativeSelling - BigInt(reserveValue) * reserveEntries < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts and fees exceed available XLM after selling liabilities and minimum reserve." });
+  const spendable = nativeEntry ? calculateSpendableXlm({
+    balance: nativeEntry.balance,
+    sellingLiabilities: nativeEntry.selling_liabilities,
+    subentryCount: sourceAccount.subentry_count,
+    numSponsoring: sourceAccount.num_sponsoring,
+    numSponsored: sourceAccount.num_sponsored,
+    baseReserveInStroops: String(reserveValue),
+  }) : null;
+  if (!spendable || spendable.spendableStroops < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts and fees exceed available XLM after selling liabilities and minimum reserve." });
   for (const total of totals) {
     if (total.asset.type === "issued") {
       const available = getAvailableIssuedBalance(sourceAccount, total.asset);

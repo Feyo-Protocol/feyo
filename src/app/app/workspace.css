@@ -219,3 +219,12 @@
 .extended-payment-review label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: 8px; }
 .extended-payment-review input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #087f65; }
 .extended-payment-warning { color: #8a5a12; background: #fffbf2; border: 1px solid #f1dfb9; border-radius: 7px; padding: 8px; }
+.balance-row { flex-wrap: wrap; }
+.balance-reserve-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; flex: 1 0 100%; margin: 0 0 0 47px; padding: 10px 12px; border-radius: 8px; background: #f4f8f6; font-size: .68rem; }
+.balance-reserve-details div { display: flex; justify-content: space-between; gap: 8px; }
+.balance-reserve-details dt { color: var(--muted); }
+.balance-reserve-details dd { margin: 0; text-align: right; }
+.payment-history__list { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.payment-history__item { display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid #e0e9e5; border-radius: 9px; background: #fff; overflow-wrap: anywhere; }
+.payment-history__item p { margin: 0; }
+@media (max-width: 560px) { .balance-reserve-details { grid-template-columns: 1fr; margin-left: 0; } }

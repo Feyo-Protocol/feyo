@@ -97,6 +97,7 @@ test("verifyTestnetPayment: returns opaque evidence for one exact successful nat
     destination: DESTINATION,
     amountStroops: "125000000",
     asset: { type: "native", code: "XLM" },
+    memo: null,
     verifiedAt: "2026-11-20T10:01:00.000Z",
   });
   assert.equal(Object.isFrozen(result.evidence), true);
@@ -119,6 +120,23 @@ test("verifyTestnetPayment: verifies issued assets by exact code and issuer", as
   if (result.status === "verified") {
     assert.deepEqual(result.evidence.asset, { type: "issued", code: "USDC", issuer: ISSUER });
   }
+});
+
+test("verifyTestnetPayment: compares exact text and ID memos and includes fresh memo evidence", async () => {
+  const text = await verifyTestnetPayment(expected({ memo: { type: "text", value: "invoice🙂" } }), {
+    client: client({ getTransaction: async () => jsonResponse({ ...transactionFixture, memo_type: "text", memo: "invoice🙂" }) }),
+  });
+  assert.equal(text.status, "verified");
+  if (text.status === "verified") assert.deepEqual(text.evidence.memo, { type: "text", value: "invoice🙂" });
+
+  const mismatched = await verifyTestnetPayment(expected({ memo: { type: "id", value: "0" } }), {
+    client: client({ getTransaction: async () => jsonResponse({ ...transactionFixture, memo_type: "id", memo: "1" }) }),
+  });
+  assert.equal(mismatched.status, "mismatched");
+  if (mismatched.status === "mismatched") assert.ok(mismatched.mismatches.includes("memo"));
+
+  const noMemo = await verifyTestnetPayment(expected({ memo: null }), { client: client() });
+  assert.equal(noMemo.status, "verified");
 });
 
 test("verifyTestnetPayment: rejects incorrect source, destination, amount, asset code, and issuer", async () => {

@@ -49,6 +49,7 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
       <dl className="verified-receipt__details">
         <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
         <div><dt>Amount</dt><dd>{receipt.amount} {receipt.asset.code}</dd></div>
+        <div><dt>Memo</dt><dd>{receipt.memo === null ? "None" : receipt.memo.type === "text" ? `Text: ${receipt.memo.value}` : `ID: ${receipt.memo.value}`}</dd></div>
         {receipt.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{receipt.asset.issuer}</code></dd></div>}
         <div><dt>Ledger</dt><dd>{receipt.ledger}</dd></div>
         <div><dt>Ledger closed</dt><dd>{receipt.ledgerClosedAt}</dd></div>

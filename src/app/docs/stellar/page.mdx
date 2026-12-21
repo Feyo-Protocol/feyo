@@ -48,7 +48,7 @@ if (result.ok) {
 | `endpoint_unavailable` | Horizon returned a non-404 error status, available as `httpStatus`. |
 | `malformed_response` | The payload did not match the expected account shape. |
 
-Balances remain decimal strings so no floating-point conversion occurs. Issued assets retain their asset code and issuer, and liquidity pool shares are omitted and counted separately in the workspace. Other unknown asset types are rejected as malformed. Tests inject a mocked `fetch`; CI requires no live network access.
+Balances remain decimal strings so no floating-point conversion occurs. Native XLM is shown as total balance, minimum reserve, XLM committed to offers and spendable XLM. Spendable XLM is calculated in integer stroops as balance minus selling liabilities and the current reserve requirement, using the latest Testnet ledger's `base_reserve_in_stroops` plus subentry and sponsorship counters. Missing or malformed reserve inputs fail closed. Issued assets retain their asset code and issuer, and liquidity pool shares are omitted and counted separately in the workspace. Other unknown asset types are rejected as malformed. Tests inject a mocked `fetch`; CI requires no live network access.
 
 ## Read-only Testnet recipient and trustline readiness
 
@@ -82,11 +82,11 @@ if (result.status === "trustline_present") {
 After a valid local draft exists and a Testnet wallet is connected, `/app` can build an **unsigned** classic payment for review. `buildUnsignedTestnetPaymentPreview()` in `src/lib/stellar/payment-preview.ts`:
 
 - accepts native XLM or an exact issued-asset code and issuer on Testnet; Mainnet is rejected before any request;
-- reads the source account sequence and native balance, confirms the destination account exists, and reads `/fee_stats` from canonical Testnet Horizon within a 10-second deadline;
+- reads the source account sequence and native balance, confirms the destination account exists, and reads `/fee_stats` plus the latest ledger reserve from canonical Testnet Horizon within a 10-second deadline;
 - chooses the 70th-percentile charged fee (never below the base fee) and fails closed above 100,000 stroops;
 - sets time bounds (5 minutes by default) so a stale preview cannot be used later;
-- for an issued asset, checks exact authorized source and destination trustlines, available source asset balance, destination capacity and source XLM for the fee; it refuses issuer-as-source/destination and memo-required recipients;
-- decodes the built XDR again and returns a preview only if source, destination, exact amount, asset code and issuer, fee, sequence and time bounds all match.
+- for an issued asset, checks exact authorized source and destination trustlines, available source asset balance, destination capacity and spendable source XLM for the fee; it refuses issuer-as-source/destination and memo-required recipients without a memo;
+- shows total, reserved, offer-committed and spendable XLM, then decodes the built XDR again and returns a preview only if source, destination, exact amount, asset code and issuer, memo, fee, sequence and time bounds all match.
 
 The UI shows only fields decoded from the XDR and labels the preview `Not signed · Not submitted`. `confirmUnsignedPaymentReview()` records an explicit review; it rejects expired or altered previews, and its result is an in-process object required for signing. Copied or serialized review objects are not trusted.
 
@@ -101,7 +101,7 @@ if (result.ok) {
 }
 ```
 
-Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace saves the exact signed XDR in this browser before a separate submit click. It rechecks issued-asset accounts and the destination memo rule before broadcasting; ambiguous outcomes require exact-hash recovery and retry of only the same signed envelope. It never requests a private key. See [Issued assets](/docs/issued-assets) for the guided flow and current limits.
+Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace saves the exact signed XDR in this browser before a separate submit click. It rechecks spendable native XLM or issued-asset accounts and the destination memo rule before broadcasting; ambiguous outcomes require exact-hash recovery and retry of only the same signed envelope. It never requests a private key. See [Issued assets](/docs/issued-assets) for the guided flow and current limits.
 
 ## Read-only Testnet payment verification
 

@@ -8,6 +8,7 @@ import {
   STELLAR_TESTNET_PASSPHRASE,
 } from "../stellar/network";
 import { MAX_STROOPS } from "./money";
+import type { PaymentMemo } from "./memo";
 
 /** A local display model, created only from this process's trusted verifier evidence. */
 export interface VerifiedTestnetReceipt {
@@ -20,6 +21,7 @@ export interface VerifiedTestnetReceipt {
   readonly destination: string;
   readonly amount: string;
   readonly asset: TestnetPaymentAsset;
+  readonly memo: PaymentMemo | null;
   readonly verifiedAt: string;
   readonly verificationSource: typeof STELLAR_TESTNET_HORIZON_URL;
 }
@@ -66,6 +68,7 @@ export function createVerifiedTestnetReceipt(evidence: unknown): VerifiedTestnet
     destination: evidence.destination,
     amount,
     asset: Object.freeze({ ...evidence.asset }),
+    memo: evidence.memo === null ? null : Object.freeze({ ...evidence.memo }),
     verifiedAt: evidence.verifiedAt,
     verificationSource: STELLAR_TESTNET_HORIZON_URL,
   });
@@ -88,6 +91,7 @@ export function shareableTestnetReceipt(receipt: unknown): string | null {
     "Stellar Testnet payment record · test assets have no monetary value",
     `Amount: ${receipt.amount} ${receipt.asset.code}`,
     ...(receipt.asset.type === "issued" ? [`Asset issuer: ${receipt.asset.issuer}`] : []),
+    `Memo: ${receipt.memo === null ? "none" : receipt.memo.type === "text" ? `text · ${receipt.memo.value}` : `ID · ${receipt.memo.value}`}`,
     `Ledger: ${receipt.ledger}`,
     `Transaction hash: ${receipt.transactionHash}`,
     `Ledger link: https://stellar.expert/explorer/testnet/tx/${receipt.transactionHash}`,

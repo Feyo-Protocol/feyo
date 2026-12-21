@@ -9,7 +9,10 @@ const testnetPassphrase = 'Test SDF Network ; September 2015';
 function accountPayload(address, balance = '25.0000000') {
   return {
     account_id: address,
-    balances: [{ asset_type: 'native', balance }],
+    subentry_count: 0,
+    num_sponsoring: 0,
+    num_sponsored: 0,
+    balances: [{ asset_type: 'native', balance, selling_liabilities: '0' }],
   };
 }
 
@@ -184,6 +187,7 @@ test('recipient readiness rechecks on wallet account change and ignores the prev
 
 test('recipient readiness checks the selected issued asset by exact issuer', async ({ page }) => {
   await installMockFreighter(page);
+  await page.route('https://horizon-testnet.stellar.org/ledgers?**', route => route.fulfill({ json: { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } } }));
   await page.route('https://horizon-testnet.stellar.org/accounts/**', async (route) => {
     const requestedAddress = new URL(route.request().url()).pathname.split('/').pop();
     if (requestedAddress === walletAddress) {
@@ -192,8 +196,11 @@ test('recipient readiness checks the selected issued asset by exact issuer', asy
         contentType: 'application/json',
         body: JSON.stringify({
           account_id: walletAddress,
+          subentry_count: 0,
+          num_sponsoring: 0,
+          num_sponsored: 0,
           balances: [
-            { asset_type: 'native', balance: '100.0000000' },
+            { asset_type: 'native', balance: '100.0000000', selling_liabilities: '0' },
             { asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuerAddress, balance: '15.0000000', limit: '1000.0000000', is_authorized: true, is_authorized_to_maintain_liabilities: true, is_clawback_enabled: false },
           ],
         }),
@@ -206,8 +213,11 @@ test('recipient readiness checks the selected issued asset by exact issuer', asy
         contentType: 'application/json',
         body: JSON.stringify({
           account_id: recipientAddress,
+          subentry_count: 0,
+          num_sponsoring: 0,
+          num_sponsored: 0,
           balances: [
-            { asset_type: 'native', balance: '25.0000000' },
+            { asset_type: 'native', balance: '25.0000000', selling_liabilities: '0' },
             { asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuerAddress, balance: '2.0000000', limit: '100.0000000', is_authorized: true, is_authorized_to_maintain_liabilities: true, is_clawback_enabled: false },
           ],
         }),
