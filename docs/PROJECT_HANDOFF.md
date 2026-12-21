@@ -83,6 +83,13 @@
 - Python shared fixtures pass locally (18 subcases); an earlier revision also built and installed in a Python 3.12 venv using available build tooling. The final package needs a fresh isolated installation and the JavaScript parity suite/full CI checks. Timestamp parsing and timeout behavior warrant cross-language review before considering parity complete. No deployment or merge claimed.
 - Next: run full repository verification on pinned Node and the CI Python matrix, review differences in strict evidence parsing, address any failures before marking draft ready.
 
+## 2026-12-20 — Telegram bot payment alerts and payment requests (#160)
+
+- Branch `feat/telegram-alerts-requests-160` adds `/watch <address>`, `/unwatch <address|all>`, and `/request <address> <amount> [XLM | CODE:ISSUER]` to `packages/telegram-bot/` (`watcher.ts`, `bot.ts`, `poller.ts`, `main.ts`, `README.md`).
+- Watched addresses are held strictly in memory with per-chat (5) and global (50) limits, one shared `fetchIncomingPayments` reader when multiple chats watch the same address, baseline seeding so pre-watch payments are never announced, per-chat checkpoints for once-per-chat delivery after connection outages, exponential backoff on errors and HTTP 429, and `"Incoming payment seen"` wording (never `"paid"`).
+- `/request` reuses `createTestnetPaymentRequest` and `paymentRequestFragment` from `src/lib/payments/request.ts` (native XLM v1 and issued assets v2) and returns details plus an explicit Testnet link.
+- Verification run locally: `npm run telegram:build`, `npm test` (455 passing, 1 opt-in live skipped; fake Telegram, fake Horizon, controlled clock), `npm run lint`, `npm run docs:check`, `npm run docs:search:check`, `npx next typegen && npx tsc --noEmit`, `npm run build`, `git diff --check`. Real Telegram chat deployment remains unperformed/deferred.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.

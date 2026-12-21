@@ -36,6 +36,15 @@ export async function runBot(options: RunBotOptions): Promise<void> {
     return response.json();
   };
 
+  const sendAlert = async (chatId: number, text: string): Promise<boolean> => {
+    try {
+      await call("sendMessage", { chat_id: chatId, text });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   let offset = 0;
   let failures = 0;
   while (!options.signal.aborted) {
@@ -55,6 +64,9 @@ export async function runBot(options: RunBotOptions): Promise<void> {
         } catch {
           // The update is already consumed: a failed answer is dropped, never repeated.
         }
+      }
+      if (!options.signal.aborted && options.deps.watcher) {
+        await options.deps.watcher.pollDue(sendAlert, options.signal);
       }
     } catch {
       if (options.signal.aborted) return;

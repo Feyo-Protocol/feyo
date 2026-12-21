@@ -12,8 +12,10 @@ const controller = new AbortController();
 process.on("SIGINT", () => controller.abort());
 process.on("SIGTERM", () => controller.abort());
 
+const appOrigin = process.env.FEYO_APP_URL ?? process.env.NEXT_PUBLIC_SITE_URL;
+
 console.log("Feyo Testnet bot started (Stellar Testnet, no real value).");
-runBot({ token, deps: createBotDeps(), signal: controller.signal }).catch(() => {
+runBot({ token, deps: createBotDeps({ appOrigin }), signal: controller.signal }).catch(() => {
   console.error("The bot stopped unexpectedly.");
   process.exit(1);
 });
