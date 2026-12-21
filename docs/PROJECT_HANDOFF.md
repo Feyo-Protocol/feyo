@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Bill split requests and match progress (#162 draft)
+
+- Branch `feat/split-bill`, based on upstream `main` at `554cbbf`.
+- Added `/app/split` (`src/app/app/split/page.tsx`, `src/app/app/split/SplitBill.tsx`) and `src/lib/payments/split-bill.ts` for equal and custom Testnet bill splits in exact BigInt stroops. Remainder stroops in equal splits go 1 stroop at a time to the first shares in order and are explicitly displayed.
+- Each share generates a standard `createTestnetPaymentRequest` / `paymentRequestFragment` link and offline QR code; local bill titles and person names stay in browser storage (`feyo.testnet.bill-splits.v1`) and never enter links.
+- Progress checks incoming Horizon payments via `incoming-payments.ts` (`fetchIncomingPayments`), enforces 1-to-1 matching so one payment operation never counts for two shares, labels unconfirmed matches as "Possible match", and lets users confirm, reject, undo, or delete splits across reloads.
+- Local checks (Node v22.15.0 on Windows; CI uses Node 22.23.3): `npm run docs:check` (14 pages, 40 internal links), `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on changed files, `npm run build`, focused unit tests (`split-bill.test.ts`, `payment-request.test.ts`, `stellar-incoming-payments.test.js`, 18/18), `tests/browser/split-bill.spec.mjs` (1/1 on Chromium), and `/app/split` light/dark accessibility checks (2/2 on Chromium) passed. `npm run docs:api:check` was skipped for CRLF checkout on Windows; no verifier/checkout files were modified.
+
 ## 2026-12-21 — #182 merged and #181 final combined validation
 
 - Original Jiggyfavour001 PR #182 merged at `b3b8d6831201b1bf5fa523e362155bf66521ea49` after required exact-head CI [50748657027](https://github.com/Feyo-Protocol/feyo/actions/runs/50748657027) passed. #156 is completed with the same assignee; [Drips confirms 200 points](https://github.com/Feyo-Protocol/feyo/issues/156#issuecomment-7904832536). The genuine Testnet order/public-hash smoke check remains explicitly deferred by the maintainer, not passed or fabricated.
