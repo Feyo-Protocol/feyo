@@ -1,0 +1,91 @@
+# Self-hosted Stellar Testnet stack: verify server + webhook watcher + example receiver.
+# Secrets are supplied from the environment only and never written into images or this file.
+# Start with one command:
+#   FEYO_ACCOUNT=G... FEYO_WEBHOOK_SECRET=<16+ chars> docker compose up --build
+
+services:
+  verify-server:
+    build:
+      context: .
+      dockerfile: packages/verify-server/Dockerfile
+    user: node
+    environment:
+      PORT: "8787"
+      HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:8787:8787"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  example-receiver:
+    build:
+      context: .
+      dockerfile: packages/webhook-watcher/Dockerfile
+    user: node
+    command: ["node", "dist/packages/webhook-watcher/receiver-main.js"]
+    environment:
+      PORT: "8789"
+      HOST: "0.0.0.0"
+      FEYO_WEBHOOK_SECRET: "${FEYO_WEBHOOK_SECRET:?Set FEYO_WEBHOOK_SECRET (16+ characters) in your environment}"
+    ports:
+      - "127.0.0.1:8789:8789"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8789/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  webhook-watcher:
+    build:
+      context: .
+      dockerfile: packages/webhook-watcher/Dockerfile
+    user: node
+    depends_on:
+      example-receiver:
+        condition: service_healthy
+    environment:
+      FEYO_ACCOUNT: "${FEYO_ACCOUNT:?Set FEYO_ACCOUNT to a Stellar Testnet G-address in your environment}"
+      FEYO_WEBHOOK_URL: "${FEYO_WEBHOOK_URL:-http://example-receiver:8789/hooks/feyo}"
+      FEYO_WEBHOOK_ALLOW_HTTP_HOST: "${FEYO_WEBHOOK_ALLOW_HTTP_HOST:-example-receiver}"
+      FEYO_WEBHOOK_SECRET: "${FEYO_WEBHOOK_SECRET:?Set FEYO_WEBHOOK_SECRET (16+ characters) in your environment}"
+      FEYO_STATE_FILE: "/data/feyo-watcher-state.json"
+      FEYO_HEALTH_PORT: "8788"
+      FEYO_POLL_INTERVAL_MS: "${FEYO_POLL_INTERVAL_MS:-30000}"
+    volumes:
+      - watcher_state:/data
+    ports:
+      - "127.0.0.1:8788:8788"
+    restart: unless-stopped
+    stop_grace_period: 15s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  watcher_state:

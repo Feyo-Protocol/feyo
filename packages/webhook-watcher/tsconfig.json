@@ -13,5 +13,5 @@
     "incremental": false,
     "types": ["node"]
   },
-  "files": ["main.ts"]
+  "files": ["main.ts", "receiver-main.ts"]
 }

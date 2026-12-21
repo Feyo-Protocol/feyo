@@ -83,6 +83,13 @@
 - Python shared fixtures pass locally (18 subcases); an earlier revision also built and installed in a Python 3.12 venv using available build tooling. The final package needs a fresh isolated installation and the JavaScript parity suite/full CI checks. Timestamp parsing and timeout behavior warrant cross-language review before considering parity complete. No deployment or merge claimed.
 - Next: run full repository verification on pinned Node and the CI Python matrix, review differences in strict evidence parsing, address any failures before marking draft ready.
 
+## 2026-12-20 — Docker deployment stack, watcher health check, and fake-Horizon CI E2E (#158)
+
+- Branch `feat/docker-deploy-158` adds `packages/webhook-watcher/Dockerfile`, `packages/webhook-watcher/receiver-main.ts`, root `docker-compose.yml`, `scripts/test-docker-stack.mjs`, and `.github/workflows/docker.yml`.
+- `packages/webhook-watcher/watch.ts` and `main.ts` add ledger-read health tracking (`GET /health` returning 503 before the first read, on read failure, or past `FEYO_HEALTH_MAX_STALE_MS`), graceful `SIGTERM`/`SIGINT` draining of in-flight passes, opt-in single-label container HTTP hosts for Compose, and a strict test-only `FEYO_TEST_HORIZON_URL` guard (requiring `FEYO_TEST_MODE=1` and loopback/local container host; normal runtime stays pinned to public Testnet Horizon). `packages/verify-server/main.ts` mirrors the same test-only guard and graceful shutdown.
+- All three containers run as non-root `USER node`, store watcher position on the `watcher_state:/data` volume, and require secrets from the environment only (`${FEYO_WEBHOOK_SECRET:?...}`).
+- Verification run locally: `tsc` builds for `verify-server` and `webhook-watcher`, `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:search:check`, `npx next typegen && npx tsc --noEmit`, `npm run build`, `node --check scripts/test-docker-stack.mjs`, `git diff --check`. Docker daemon image build + fake-Horizon E2E run in GitHub Actions (`.github/workflows/docker.yml`).
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
