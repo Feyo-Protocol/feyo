@@ -62,3 +62,8 @@ Issue closure is an acceptance decision with these two manual deferrals recorded
 ## Rules reminders
 
 Do not describe any issue as eligible or rewarded without official enrollment. Drips generally does not carry Points between Waves even when unresolved issues can roll forward. Maintainers may be required to follow per-org/per-repo budgets, maintain issue assignment and resolve issues under the current rules; organizers retain discretion over repository eligibility. Never fabricate activity or promise payouts.
+
+
+## 2026-12-21 — #156 scoped acceptance decision
+
+The maintainer expressly accepted Jiggyfavour001's #156 implementation after code review and passing GitHub CI, with the genuine Testnet-order/public-hash manual check deferred and unperformed. Original PR #182 is the merge target; its incorrect Docker issue #158 closing header is corrected to #156. No contributor reassignment, live payment evidence, reward amount or payout is invented. Observe actual merge/issue closure and the Drips bot before claiming any points.

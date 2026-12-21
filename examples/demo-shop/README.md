@@ -52,7 +52,7 @@ npm test
 
 The server tests exercise the HTTP routes with deterministic Horizon fixtures, including a reused hash, wrong amounts/assets, request-size limits, server-owned prices and reloading order state. They make no live network calls.
 
-A genuine Testnet checkout is a separate manual smoke test. The issue's PR evidence requires a public transaction hash matching one order; no test fixture or server response substitutes for that evidence.
+A genuine Testnet checkout is a separate manual smoke test. On 2026-12-21 the maintainer accepted the implementation with that live-wallet check explicitly deferred. No matching public Testnet order/hash has been provided or claimed; fixtures and server responses do not substitute for live ledger evidence.
 
 ## Not included
 

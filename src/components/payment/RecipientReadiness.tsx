@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusLink } from "../reliability/StatusLink";
 import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useState } from "react";
 import type { PaymentAsset } from "@/lib/payments/intent";
@@ -154,6 +155,7 @@ export function RecipientReadiness({
         <div className="recipient-readiness__result" data-tone="error" role="alert">
           <strong>Horizon unavailable</strong>
           <p>{state.message}</p>
+          <StatusLink />
         </div>
       ) : state.status === "malformed_response" || state.status === "unknown" ? (
         <div className="recipient-readiness__result" data-tone="warning" role="status">

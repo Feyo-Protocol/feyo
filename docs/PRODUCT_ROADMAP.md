@@ -1,5 +1,7 @@
 # Feyo — living product and ecosystem roadmap
 
+**PR #180 integration (2026-12-21; pending fresh CI and merge):** combines recipient CSV/groups (#152), dark workspace/accessibility scanning (#153), error boundaries/service status (#154), and checked package artifacts/API reference (#155). The merge reconciliation retains current main's translations, offline support, activity and account tools. Package-workflow fork-run evidence remains outstanding. Deployment and live wallet evidence are separate; see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+
 **In PR #143 (2026-12-19):** read-only self-hosted Telegram checking, connected-account Testnet funding, an evidence-driven first-payment checklist, a plain-address receive page, opt-in live incoming alerts with polling and tab handover, cross-engine checks and measured first-load JavaScript budgets. These are local reviewed implementations pending final checks/merge; the real Telegram chat remains expressly deferred/unperformed. Page-weight measurements and limits are in [PAGE_WEIGHT.md](PAGE_WEIGHT.md). No custody, automatic payment or Mainnet scope is added.
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
@@ -126,3 +128,8 @@ At every significant merge or release, and at least once before each prospective
 ## PR #109 review — 2026-12-19
 
 Implemented on the contributor branch, pending final CI and merge: unpublished framework-free checkout possible-match helpers (#101), exact-row Testnet batch review/sign/save/separate submission and recovery (#102), full muxed-destination handling through receipts (#103), and seeded parser properties with reproducible shrinking (#105). Existing classic payment/claim locks and encrypted backups also recognize batch attempts. Validation uses generated in-memory signers, mocked wallet messages and deterministic ledger fixtures. No new real-wallet transfer, npm publication or Mainnet readiness is claimed. Record final review, merge and deployment evidence in PROJECT_HANDOFF.md.
+
+
+## PR #182 — demo-shop implementation acceptance (2026-12-21)
+
+The original contributor PR supplies the runnable local Testnet shop, server-owned exact prices, checkout/order pages and real-HTTP fixture coverage. Merge awaits fresh required CI. The maintainer explicitly deferred the genuine Testnet-order/public-hash smoke check; no live-wallet, funded-order, hosting or Mainnet claim follows from this acceptance.

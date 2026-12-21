@@ -1,18 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   inspectTransactionXdr,
   type InspectorNetwork,
   type TransactionInspection,
 } from "@/lib/stellar/transaction-inspector";
+import { describeHorizonOperation, transactionOperationsUrl } from "@/lib/stellar/activity";
 
 export default function TransactionInspector() {
   const [xdr, setXdr] = useState("");
   const [network, setNetwork] = useState<InspectorNetwork>("testnet");
   const [inspection, setInspection] = useState<TransactionInspection | null>(null);
   const [error, setError] = useState("");
+  const [hashParam] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("hash"));
+  const [hashLookup, setHashLookup] = useState<{ hash: string; state: "loading" | "found" | "error"; message?: string; rows?: string[] } | null>(() => hashParam && !transactionOperationsUrl(hashParam) ? { hash: hashParam, state: "error", message: "The transaction hash is malformed." } : null);
+  useEffect(() => {
+    const value = hashParam;
+    const url = value ? transactionOperationsUrl(value) : null;
+    if (!value) return;
+    if (!url) return;
+    void fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" }).then(async (response) => {
+      if (response.status === 404) throw Error("Testnet Horizon has no transaction with that hash.");
+      if (!response.ok) throw Error(`Testnet Horizon answered with HTTP ${response.status}.`);
+      const body = await response.json() as { _embedded?: { records?: unknown[] } };
+      if (!Array.isArray(body._embedded?.records)) throw Error("Horizon returned an unreadable operations page.");
+      const rows = body._embedded.records.map((record) => {
+        const source = record && typeof record === "object" && typeof (record as Record<string, unknown>).source_account === "string" ? (record as Record<string, string>).source_account : "";
+        const described = describeHorizonOperation(record, source);
+        return described?.sentence ?? "The operation was malformed and could not be explained.";
+      });
+      setHashLookup({ hash: value, state: "found", rows });
+    }).catch((reason: unknown) => setHashLookup({ hash: value, state: "error", message: reason instanceof Error ? reason.message : "The transaction could not be inspected." }));
+  }, [hashParam]);
   function inspect(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setInspection(null);
@@ -25,6 +46,7 @@ export default function TransactionInspector() {
   return <main style={{ maxWidth: 850, padding: "32px 18px 80px", margin: "0 auto", overflowWrap: "anywhere" }}>
     <Link href="/app">← Back to Testnet workspace</Link>
     <h1>Inspect a Stellar transaction</h1>
+    {hashLookup && <section aria-label="Transaction hash inspection"><h2>Transaction hash inspector</h2><p><code>{hashLookup.hash}</code></p>{hashLookup.state === "loading" && <p role="status">Reading matching Testnet operations…</p>}{hashLookup.state === "error" && <p role="alert">{hashLookup.message}</p>}{hashLookup.state === "found" && <><p>Operations returned by Testnet Horizon: {hashLookup.rows?.length ?? 0}</p><ul>{hashLookup.rows?.map((row, index) => <li key={index}>{row}</li>)}</ul></>}</section>}
     <p>Paste transaction envelope XDR to understand operations and identify some risks before signing it elsewhere.</p>
     <p><strong>Read-only:</strong> Feyo does not sign, submit, fetch information for, or save this XDR. This is not a security audit.</p>
     <form onSubmit={inspect} style={{ display: "grid", gap: 12 }}>
@@ -61,7 +83,7 @@ export default function TransactionInspector() {
         ? <p>No predefined warnings found. <strong>This does not mean the transaction is safe.</strong></p>
         : <ul>{inspection.risks.map((risk, index) => <li key={index}><strong>{risk.level.toUpperCase()}</strong>{risk.operation ? " · Operation " + risk.operation : ""}: {risk.message}</li>)}</ul>}
       <h2>Operations ({inspection.operations.length})</h2>
-      {inspection.operations.map(op => <article key={op.index} style={{ borderTop: "1px solid #ddd", padding: "12px 0" }}>
+      {inspection.operations.map(op => <article key={op.index} style={{ borderTop: "1px solid var(--line)", padding: "12px 0" }}>
         <h3>{op.index}. {op.type}</h3><p>{op.explanation}</p>
         <p>Source: {op.source}</p>
         <dl>{op.fields.map(field => <div key={field.name}><dt>{field.name}</dt><dd>{field.value}</dd></div>)}</dl>

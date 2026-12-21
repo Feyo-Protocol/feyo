@@ -1,0 +1,25 @@
+{
+  "name": "@feyo/cli",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "Read-only Stellar Testnet checks",
+  "license": "Apache-2.0",
+  "bin": {
+    "feyo": "dist/packages/cli/main.js"
+  },
+  "files": [
+    "dist/packages/cli/main.js",
+    "dist/src/lib/**/*.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/package.test.mjs"
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.4.0"
+  }
+}
