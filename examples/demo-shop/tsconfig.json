@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "rootDir": "../..",
+    "outDir": ".build",
+    "incremental": false,
+    "types": ["node"]
+  },
+  "files": ["main.ts", "orders.ts", "server.ts"]
+}

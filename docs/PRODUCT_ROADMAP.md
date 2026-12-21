@@ -133,3 +133,8 @@ Implemented on the contributor branch, pending final CI and merge: unpublished f
 ## PR #181 — WordPress block integration review (2026-12-21)
 
 The original contributor implementation adds a shared shortcode/block PHP renderer, strict server-side validation and clean-WordPress tests. Maintainer corrections fix the test mount and API-v3 editor wrapper, exercise the actual editor using existing pinned Playwright, and capture screenshots in GitHub Actions. Merge remains gated on fresh required CI and the dedicated WordPress workflow. It adds no payment confirmation, wallet access, Mainnet or plugin-store publication.
+
+
+## PR #182 — demo-shop implementation acceptance (2026-12-21)
+
+The original contributor PR supplies the runnable local Testnet shop, server-owned exact prices, checkout/order pages and real-HTTP fixture coverage. PR #182 merged after fresh required CI passed. The maintainer explicitly deferred the genuine Testnet-order/public-hash smoke check; no live-wallet, funded-order, hosting or Mainnet claim follows from this acceptance.

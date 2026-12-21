@@ -25,6 +25,8 @@ jobs:
         run: npm run verifier:test
       - name: Checkout package build and outside-repo install test
         run: npm run checkout:test
+      - name: Demo shop server build
+        run: npm run demo-shop:build
       - name: Install standalone MCP dependencies
         run: npm ci --prefix packages/mcp-server
       - name: MCP client and read-only boundary tests

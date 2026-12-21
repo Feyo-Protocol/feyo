@@ -2,6 +2,10 @@
 
 **Purpose:** maintain factual, date-scoped records without changing Feyo's independent product roadmap. Source of truth for actual eligibility is the Drips maintainer dashboard, not this log. Refer to [MAINTAINER_PLAYBOOK.md](MAINTAINER_PLAYBOOK.md) and official rules before acting.
 
+## 2026-12-21 — #156 completed after approved manual deferral
+
+The maintainer expressly accepted the tested implementation with the genuine Testnet-order/public-hash check deferred. Original contributor [PR #182](https://github.com/Feyo-Protocol/feyo/pull/182) merged at `b3b8d6831201b1bf5fa523e362155bf66521ea49` after exact-head required CI passed. #156 closed as completed with Jiggyfavour001 retained as assignee. [The Drips bot confirms 200 points](https://github.com/Feyo-Protocol/feyo/issues/156#issuecomment-7904832536); no finalized payout is inferred. No live payment was performed or claimed, and unrelated Docker issue #158 was not closed by this PR.
+
 ## 2026-12-21 — Contributor PR #180 merged; four observed point awards
 
 The maintainer required merging Prudentdev-xyz's original PR rather than a replacement maintainer PR. Conflicts were resolved on the original branch with all source heads preserved. [#180](https://github.com/Feyo-Protocol/feyo/pull/180) and its constituent #176–#179 are all marked merged at `c8f91a7175582ff317b7fc82aea2a188dc8e9cb1`; temporary #184 was closed without merging. Exact-head required CI and submission-safety checks passed; no local build/tests or live payment was performed.
@@ -84,3 +88,8 @@ Do not describe any issue as eligible or rewarded without official enrollment. D
 ## 2026-12-21 — #157 contributor-preserving review
 
 The maintainer requested completing original contributor PR #181, retaining Jiggyfavour001's commits and issue assignment, and closing #157 only after review and passing exact-head CI. Corrections fix the clean-WordPress test-file mount and editor wrapper, and obtain actual editor screenshots from GitHub CI. No merge, issue completion, reward amount, finalized payout or live payment is claimed at this entry. The prior #180 allocation evidence above is retained from the closed audit draft #185; that draft is not merged as a replacement for any contributor PR.
+
+
+## 2026-12-21 — #156 scoped acceptance decision
+
+The maintainer expressly accepted Jiggyfavour001's #156 implementation after code review and passing GitHub CI, with the genuine Testnet-order/public-hash manual check deferred and unperformed. Original PR #182 is the merge target; its incorrect Docker issue #158 closing header is corrected to #156. No contributor reassignment, live payment evidence, reward amount or payout is invented. Observe actual merge/issue closure and the Drips bot before claiming any points.

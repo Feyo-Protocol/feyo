@@ -37,6 +37,8 @@ The `WordPress plugin` GitHub Actions workflow runs those PHP checks and install
 
 ## Screenshots from clean WordPress
 
+[Recorded real-editor screenshots](https://github.com/Feyo-Protocol/feyo/actions/runs/50750179520/artifacts/17416795302) show the valid preview, escaped label and invalid-input states from the successful clean-WordPress run on 2026-12-21.
+
 The [WordPress plugin workflow](https://github.com/Feyo-Protocol/feyo/actions/workflows/wordpress-plugin.yml) opens the real block editor in the pinned Chromium after installing a clean WordPress/MySQL instance. Open a successful run and its **feyo-wordpress-editor** artifact for `editor-valid.png`, `editor-escaped-label.png` and `editor-invalid-input.png`. These are CI screenshots of the actual editor and PHP preview, not illustrations or ledger/payment evidence. Artifacts are retained for 90 days; later runs provide fresh evidence.
 
 The browser also checks that a valid preview renders a request, script-looking labels remain plain text, and invalid amounts/addresses produce no link. It never opens the request, connects a wallet or requests ledger data.
