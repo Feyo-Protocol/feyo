@@ -1,0 +1,284 @@
+export const metadata = { title: "Verifier API reference" }
+
+{/* Generated from the package types and comments. Run `npm run docs:api:generate`; do not edit. */}
+
+# Verifier API reference
+
+Read-only functions and types for checking one exact classic payment on Stellar Testnet. Nothing here builds, signs or submits a transaction.
+
+Package: `@feyo/testnet-payment-verifier`. Stellar Testnet only, and not published to npm.
+
+## Functions
+
+### `createTestnetHorizonVerificationClient`
+
+Creates a client locked to the official public Stellar Testnet Horizon URL.
+
+```ts
+function createTestnetHorizonVerificationClient(
+  options: CreateTestnetHorizonClientOptions = {}
+): TestnetHorizonVerificationClient;
+```
+
+### `isVerifiedTestnetPaymentEvidence`
+
+Runtime provenance check. Plain objects and deserialized booleans cannot become trusted verification evidence without a new Horizon verification.
+
+```ts
+function isVerifiedTestnetPaymentEvidence(
+  value: unknown
+): value is VerifiedTestnetPaymentEvidence;
+```
+
+### `prepareTestnetPaymentVerification`
+
+Converts user-facing decimal fields into the verifier's exact input type. This is the shared preflight boundary used before any Horizon request.
+
+```ts
+function prepareTestnetPaymentVerification(
+  input: TestnetPaymentVerificationFormInput
+): PreparedTestnetPaymentVerification;
+```
+
+### `verifyTestnetPaymentWithTimeout`
+
+Runs the existing verifier with one bounded signal. Callers may also abort the request when form, wallet, network, or component context changes.
+
+```ts
+function verifyTestnetPaymentWithTimeout(
+  expected: ExpectedTestnetPayment,
+  options: VerifyTestnetPaymentWithTimeoutOptions = {}
+): Promise<TestnetPaymentVerificationResult>;
+```
+
+## Constants
+
+### `DEFAULT_VERIFICATION_TIMEOUT_MS`
+
+Time limit for one whole check, in milliseconds, when no `timeoutMs` is given.
+
+```ts
+const DEFAULT_VERIFICATION_TIMEOUT_MS: 10000;
+```
+
+## Types
+
+### `CreateTestnetHorizonClientOptions`
+
+Options for `createTestnetHorizonVerificationClient`.
+
+```ts
+interface CreateTestnetHorizonClientOptions {
+  /** Replaces the global `fetch`, for example in tests. */
+  fetchImpl?: typeof fetch;
+}
+```
+
+### `ExpectedTestnetPayment`
+
+The exact payment to look for. Create it with `prepareTestnetPaymentVerification`.
+
+```ts
+interface ExpectedTestnetPayment {
+  network: "testnet";
+  transactionHash: string;
+  source: string;
+  destination: string;
+  /** Exact positive amount in stroops; JavaScript numbers are not accepted. */
+  amountStroops: bigint;
+  asset: TestnetPaymentAsset;
+}
+```
+
+### `PaymentMismatchField`
+
+A part of the expected payment that the ledger does not match.
+
+```ts
+type PaymentMismatchField =
+  | "source"
+  | "destination"
+  | "amount"
+  | "asset"
+  | "operation_type";
+```
+
+### `PreparedTestnetPaymentVerification`
+
+Either a checked expectation or the list of input problems. `ok: true` says only that the input is well formed; nothing was looked up.
+
+```ts
+type PreparedTestnetPaymentVerification =
+  | { ok: true; expected: ExpectedTestnetPayment }
+  | { ok: false; issues: VerificationInputIssue[] };
+```
+
+### `TestnetHorizonVerificationClient`
+
+The two read-only Horizon requests a check needs. The verifier refuses a client for another URL or network.
+
+```ts
+interface TestnetHorizonVerificationClient {
+  readonly horizonUrl: string;
+  readonly networkPassphrase: string;
+  getTransaction(transactionHash: string, signal?: AbortSignal): Promise<Response>;
+  getOperations(transactionHash: string, signal?: AbortSignal): Promise<Response>;
+}
+```
+
+### `TestnetPaymentAsset`
+
+Native XLM, or an issued asset named by its exact code and issuer. The same code from another issuer is a different asset.
+
+```ts
+type TestnetPaymentAsset =
+  | { type: "native"; code: "XLM" }
+  | { type: "issued"; code: string; issuer: string };
+```
+
+### `TestnetPaymentVerificationFormInput`
+
+Text input for a check. `assetCode` and `issuer` are used only when `assetType` is `"issued"`.
+
+```ts
+interface TestnetPaymentVerificationFormInput {
+  transactionHash: string;
+  source: string;
+  destination: string;
+  amount: string;
+  assetType: "native" | "issued";
+  assetCode: string;
+  issuer: string;
+}
+```
+
+### `TestnetPaymentVerificationResult`
+
+The result of one check. Only `verified` confirms the payment. Every other status says nothing about other transactions.
+
+```ts
+type TestnetPaymentVerificationResult =
+  | { status: "verified"; evidence: VerifiedTestnetPaymentEvidence }
+  | {
+      status: "not_found";
+      network: "testnet";
+      transactionHash: string;
+      message: string;
+    }
+  | {
+      status: "failed";
+      network: "testnet";
+      transactionHash: string;
+      ledger: number;
+      message: string;
+    }
+  | {
+      status: "mismatched";
+      network: "testnet";
+      transactionHash: string;
+      ledger: number;
+      mismatches: PaymentMismatchField[];
+      paymentOperationCount: number;
+      message: string;
+    }
+  | {
+      status: "invalid_request";
+      network: "testnet";
+      issues: string[];
+      message: string;
+    }
+  | {
+      status: "unavailable";
+      network: "testnet";
+      transactionHash?: string;
+      stage: VerificationStage;
+      httpStatus?: number;
+      details?: string;
+      message: string;
+    }
+  | {
+      status: "malformed";
+      network: "testnet";
+      transactionHash: string;
+      stage: VerificationStage;
+      details: string;
+      message: string;
+    };
+```
+
+What each status means:
+
+- `verified` — Proves: the Horizon server reported a successful Testnet transaction with this hash and at least one payment operation matching the source, destination, asset and amount. Does not prove: who controls the accounts, that an order was paid, that the match is unique, or anything about Mainnet.
+- `not_found` — Proves: Horizon had no transaction with this hash when it was asked. Does not prove: that the payment failed or will not appear later.
+- `failed` — Proves: Horizon reported that this transaction is on the ledger and failed, so it moved no payment. Does not prove: that no other transaction made the payment.
+- `mismatched` — Proves: the transaction succeeded, but no single payment operation in it matches every expected field. Does not prove: that the expected payment was not made in another transaction.
+- `invalid_request` — Proves: the expected payment or the options were not valid. Does not prove: anything about the ledger, because the check was refused.
+- `unavailable` — Proves: the check did not finish because Horizon could not be read, timed out or was cancelled. Does not prove: that the payment succeeded or failed.
+- `malformed` — Proves: Horizon answered with data that failed strict checks. Does not prove: that the payment succeeded or failed.
+
+### `VerificationInputField`
+
+The form field that an input problem belongs to.
+
+```ts
+type VerificationInputField =
+  | "transactionHash"
+  | "source"
+  | "destination"
+  | "amount"
+  | "assetCode"
+  | "issuer";
+```
+
+### `VerificationInputIssue`
+
+One problem with the input, with a message that can be shown to the user.
+
+```ts
+interface VerificationInputIssue {
+  field: VerificationInputField;
+  message: string;
+}
+```
+
+### `VerificationStage`
+
+The Horizon request that a problem happened in.
+
+```ts
+type VerificationStage = "transaction" | "operations";
+```
+
+### `VerifiedTestnetPaymentEvidence`
+
+The matching payment operation read from Horizon. It is trusted only as the original object in the process that made it: a copy or stored JSON is not evidence. Check with `isVerifiedTestnetPaymentEvidence`.
+
+```ts
+interface VerifiedTestnetPaymentEvidence {
+  readonly network: "testnet";
+  readonly networkPassphrase: typeof STELLAR_TESTNET_PASSPHRASE;
+  readonly horizonUrl: string;
+  readonly transactionHash: string;
+  readonly ledger: number;
+  readonly ledgerClosedAt: string;
+  readonly operationId: string;
+  readonly source: string;
+  readonly destination: string;
+  /** Decimal string because evidence may be rendered or serialized without BigInt coercion. */
+  readonly amountStroops: string;
+  readonly asset: TestnetPaymentAsset;
+  readonly verifiedAt: string;
+}
+```
+
+### `VerifyTestnetPaymentWithTimeoutOptions`
+
+Options for `verifyTestnetPaymentWithTimeout`: a Horizon `client`, an abort `signal`, a clock `now` for tests, and the time limit.
+
+```ts
+interface VerifyTestnetPaymentWithTimeoutOptions
+  extends VerifyTestnetPaymentOptions {
+  /** Whole milliseconds above zero. Defaults to `DEFAULT_VERIFICATION_TIMEOUT_MS`. */
+  timeoutMs?: number;
+}
+```

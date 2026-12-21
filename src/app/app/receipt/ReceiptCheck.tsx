@@ -7,6 +7,8 @@ import {
   type TestnetPaymentVerificationResult,
 } from "@/lib/stellar/payment-verification";
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
+import { PanelBoundary } from "@/components/reliability/PanelBoundary";
+import { StatusLink } from "@/components/reliability/StatusLink";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 
 function subscribe(change: () => void) {
@@ -29,7 +31,7 @@ export default function ReceiptCheck() {
         <Link href="/app">Payment workspace</Link>
         <span className="network-pill">Stellar Testnet</span>
       </header>
-      {fragment !== null && <Claim key={fragment} fragment={fragment} />}
+      {fragment !== null && <PanelBoundary title="Receipt check"><Claim key={fragment} fragment={fragment} /></PanelBoundary>}
     </main>
   );
 }
@@ -135,6 +137,7 @@ function Claim({ fragment }: { fragment: string }) {
               ? "Payment mismatch. Check the claimed details."
               : result.message)}
       </p>
+      {result && result !== "checking" && result.status === "unavailable" && <StatusLink />}
     </section>
   );
 }

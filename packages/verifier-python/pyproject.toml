@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "feyo-testnet-payment-verifier"
+version = "0.0.0"
+description = "Read-only verification of Stellar Testnet classic payments"
+requires-python = ">=3.11"
+dependencies = []
+license = "Apache-2.0"
+
+[tool.setuptools.packages.find]
+where = ["src"]

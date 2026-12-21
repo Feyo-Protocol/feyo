@@ -17,7 +17,8 @@
     "dist/packages/verifier/index.d.ts",
     "dist/src/lib/**/*.js",
     "dist/src/lib/**/*.d.ts",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.13.0"
