@@ -1,6 +1,7 @@
 "use client";
 import { useLocale } from "@/components/LocaleProvider";
 
+import { StatusLink } from "../reliability/StatusLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { crossCheckPayment, type RpcComparison } from "../../lib/stellar/rpc-cross-check";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
@@ -292,6 +293,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
             {result.status === "mismatched" && <p><strong>Fields that did not match:</strong> {result.mismatches.join(", ").replace("operation_type", "operation type")}</p>}
             {result.status === "malformed" && <p><strong>Rejected {result.stage} evidence:</strong> {result.details}</p>}
             {result.status === "unavailable" && result.details && <p><strong>Details:</strong> {result.details}</p>}
+            {(result.status === "unavailable" || result.status === "malformed") && <StatusLink />}
 
             {result.status === "verified" && verified && (
               <dl className="verification-evidence">

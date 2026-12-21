@@ -13,6 +13,9 @@
     "docs:check": "node scripts/check-docs-links.mjs",
     "docs:search:generate": "node scripts/generate-docs-search-index.mjs",
     "docs:search:check": "node scripts/generate-docs-search-index.mjs --check",
+    "docs:api:generate": "node scripts/generate-api-reference.mjs",
+    "docs:api:check": "node scripts/generate-api-reference.mjs --check",
+    "release:pack": "node scripts/release-packages.mjs",
     "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
     "test:fuzz": "tsc -p tsconfig.test.json && node --test .test-build/tests/fuzz.test.js",
     "test:coverage": "tsc -p tsconfig.test.json && node --experimental-test-coverage --test .test-build/tests/*.test.js",
@@ -41,6 +44,7 @@
     "smart-account-kit": "0.11.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.56.1",
     "@tailwindcss/turbopack": "^4",
     "@types/mdx": "^2.0.14",

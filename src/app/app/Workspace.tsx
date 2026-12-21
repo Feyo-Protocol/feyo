@@ -4,6 +4,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { observationLabel, type ReadObservation } from "@/lib/stellar/read-provider";
 import { FundAccount, GettingStarted, ReceiveAccount, type PaymentProgress } from "@/components/payment/Onboarding";
 import { useStoredTools, StoredAttemptNotice } from "@/components/payment/StoredTools";
+import { PanelBoundary } from "@/components/reliability/PanelBoundary";
+import { StatusLink } from "@/components/reliability/StatusLink";
 import { DeferredPanel } from "@/components/payment/DeferredPanel";
 
 import Link from "next/link";
@@ -12,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { PaymentStatus } from "@/components/payment/PaymentStatus";
 import { RecipientWarning, Recipients } from "@/components/payment/Recipients";
-import { IncomingPayments } from "@/components/payment/IncomingPayments";
+
 
 
 
@@ -45,6 +47,8 @@ const loadClaims = () => import("@/components/payment/ClaimableBalances").then(m
 const loadPath = () => import("@/components/payment/PathPaymentPanel").then(m => m.PathPaymentPanel);
 const loadAnchor = () => import("@/components/payment/TestAnchorPanel").then(m => m.TestAnchorPanel);
 const loadStatement = () => import("@/components/payment/AccountStatement").then(m => m.AccountStatement);
+// Shown only with a connected account, so it is not part of the first page load.
+const loadIncoming = () => import("@/components/payment/IncomingPayments").then(m => m.IncomingPayments);
 const loadBackup = () => import("@/components/payment/BackupSettings").then(m => m.BackupSettings);
 
 type BalanceState = { address: string; balances: StellarAssetBalance[]; omittedPoolShares: number; rpcLedger?: number; observation?: ReadObservation } | { address: string; error: StellarBalanceError } | null;
@@ -222,7 +226,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   const fieldError = (field: string) => { const issue = issues.find(item => item.field === field); const key = issue && validationKey(issue.message); return key ? t(key) : issue?.message; };
   const currentAsset: PaymentAsset = selectedAsset() ?? (requestAsset && assetKey === requestAssetKey ? { type: "issued", ...requestAsset } : { type: "native", code: "XLM" });
 
-  if (receiveOnly) return <main className="workspace"><WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} /><ReceiveAccount key={verificationContextKey} account={activeAddress} balances={balances} /></main>;
+  if (receiveOnly) return <main className="workspace"><PanelBoundary title="Wallet connection"><WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} /></PanelBoundary><PanelBoundary title="Receive assets"><ReceiveAccount key={verificationContextKey} account={activeAddress} balances={balances} /></PanelBoundary></main>;
 
   return (
     <main className="workspace-shell">
@@ -251,7 +255,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       </section>
 
       <StoredAttemptNotice present={storedTools.any} />
-      <GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} />
+      <PanelBoundary title="Getting started"><GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} /></PanelBoundary>
       <Link href="/app/receive">Receive Testnet assets</Link>
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
@@ -264,25 +268,25 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
-      <DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} />
+      <PanelBoundary title="Test anchor"><DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} /></PanelBoundary>
       <div className="workspace-grid">
-        <section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
+        <PanelBoundary title="Wallet connection"><section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
           <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">{t("wallet")}</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? t("connected") : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? t("wrongNetwork") : wallet.status === "error" ? t("connectionIssue") : wallet.status === "connecting" ? t("connecting") : t("disconnected")}</span></div>
           <WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} />
           {wallet.status === "connected" && wallet.account && <p className="connected-account"><span>ACTIVE ACCOUNT</span><code title={wallet.account.address}>{shortAddress(wallet.account.address)}</code></p>}
-        </section>
+        </section></PanelBoundary>
 
         <SecurityCheckup key={`checkup|${verificationContextKey}`} account={activeAddress} />
         <ContractTokenPanel key={`tokens|${verificationContextKey}`} account={activeAddress} />
 
-        <section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
+        <PanelBoundary title="Testnet balances"><section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
           <div className="card-heading"><div><p className="card-kicker">02 / PORTFOLIO</p><h2 id="balances-title">{t("balances")}</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? t("loading") : t("refresh")}</button></div>
-          {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>{t("connectAccount")}</strong><p>{t("publicBalances")}</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p>{balanceState.error.code === "unfunded_account" && <FundAccount key={activeAddress} account={activeAddress} refresh={() => { setBalanceState(null); setRefreshCount(n => n + 1); }} />}<button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong></article>)}</div>}
+          {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>{t("connectAccount")}</strong><p>{t("publicBalances")}</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p>{balanceState.error.code !== "unfunded_account" && balanceState.error.code !== "invalid_address" && <StatusLink />}{balanceState.error.code === "unfunded_account" && <FundAccount key={activeAddress} account={activeAddress} refresh={() => { setBalanceState(null); setRefreshCount(n => n + 1); }} />}<button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong></article>)}</div>}
           {balanceState && "balances" in balanceState && balanceState.omittedPoolShares > 0 && (
             <p className="data-source-note">{balanceState.omittedPoolShares} liquidity pool {balanceState.omittedPoolShares === 1 ? "position" : "positions"} not shown.</p>
           )}
           <p className="data-source-note">{balanceState ? ("balances" in balanceState ? (balanceState.observation ? observationLabel(balanceState.observation) + (balanceState.rpcLedger ? " · native balance only (issued assets unavailable)" : "") : "Provider not reported") : (balanceState.error.observation ? observationLabel(balanceState.error.observation) : "No successful provider observation")) : t("publicOnly")}</p>
-        </section>
+        </section></PanelBoundary>
 
         <PaymentTemplatesPanel
           recipient={recipient}
@@ -298,11 +302,11 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           }}
         />
 
-        <DeferredPanel key={`smart-wallet|${verificationContextKey}`} title="passkey smart wallet" autoOpen={storedTools.smart} load={loadSmart} panelProps={{ payer: activeAddress, adapter: walletAdapter }} />
-        <DeferredPanel key={`claims|${verificationContextKey}`} title="claimable balances" autoOpen={storedTools.claim} load={loadClaims} panelProps={{ address: activeAddress, walletAdapter }} />
-        {activeAddress && <DeferredPanel key={`statement|${verificationContextKey}`} title="account statement" load={loadStatement} panelProps={{ account: activeAddress }} />}
+        <PanelBoundary title="Passkey smart wallet"><DeferredPanel key={`smart-wallet|${verificationContextKey}`} title="passkey smart wallet" autoOpen={storedTools.smart} load={loadSmart} panelProps={{ payer: activeAddress, adapter: walletAdapter }} /></PanelBoundary>
+        <PanelBoundary title="Claimable balances"><DeferredPanel key={`claims|${verificationContextKey}`} title="claimable balances" autoOpen={storedTools.claim} load={loadClaims} panelProps={{ address: activeAddress, walletAdapter }} /></PanelBoundary>
+        {activeAddress && <PanelBoundary title="Account statement"><DeferredPanel key={`statement|${verificationContextKey}`} title="account statement" load={loadStatement} panelProps={{ account: activeAddress }} /></PanelBoundary>}
 
-        <section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
+        <PanelBoundary title="Payment draft"><section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">{t("draft")}</h2></div><span className="draft-tag">{t("localOnly")}</span></div>
           <p className="form-intro">{t("draftIntro")}</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
@@ -330,16 +334,16 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           {(!draftIntent || !isContractDestination(draftIntent.destination)) && (draftIntent || activeAddress) && (
             <DeferredPanel key={`${verificationContextKey}|${draftIntent?.intentId ?? "no-draft"}`} title="classic payment controls" autoOpen load={loadPreview} panelProps={{ onProgress, walletAdapter, source: activeAddress, intent: draftIntent }} />
           )}
-        </section>
+        </section></PanelBoundary>
 
-        <ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} />
-        <DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} />
-        <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
-        {activeAddress && <IncomingPayments key={`incoming|${verificationContextKey}`} account={activeAddress} onVerify={openInVerify} />}
-        <PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} />
-        <DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} />
+        <PanelBoundary title="Shared account and contract payments"><ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} /></PanelBoundary>
+        <PanelBoundary title="Path payments"><DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} /></PanelBoundary>
+        <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>
+        {activeAddress && <PanelBoundary title="Incoming payments"><DeferredPanel key={`incoming|${verificationContextKey}`} title="incoming payments" autoOpen load={loadIncoming} panelProps={{ account: activeAddress, onVerify: openInVerify }} /></PanelBoundary>}
+        <PanelBoundary title="Payment verification"><PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} /></PanelBoundary>
+        <PanelBoundary title="Encrypted backup"><DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} /></PanelBoundary>
       </div>
-      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
+      <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/app/status">Service status</Link><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>
   );
 }

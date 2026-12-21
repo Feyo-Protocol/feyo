@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeChoice } from "@/components/ThemeChoice";
 import DocsSearch from "./DocsSearch";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -14,6 +15,8 @@ const navigation = [
   { href: "/docs/payment-requests", label: "Payment requests" },
   { href: "/docs/issued-assets", label: "Issued assets" },
   { href: "/docs/api", label: "Developer API" },
+  { href: "/docs/reference/verifier", label: "Verifier reference" },
+  { href: "/docs/reference/checkout", label: "Checkout reference" },
   { href: "/docs/mcp", label: "MCP server" },
   { href: "/docs/contributing", label: "Contributing" },
   { href: "/docs/roadmap", label: "Roadmap" },
@@ -58,6 +61,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
         <aside className="hidden w-52 shrink-0 lg:block"><nav className="sticky top-8" aria-label="Documentation navigation"><p className="mb-3 px-3 text-xs font-bold uppercase tracking-[.16em] text-[var(--muted)]">Explore</p>{links}<a href="https://github.com/Feyo-Protocol/feyo/edit/main/src/app/docs" target="_blank" rel="noreferrer" className="mt-8 block px-3 text-sm font-semibold text-[var(--accent)]">Suggest an edit ↗</a></nav></aside>
         <main className="min-w-0 flex-1"><article className="docs-prose">{children}</article></main>
       </div>
+      <ThemeChoice />
     </div>
   );
 }

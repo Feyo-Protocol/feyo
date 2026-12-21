@@ -1,5 +1,44 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Remote integration of PR #180 (#176–#179)
+
+- Maintainer authorized remote conflict resolution and merge without a local checkout, downloads or local tests. The initial API attempt could not reference unpublished Git objects from the fork. Publishing the resolution temporarily on `review/pr180-integration-20261221` made those objects reachable, after which a non-forced API update successfully advanced the contributor's original #180 branch to `172c9d1b530430f2d44433360c1a7689a382a09e`. At the maintainer's explicit instruction, the original contributor PR #180 is the merge target; temporary #184 is closed without merging. Contributor commits and author attribution remain intact; program rewards depend on the program's own processing. Original contributor head `3bc68007b7480a7e408d83aa9f5bb2f5e3ca55b1` is integrated with main `2be9a11b13e5528fa3209e9f4f36535b0af4f3e2` using a two-parent commit and fast-forward branch update. All four constituent PR heads remain ancestors; no contributor history is rewritten.
+- Reconciles workspace error boundaries with main's activity navigation, security checkup, contract tokens, templates and translated messages. Root layout preserves locale/offline support and the manifest alongside nonce-bound theme/error scripts. Hash inspection, verifier translations and both documentation histories are retained. API-reference freshness is required; the maintainer's advisory JavaScript-size step remains advisory.
+- Validation at this entry: remote source/tree/ancestry review only. Earlier #180 CI passed before integration and does not validate this commit. Fresh required GitHub CI must pass before merging. No local install, lint, typecheck, build, browser tests, wallet action or live payment was performed.
+- Package-workflow fork-run evidence and UI screenshots remain outstanding; #155 remains open for its missing evidence. No deployment or Mainnet readiness is claimed. Next: inspect exact-head CI, repair integration failures remotely, merge #180 with attribution intact, and verify constituent PR status. GitHub's eventual merge event records the actual merge SHA separately.
+
+## 2026-12-20 — Dark workspace and accessibility scan (#153)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/dark-workspace-a11y`), based on `61204a2`. Pushed for review; not merged or deployed.
+- All workspace, wallet and docs colors are shared variables in `globals.css`, each holding a light and a dark value. New styles should use these variables. The landing page keeps its one fixed palette in both themes. QR codes keep their own black on white.
+- A System, Light or Dark choice is shown below every `/app` and docs page. An inline script with the request's CSP nonce sets the theme before the first paint; `ThemeSync` follows system changes and other tabs.
+- Adds `@axe-core/playwright` 4.14.1, approved in #153. `tests/browser/accessibility.spec.mjs` scans the landing page, docs and every `/app` page found on disk, plus error states, in both themes. No rule is turned off.
+- A one-off local scan of the same pages and states with system Chrome found contrast, label and list problems, which were fixed. Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new spec, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Error pages, panel boundaries and Stellar service status (#154)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/error-pages-status`), based on `61204a2`. Pushed for review; not merged or deployed.
+- Adds `not-found`, `error` and `global-error` pages and a `PanelBoundary` around each workspace, batch, receipt and issuer panel. Retrying only mounts a page or panel again; signing and submission still need their own explicit clicks. A saved attempt of any kind, or unreadable storage, shows a "do not pay again yet" warning.
+- In production an inline script with the request's CSP nonce replaces `console.error` before the framework loads, because Next.js otherwise prints caught errors with their message and stack.
+- `/app/status` shows Horizon and Stellar RPC with latest ledger and typical fee, refreshes every 30 seconds and stops while hidden. It is information only and no payment module imports it. RPC counts as slow after a 4-second answer or when more than 6 ledgers behind Horizon.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/reliability.test.tsx` and `tests/browser/reliability.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Recipient CSV and groups (#152)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `feat/recipient-groups-csv`), based on `61204a2`. Pushed for review; not merged or deployed.
+- `/app/recipients` exports saved recipients as CSV and imports a file after a review that marks each row new, existing or invalid with its row number and reason. Nothing is saved before confirmation, and lookalike addresses need a separate acknowledgement. Labels that a spreadsheet could run as a formula are exported with a leading apostrophe, which import removes again.
+- Groups are stored under `feyo.testnet.recipient-groups.v1` as addresses only. `saveRecipients` writes recipients and groups together with rollback, so a deleted recipient leaves its groups. Groups are included in encrypted backup and restore.
+- A group opens at `/app/batch#group=<name>`; the name stays in the fragment and is not sent to the server. Entered amounts become ordinary batch CSV, so `parsePaymentBatchCsv` and the later checks in `batch.ts` are unchanged. The CSV reader moved from `batch.ts` to `csv.ts` without changing its rules.
+- Types, lint, docs checks and the production build were run locally. The unit and browser suites, including the new `tests/recipient-csv.test.ts` and `tests/browser/recipient-groups.spec.mjs`, were not run locally and rely on CI. Next: read the CI result and correct any failure before review.
+
+## 2026-12-20 — Checked package files and API reference (#155)
+
+- Branch `feat/reliability-recipients-theme-release` (combined from `ci/package-release-reference`), based on `61204a2`. Pushed for review; not merged or deployed.
+- The manual `Package release files` workflow builds, tests, packs and checks the verifier and checkout packages, then saves the files with `SHA256SUMS` as a run artifact. It has read-only permission, no secrets and actions pinned to commits. It does not publish. See `docs/PACKAGE_RELEASE.md`.
+- `scripts/generate-api-reference.mjs` writes `/docs/reference/verifier` and `/docs/reference/checkout` from the types and comments with the installed TypeScript compiler, so there is no new dependency. CI runs it with `--check`. It fails on an export without a description or a status without "Proves" and "Does not prove" text.
+- The checkout package now also exports the request and incoming payment types its functions already use. No runtime behavior changed.
+- Lint, types, docs checks, the production build and a local pack with checksum verification were run. The unit, package and browser tests were not run locally and rely on CI, and the workflow itself has not been run on GitHub because it must first exist on a default branch. Next: read the CI result, then run the workflow once on a fork.
+
 ## 2026-12-20 — read-only CLI contributor draft (#115)
 
 - Branch `feat/cli` on the fork starts at `61204a2762dfefe904bce9d5635ecc94f3c7d2b9`. Implementation commits through `8dc3ee6f` are pushed; review, merge and deployment are not claimed.

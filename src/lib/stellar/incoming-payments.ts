@@ -11,8 +11,10 @@ import { STELLAR_TESTNET_HORIZON_URL } from "./network";
  * never "invoice paid". Amounts stay decimal strings / BigInt stroops.
  */
 
+/** Native XLM, or an issued asset named by its exact code and issuer. */
 export type IncomingAsset = { type: "native"; code: "XLM" } | { type: "issued"; code: string; issuer: string };
 
+/** One successful classic payment listed by Horizon for an account. It is not a receipt for an order. */
 export interface IncomingPayment {
   /** Horizon operation ID; unique per payment operation. */
   operationId: string;

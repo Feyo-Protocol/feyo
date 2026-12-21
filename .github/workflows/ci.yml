@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run docs:check
+      - run: npm run docs:api:check
       - run: npm run docs:search:check
       - name: Unit and component regression tests
         run: npm test
