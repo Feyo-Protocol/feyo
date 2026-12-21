@@ -1,3 +1,5 @@
+"use client";
+import { useLocale } from "./LocaleProvider";
 import Link from "next/link";
 import { BrandMark } from "./BrandMark";
 import { MarketingNav } from "./MarketingNav";
@@ -5,6 +7,7 @@ import { PaymentPreview } from "./PaymentPreview";
 import { SectionHeading } from "./SectionHeading";
 
 export function LandingPage() {
+  const { t } = useLocale();
   return (
     <div className="landing-page">
       <MarketingNav />
@@ -14,10 +17,10 @@ export function LandingPage() {
           <div className="hero-content page-container">
             <div className="hero-copy">
               <p className="eyebrow eyebrow-accent"><span className="live-dot" /> Open source · Live on Stellar Testnet</p>
-              <h1>Money should move at the speed of your product.</h1>
-              <p className="hero-lede">Feyo makes Stellar payments explicit: check the recipient, review the exact unsigned transaction, and independently verify the result on the ledger — before anyone trusts a status.</p>
-              <div className="hero-actions"><Link className="button button-accent" href="/app">Open the Testnet app <span aria-hidden="true">→</span></Link><Link className="text-link text-link-light" href="/docs/getting-started">Read the docs <span aria-hidden="true">↗</span></Link></div>
-              <p className="hero-note">Testnet only · Nothing is signed or sent · Apache-2.0</p>
+              <h1>{t("hero")}</h1>
+              <p className="hero-lede">{t("heroCopy")}</p>
+              <div className="hero-actions"><Link className="button button-accent" href="/app">{t("testnetApp")} <span aria-hidden="true">→</span></Link><Link className="text-link text-link-light" href="/docs/getting-started">{t("readDocs")} <span aria-hidden="true">↗</span></Link></div>
+              <p className="hero-note">{t("heroNote")}</p>
             </div>
             <PaymentPreview />
           </div>
