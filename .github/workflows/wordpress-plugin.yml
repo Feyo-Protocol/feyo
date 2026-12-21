@@ -1,0 +1,135 @@
+name: WordPress plugin
+
+on:
+  pull_request:
+    paths:
+      - "packages/wordpress-plugin/**"
+      - ".github/workflows/wordpress-plugin.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packages/wordpress-plugin/**"
+      - ".github/workflows/wordpress-plugin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run standalone PHP link tests
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/packages/wordpress-plugin:/plugin:ro" \
+            php:8.3-cli \
+            php /plugin/tests/test-links.php
+      - name: Start a clean WordPress and database
+        run: |
+          db_password=$(openssl rand -hex 24)
+          admin_password=$(openssl rand -hex 24)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$admin_password"
+          echo "FEYO_WORDPRESS_TEST_DB_PASSWORD=$db_password" >> "$GITHUB_ENV"
+          echo "FEYO_WORDPRESS_TEST_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          docker network create feyo-wordpress-test
+          docker volume create feyo-wordpress-test-data
+          docker run -d --name feyo-wordpress-db \
+            --network feyo-wordpress-test --network-alias db \
+            -e MYSQL_DATABASE=wordpress \
+            -e MYSQL_ROOT_PASSWORD="$db_password" \
+            --health-cmd="mysqladmin ping -h localhost -p$db_password" \
+            --health-interval=2s --health-timeout=5s --health-retries=30 \
+            mysql:8.0
+          docker run -d --name feyo-wordpress \
+            --network feyo-wordpress-test \
+            -p 127.0.0.1:8080:80 \
+            -e WORDPRESS_DB_HOST=db:3306 \
+            -e WORDPRESS_DB_USER=root \
+            -e WORDPRESS_DB_PASSWORD="$db_password" \
+            -e WORDPRESS_DB_NAME=wordpress \
+            -v feyo-wordpress-test-data:/var/www/html \
+            -v "$GITHUB_WORKSPACE/packages/wordpress-plugin/tests:/feyo-tests:ro" \
+            -v "$GITHUB_WORKSPACE/packages/wordpress-plugin/feyo-testnet-request:/var/www/html/wp-content/plugins/feyo-testnet-request:ro" \
+            wordpress:php8.3-apache
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/wp-login.php >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs feyo-wordpress
+          exit 1
+      - name: Install plugin on WordPress and exercise it
+        run: |
+          docker run --rm \
+            --network feyo-wordpress-test \
+            --volumes-from feyo-wordpress \
+            -e WORDPRESS_DB_HOST=db:3306 \
+            -e WORDPRESS_DB_USER=root \
+            -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
+            -e WORDPRESS_DB_NAME=wordpress \
+            wordpress:cli-php8.3 \
+            wp core install --path=/var/www/html \
+              --url=http://127.0.0.1:8080 \
+              --title="Feyo plugin integration" \
+              --admin_user=feyo-admin \
+              --admin_password="$FEYO_WORDPRESS_TEST_ADMIN_PASSWORD" \
+              --admin_email=feyo@example.test \
+              --skip-email --allow-root
+          docker run --rm \
+            --network feyo-wordpress-test \
+            --volumes-from feyo-wordpress \
+            -e WORDPRESS_DB_HOST=db:3306 \
+            -e WORDPRESS_DB_USER=root \
+            -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
+            -e WORDPRESS_DB_NAME=wordpress \
+            wordpress:cli-php8.3 \
+            wp plugin activate feyo-testnet-request --path=/var/www/html --allow-root
+          docker run --rm \
+            --network feyo-wordpress-test \
+            --volumes-from feyo-wordpress \
+            -e WORDPRESS_DB_HOST=db:3306 \
+            -e WORDPRESS_DB_USER=root \
+            -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
+            -e WORDPRESS_DB_NAME=wordpress \
+            wordpress:cli-php8.3 \
+            wp eval-file /feyo-tests/wordpress-integration.php \
+              --path=/var/www/html --allow-root
+          page_id=$(docker run --rm \
+            --network feyo-wordpress-test \
+            --volumes-from feyo-wordpress \
+            -e WORDPRESS_DB_HOST=db:3306 \
+            -e WORDPRESS_DB_USER=root \
+            -e WORDPRESS_DB_PASSWORD="$FEYO_WORDPRESS_TEST_DB_PASSWORD" \
+            -e WORDPRESS_DB_NAME=wordpress \
+            wordpress:cli-php8.3 \
+            wp post create --path=/var/www/html --post_type=page --post_status=publish \
+              --post_title="Feyo request integration" \
+              --post_content='<!-- wp:feyo/testnet-request {"recipient":"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5","amount":"3","asset":"XLM","issuer":"","label":"Coffee"} /-->' \
+              --porcelain --allow-root)
+          curl --fail --silent "http://127.0.0.1:8080/?page_id=$page_id" | \
+            grep -F "Stellar Testnet, no real value."
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.3
+      - name: Install existing browser-test dependencies
+        run: npm ci
+      - name: Install the pinned Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check the real WordPress editor and capture screenshots
+        run: node packages/wordpress-plugin/tests/editor-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: feyo-wordpress-editor
+          path: test-results/wordpress-editor/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stop WordPress test containers
+        if: always()
+        run: |
+          docker rm --force feyo-wordpress feyo-wordpress-db || true
+          docker volume rm feyo-wordpress-test-data || true
+          docker network rm feyo-wordpress-test || true

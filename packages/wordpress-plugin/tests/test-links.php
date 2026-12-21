@@ -36,7 +36,7 @@ $html = feyo_render_request(
 	array( 'amount' => '3', 'label' => '<script>alert(1)</script>' )
 );
 check( false === strpos( $html, '<script' ), 'script text in a label is not live HTML' );
-check( false !== strpos( $html, '&lt;script&gt;' ), 'script text in a label is shown as plain text' );
+check( false !== strpos( $html, '&lt;script&gt;alert(1)&lt;/script&gt;' ), 'script text in a label is shown as plain text' );
 check( false !== strpos( $html, 'Stellar Testnet, no real value.' ), 'Testnet notice shown' );
 
 exit( $failures ? 1 : 0 );
