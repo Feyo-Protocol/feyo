@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Expiring payment requests and sent-requests list (#163 draft)
+
+- Branch `feat/expiring-requests`, based on upstream `main` at `554cbbf`.
+- Added optional expiry (`v=3` request fragments carrying integer Unix-second `expires` alongside v1 native XLM and v2 exact issued assets; `v=1` and `v=2` remain unchanged when no expiry is set). Payers see live time remaining, far-future dates avoid 32-bit timer overflow, open links transition automatically to expired, and expired requests cannot fill the payment form. Docs explicitly note that anyone can edit a link, so expiry is a reminder for honest payers rather than protection.
+- Added browser-local sent requests list (`feyo.testnet.sent-requests.v1`) in `src/lib/payments/sent-requests.ts` and `/app/requests`: tracks `open`, `expired`, and `closed` states, supports copying links, toggling offline QR codes, closing/removing local entries, resiliently handles damaged saved storage without blocking new requests, and checks Horizon for possible matching payments (including late payments arriving after expiry).
+- Local checks (Node v22.15.0 on Windows; CI uses Node 22.23.3): `npm run docs:check`, `npm run docs:api:check`, `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on changed files, `npm run checkout:test` (9/9), `npm run build`, `payment-requests.spec.mjs` (22/22 across Chromium and Pixel 7 mobile-chrome), and `/app/requests` accessibility checks (2/2 light/dark) passed. `npm test` passed 502/507 (4 pre-existing Windows/Node 22.15 failures in `tests/release-packages.test.ts`; 1 opt-in live test skipped). All payment-request, sent-requests, fuzz, sep7, qr, and wordpress-link unit tests passed. No live Testnet funds, wallet signing, or Mainnet support was added.
+
 ## 2026-12-21 — #182 merged and #181 final combined validation
 
 - Original Jiggyfavour001 PR #182 merged at `b3b8d6831201b1bf5fa523e362155bf66521ea49` after required exact-head CI [50748657027](https://github.com/Feyo-Protocol/feyo/actions/runs/50748657027) passed. #156 is completed with the same assignee; [Drips confirms 200 points](https://github.com/Feyo-Protocol/feyo/issues/156#issuecomment-7904832536). The genuine Testnet order/public-hash smoke check remains explicitly deferred by the maintainer, not passed or fabricated.
