@@ -21,6 +21,7 @@ import { RecipientReadiness } from "@/components/payment/RecipientReadiness";
 import { SessionDraftList } from "@/components/payment/SessionDraftList";
 import { ExtendedPaymentPanel } from "@/components/payment/ExtendedPaymentPanel";
 import { isContractDestination } from "@/lib/stellar/address";
+import { parseFederationAddress, resolveFederationAddress, type FederationResolution } from "@/lib/stellar/federation";
 
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
 import type { PaymentStatusData } from "@/components/payment/status-model";
@@ -41,6 +42,7 @@ const loadPath = () => import("@/components/payment/PathPaymentPanel").then(m =>
 const loadAnchor = () => import("@/components/payment/TestAnchorPanel").then(m => m.TestAnchorPanel);
 const loadStatement = () => import("@/components/payment/AccountStatement").then(m => m.AccountStatement);
 const loadBackup = () => import("@/components/payment/BackupSettings").then(m => m.BackupSettings);
+const loadTrustline = () => import("@/components/payment/TrustlinePanel").then(m => m.TrustlinePanel);
 
 type BalanceState = { address: string; balances: StellarAssetBalance[]; omittedPoolShares: number; rpcLedger?: number; observation?: ReadObservation } | { address: string; error: StellarBalanceError } | null;
 
@@ -68,6 +70,11 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   const [refreshCount, setRefreshCount] = useState(0);
   const balanceRequest = useRef(new LatestBalanceRequest());
   const [recipient, setRecipient] = useState("");
+  const recipientRef = useRef("");
+  const [createAccount, setCreateAccount] = useState(false);
+  const [federationLookup, setFederationLookup] = useState<{ input: string; result: FederationResolution } | null>(null);
+  const [federationBusy, setFederationBusy] = useState(false);
+  const federationControllerRef = useRef<AbortController | null>(null);
   const [amount, setAmount] = useState("");
   const [assetKey, setAssetKey] = useState(NATIVE_KEY);
   // Set only when the payer imports an issued-asset request; the asset is then rechecked on every wallet change.
@@ -90,6 +97,42 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   const sessionDrafts = draftsForScope(draftList, draftScope);
   const draftIntent = selectedDraft(sessionDrafts);
   const draft: PaymentStatusData | null = draftIntent ? { state: "draft", source: "local", network: "testnet" } : null;
+
+  // A federation answer is discarded on wallet/network changes, unmount, edits
+  // and cancellation. Nothing is resolved while the user types.
+  useEffect(() => {
+    federationControllerRef.current?.abort();
+    queueMicrotask(() => {
+      setFederationLookup(null);
+      setFederationBusy(false);
+    });
+  }, [verificationContextKey]);
+  useEffect(() => () => { federationControllerRef.current?.abort(); }, []);
+
+  function updateRecipient(value: string) {
+    recipientRef.current = value;
+    federationControllerRef.current?.abort();
+    setFederationLookup(null);
+    setFederationBusy(false);
+    setRecipient(value);
+  }
+
+  async function resolveFederation() {
+    const input = recipientRef.current.trim();
+    if (!parseFederationAddress(input)) {
+      setFederationLookup({ input, result: { kind: "invalid", message: "Enter a federation address in the form name*example.com." } });
+      return;
+    }
+    federationControllerRef.current?.abort();
+    const controller = new AbortController();
+    federationControllerRef.current = controller;
+    setFederationBusy(true);
+    setFederationLookup(null);
+    const result = await resolveFederationAddress(input, { signal: controller.signal });
+    if (controller.signal.aborted || recipientRef.current.trim() !== input) return;
+    setFederationLookup({ input, result });
+    setFederationBusy(false);
+  }
 
   useEffect(() => {
     const requestGuard = balanceRequest.current;
@@ -132,7 +175,10 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
     // Disconnect, account or network change drops the previous scope's drafts from memory.
     const nextScope = draftScopeKey({ status: state.status, address: state.account?.address, networkPassphrase: state.account?.network.networkPassphrase });
     setDraftList((list) => (list.scopeKey === nextScope ? list : emptyDraftList(nextScope)));
-    if (nextScope !== draftScope) setDraftFeedback("");
+    if (nextScope !== draftScope) {
+      setDraftFeedback("");
+      setCreateAccount(false);
+    }
     setWallet(state);
   }, [wallet.account?.network.networkPassphrase, draftScope, requestedAssetKey]);
 
@@ -159,6 +205,10 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
     const asset = selectedAsset();
     if (!asset) {
       setIssues([{ field: "asset", code: "invalid_asset", message: "The selected asset is not held by the connected wallet. Choose an asset this wallet holds." }]);
+      return;
+    }
+    if (createAccount && asset.type !== "native") {
+      setIssues([{ field: "asset", code: "invalid_asset", message: "Creating a new account funds it with native XLM only. Issued assets to new accounts are out of scope." }]);
       return;
     }
     const result = createPaymentIntent({
@@ -255,7 +305,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}
         {requestAsset && <p>The same code from another issuer is a different asset. Compare the full issuer with the sender; Feyo does not say whether an issuer is trustworthy.</p>}
         <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
-        <button type="button" className="refresh-button" onClick={() => { setRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
+        <button type="button" className="refresh-button" onClick={() => { updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
       <DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} />
@@ -283,8 +333,31 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">Prepare a payment draft</h2></div><span className="draft-tag">LOCAL ONLY</span></div>
           <p className="form-intro">This validates details and creates a local draft. It cannot authorize or send funds.</p>
           <form className="draft-form" onSubmit={saveDraft} noValidate>
-            <label htmlFor="recipient">Recipient G-address or muxed M-address</label><input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G…" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => setRecipient(e.target.value)} />{fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar G-address or muxed M-address; muxed IDs identify a recipient within the base account. Testnet C-addresses use the contract payment panel below.</span>}
-            <Recipients address={recipient} choose={setRecipient} />
+            <label htmlFor="recipient">Recipient G-address, muxed M-address or federation address</label>
+            <div className="federation-resolve">
+              <input id="recipient" name="recipient" autoComplete="off" spellCheck={false} placeholder="G… or name*example.com" value={recipient} aria-invalid={!!fieldError("destination")} aria-describedby={fieldError("destination") ? "recipient-error" : "recipient-help"} onChange={(e) => updateRecipient(e.target.value)} />
+              <button type="button" className="refresh-button" data-testid="resolve-federation" disabled={federationBusy || !parseFederationAddress(recipient)} onClick={() => void resolveFederation()}>{federationBusy ? "Resolving…" : "Resolve federation address"}</button>
+            </div>
+            {fieldError("destination") ? <span className="field-error" id="recipient-error">{fieldError("destination")}</span> : <span className="field-help" id="recipient-help">Stellar G-address or muxed M-address; muxed IDs identify a recipient within the base account. A name like alice*example.com is resolved only when you press the button. Testnet C-addresses use the contract payment panel below.</span>}
+            {federationLookup && (
+              <div className={`federation-result ${federationLookup.result.kind}`} data-testid="federation-result" role={federationLookup.result.kind === "resolved" ? "group" : "alert"}>
+                {federationLookup.result.kind === "resolved" ? (
+                  <>
+                    <p><code>{federationLookup.input}</code> resolved to <code data-testid="federation-resolved-address">{federationLookup.result.address}</code>.</p>
+                    <p>The domain owner controls this answer. Check the full G-address with the recipient before you use it. Nothing has been added to a draft yet.</p>
+                    <button type="button" className="refresh-button" data-testid="accept-federation" onClick={() => updateRecipient(federationLookup.result.kind === "resolved" ? federationLookup.result.address : recipient)}>Use this exact account</button>
+                  </>
+                ) : (
+                  <p>{federationLookup.result.message}</p>
+                )}
+              </div>
+            )}
+            <Recipients address={recipient} choose={updateRecipient} />
+            <label className="create-account-option">
+              <input type="checkbox" data-testid="create-account-option" checked={createAccount} onChange={(event) => setCreateAccount(event.target.checked)} />
+              Create a new account instead of paying an existing one
+            </label>
+            {createAccount && <p className="field-help">The amount below becomes the new account&apos;s starting balance and must be at least two base reserves read from the latest Testnet ledger. A mistyped but valid address would receive XLM nobody can recover. Muxed addresses are not supported here.</p>}
             <div className="form-row"><div><label htmlFor="asset">Asset</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = assetKeyOf(asset); return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}{requestAsset && requestAssetKey === assetKey && !heldRequestAsset && <option value={requestAssetKey} disabled>{`${requestAsset.code} · ${shortAddress(requestAsset.issuer)} · not in this wallet`}</option>}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}{currentAsset.type === "issued" && <AssetDomainCheck key={`${verificationContextKey}|${assetKey}`} code={currentAsset.code} issuer={currentAsset.issuer} />}</div><div><label htmlFor="amount">Exact amount</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">Up to 7 decimal places</span>}</div></div>
             {fieldError("asset") && <p className="field-error" role="alert">{fieldError("asset")}</p>}
             {isContractDestination(recipient) ? <p>Contract recipient · SAC simulation checks readiness.</p> : <RecipientReadiness
@@ -305,10 +378,11 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
             feedback={draftFeedback}
           />
           {(!draftIntent || !isContractDestination(draftIntent.destination)) && (draftIntent || activeAddress) && (
-            <DeferredPanel key={`${verificationContextKey}|${draftIntent?.intentId ?? "no-draft"}`} title="classic payment controls" autoOpen load={loadPreview} panelProps={{ onProgress, walletAdapter, source: activeAddress, intent: draftIntent }} />
+            <DeferredPanel key={`${verificationContextKey}|${draftIntent?.intentId ?? "no-draft"}|${createAccount ? "create" : "pay"}`} title="classic payment controls" autoOpen load={loadPreview} panelProps={{ onProgress, walletAdapter, source: activeAddress, intent: draftIntent, operationType: createAccount ? "create_account" : "payment" }} />
           )}
         </section>
 
+        <DeferredPanel key={`trustline|${verificationContextKey}`} title="trustlines" autoOpen load={loadTrustline} panelProps={{ walletAdapter, source: activeAddress }} />
         <ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} />
         <DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} />
         <section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>Intent status</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section>
