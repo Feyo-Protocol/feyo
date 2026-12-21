@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Draft PR for issues #68, #69, #77 and #78 (in progress)
+
+- Branch `feat/issues-68-69-77-78-stellar-payments`, base `61204a2762dfefe904bce9d5635ecc94f3c7d2b9` (upstream `main`), fork `Abdulhamees125/feyo`. All four issues are assigned to `Abdulhamees125`. This is a single issue-scoped draft PR, not a merge, deployment or Mainnet change.
+- Scope: #68 read-only submission tracker with strict `extras.result_codes` diagnostics; #69 SEP-2 federation resolution with an explicit accept step; #77 separate reviewed `changeTrust` add/remove lifecycle; #78 explicit `createAccount` payment through preview, attempt, verification and receipt with a fresh base-reserve minimum.
+- Safety boundaries carried forward unchanged: Testnet only, no custody, no secret/signed-XDR sharing, no automatic resubmission, exact-hash ledger evidence only, existing saved attempts stay readable, and all signed transaction kinds share the per-source attempt interlock.
+- This entry records the plan and base SHA only. Implementation, tests and verification are added in the same branch as they are completed; no criterion is claimed met before its test is run. Draft PR is opened early for scope feedback as the issues request.
+
 ## 2026-12-19 — Testnet balances, request links and asset discovery
 
 - Branch `feat/papyt-testnet-workflows` is based on `ae6cfde`. It bundles #74, #75, #76 and #128 for draft review.
