@@ -3,7 +3,7 @@
 .workspace-nav { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ws-navy); font-size: 1.2rem; font-weight: 850; letter-spacing: -.06em; text-decoration: none; }
 .workspace-brand span { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: var(--ws-emerald); color: var(--navy); font-size: 1.3rem; }
-.workspace-nav nav { display: flex; gap: clamp(16px, 3vw, 38px); }
+.workspace-nav nav { display: flex; flex-wrap: wrap; min-width: 0; gap: 8px clamp(16px, 2vw, 38px); }
 .workspace-nav nav a { color: var(--muted); font-size: .78rem; font-weight: 650; text-decoration: none; }
 .workspace-nav nav a:hover { color: var(--ok-text); }
 .workspace-mobile-menu { display: none; position: relative; }.workspace-mobile-menu summary { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: .72rem; font-weight: 700; cursor: pointer; list-style: none; }.workspace-mobile-menu summary::-webkit-details-marker { display: none; }.workspace-mobile-menu > div { position: absolute; z-index: 5; top: 42px; right: 0; display: grid; min-width: 150px; gap: 4px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 28px rgba(12, 29, 52, .12); }.workspace-mobile-menu a { padding: 9px; border-radius: 6px; color: var(--muted); font-size: .72rem; text-decoration: none; }.workspace-mobile-menu a:hover { background: var(--ok-bg); color: var(--ok-text); }
