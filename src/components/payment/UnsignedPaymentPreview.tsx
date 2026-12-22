@@ -16,6 +16,7 @@ import {
   reconcileTestnetPaymentAttempt,
   submitPersistedTestnetPaymentAttempt,
   type AttemptLookup,
+  type StoredTestnetPaymentAttempt,
   type AttemptOutcome,
 } from "@/lib/stellar/payment-attempt";
 import {
@@ -144,6 +145,17 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
     return () => { active = false; window.removeEventListener("storage", onStorage); };
   }, [source]);
 
+  useEffect(() => {
+    const pause = () => {
+      if (document.visibilityState === "hidden") {
+        trackerControllerRef.current?.abort();
+        setTracking(false);
+      }
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  }, []);
+
   const preview = state.status === "ready" || state.status === "reviewed" ? state.preview : undefined;
   useEffect(() => () => { copyRequestRef.current += 1; }, [preview]);
   useEffect(() => {
@@ -244,36 +256,47 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
     setAttemptOutcome(latest.status === "stored" && latest.attempt.attemptId === current.attemptId ? result : null);
     setAttempt(latest);
     setAttemptBusy(false);
+    if (submit && latest.status === "stored" && latest.attempt.attemptId === current.attemptId && result.status === "pending") {
+      void runTracking(latest.attempt, result.rejectionReason);
+    }
   }
 
   /** Read-only exact-hash follow-up; starting again resumes after a stop. */
-  async function startTracking() {
-    if (attempt.status !== "stored" || tracking || attemptBusy) return;
+  async function runTracking(current: StoredTestnetPaymentAttempt, rejectionReason?: string) {
+    if (document.visibilityState === "hidden") return;
     trackerControllerRef.current?.abort();
     const controller = new AbortController();
     trackerControllerRef.current = controller;
-    const current = attempt.attempt;
     setTracking(true);
     setTrackerProgress(null);
     const result = await trackTestnetPaymentAttempt(current, {
       signal: controller.signal,
-      onProgress: (progress) => { if (!controller.signal.aborted) setTrackerProgress(progress); },
+      onProgress: (progress) => {
+        if (controller.signal.aborted) return;
+        const outcome = progress.outcome.status === "pending" && rejectionReason
+          ? { ...progress.outcome, rejectionReason } : progress.outcome;
+        setTrackerProgress({ ...progress, outcome });
+        setAttemptOutcome(outcome);
+      },
     });
     if (controller.signal.aborted) return;
     const storage = browserStorage();
     const latest = storage ? readTestnetPaymentAttempt(storage, current.source) : { status: "invalid" as const, message: "Browser storage became unavailable." };
     if (latest.status === "stored" && latest.attempt.attemptId === current.attemptId && result.status !== "invalid" && result.outcome) {
-      setAttemptOutcome(result.outcome);
+      setAttemptOutcome(result.outcome.status === "pending" && rejectionReason ? { ...result.outcome, rejectionReason } : result.outcome);
     }
     setAttempt(latest);
-    setTrackerProgress(null);
     setTracking(false);
+  }
+
+  function startTracking() {
+    if (attempt.status !== "stored" || tracking || attemptBusy) return;
+    void runTracking(attempt.attempt, attemptOutcome?.status === "pending" ? attemptOutcome.rejectionReason : undefined);
   }
 
   function stopTracking() {
     trackerControllerRef.current?.abort();
     setTracking(false);
-    setTrackerProgress(null);
   }
 
   function clearResolvedAttempt() {

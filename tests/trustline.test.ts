@@ -4,6 +4,7 @@ import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
   buildUnsignedTrustlinePreview,
   confirmTrustlineReview,
+  clearResolvedTrustlineAttempt,
   decodeUnsignedTrustlineXdr,
   persistSignedTrustlineAttempt as persistSignedTestnetAttempt,
   readTrustlineAttempt,
@@ -28,27 +29,27 @@ function storage() {
   return {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
     values,
   };
 }
 
-function accountBody(options: { trustline?: boolean; balance?: string; liabilities?: string; native?: string } = {}) {
-  const balances: unknown[] = [{ asset_type: "native", balance: options.native ?? "100" }];
-  if (options.trustline) balances.push({ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: issuer, balance: options.balance ?? "0", limit: "10000" });
+function accountBody(options: { trustline?: boolean; balance?: string; liabilities?: string; native?: string; subentries?: number; nativeLiabilities?: string } = {}) {
+  const balances: unknown[] = [{ asset_type: "native", balance: options.native ?? "100", selling_liabilities: options.nativeLiabilities ?? "0", buying_liabilities: "0" }];
+  if (options.trustline) balances.push({ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: issuer, balance: options.balance ?? "0", limit: "922337203685.4775807", buying_liabilities: options.liabilities ?? "0", selling_liabilities: "0" });
   return {
-    account_id: source, sequence: "10", thresholds: { med_threshold: 1 },
+    account_id: source, sequence: "10", subentry_count: options.subentries ?? (options.trustline ? 1 : 0), num_sponsoring: 0, num_sponsored: 0, thresholds: { med_threshold: 1 },
     signers: [{ key: source, type: "ed25519_public_key", weight: 1 }],
     balances,
-    liabilities: options.liabilities ? [{ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: issuer, buying_liabilities: options.liabilities, selling_liabilities: "0" }] : [],
   };
 }
 
-function horizonFetch(options: { trustline?: boolean; balance?: string; liabilities?: string; native?: string } = {}) {
+function horizonFetch(options: { trustline?: boolean; balance?: string; liabilities?: string; native?: string; subentries?: number; nativeLiabilities?: string } = {}) {
   return (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify(accountBody(options)), { status: 200 });
     if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
-    if (url.includes("/ledgers?order=desc")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1000, base_reserve_in_stroops: "10000000" }] } }), { status: 200 });
+    if (url.includes("/ledgers?order=desc")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1000, base_reserve_in_stroops: 10000000 }] } }), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
 }
@@ -173,8 +174,9 @@ function submitFetch(attempt: StoredTrustlineAttempt, options: { exists?: boolea
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 321, successful: true, created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) {
-      return new Response(JSON.stringify({ _embedded: { records: [{ id: "9", asset_code: "USDC", asset_issuer: issuer, limit: stroopsToDecimal(attempt.limitStroops), source_account: source, transaction_hash: attempt.transactionHash, transaction_successful: true, type: "changeTrust" }] } }), { status: 200 });
+      return new Response(JSON.stringify({ _embedded: { records: [{ id: "9", asset_code: "USDC", asset_issuer: issuer, limit: stroopsToDecimal(attempt.limitStroops), source_account: source, transaction_hash: attempt.transactionHash, transaction_successful: true, type: "change_trust" }] } }), { status: 200 });
     }
+    if (url.includes("/ledgers?order=desc")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1000, base_reserve_in_stroops: 10000000 }] } }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify(accountBody({ trustline: options.exists })), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
@@ -199,6 +201,7 @@ test("a rejected POST stays uncertain with a reason; ledger evidence verifies af
       return new Response(JSON.stringify({ status: 400, extras: { result_codes: { transaction: "op_low_reserve" } } }), { status: 400 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`) return new Response(null, { status: 404 });
+    if (url.includes("/ledgers?order=desc")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1000, base_reserve_in_stroops: 10000000 }] } }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify(accountBody()), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
@@ -239,4 +242,52 @@ test("reconciliation never treats a classic payment as trustline evidence", asyn
   }) as typeof fetch;
   const outcome = await reconcileTrustlineAttempt(attempt, { fetchImpl, now: () => now });
   assert.equal(outcome.status, "mismatched");
+});
+
+
+test("reserves include existing subentries and native selling liabilities", async () => {
+  for (const opts of [{ subentries: 5, native: "4" }, { native: "4", nativeLiabilities: "2" }]) {
+    const result = await buildUnsignedTrustlinePreview(source, request(), { now: () => now, fetchImpl: horizonFetch(opts) });
+    assert.ok(!result.ok && result.error.code === "insufficient_xlm");
+  }
+  const preview = await built();
+  assert.equal(decodeUnsignedTrustlineXdr(preview.unsignedXdr, { source: issuer, code: "USDC", issuer, limitStroops: preview.limitStroops }).ok, false);
+});
+
+test("zero-limit removal persists, and corrupted reserve or liability data fails closed", async () => {
+  const { attempt, store } = await saved({ trustline: true }, request("remove"));
+  assert.equal(attempt.limitStroops, "0");
+  assert.equal(readTrustlineAttempt(store, source).status, "stored");
+  const data = accountBody({ trustline: true });
+  delete (data as Partial<typeof data>).subentry_count;
+  const base = horizonFetch();
+  const result = await buildUnsignedTrustlinePreview(source, request("remove"), { now: () => now, fetchImpl: (async (input, init) =>
+    String(input).endsWith("/accounts/" + source) ? new Response(JSON.stringify(data), { status: 200 }) : base(input, init)) as typeof fetch });
+  assert.ok(!result.ok && result.error.code === "malformed_response");
+});
+
+test("expiry requires a later closed ledger and two absent hash reads", async () => {
+  const { attempt } = await saved();
+  const later = new Date((Number(attempt.maxTime) + 60) * 1000);
+  let absent = 0;
+  const fetchImpl = (async (input: RequestInfo | URL) => {
+    if (String(input).includes("/ledgers?")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1001, closed_at: later.toISOString() }] } }), { status: 200 });
+    absent += 1; return new Response(null, { status: 404 });
+  }) as typeof fetch;
+  const outcome = await reconcileTrustlineAttempt(attempt, { now: () => later, fetchImpl });
+  assert.equal(outcome.status, "expired"); assert.equal(absent, 2);
+  const clockOnly = await reconcileTrustlineAttempt(attempt, { now: () => later, fetchImpl: (async () => new Response(null, { status: 404 })) as typeof fetch });
+  assert.equal(clockOnly.status, "pending");
+});
+
+test("only a fresh resolved outcome can clear the same saved attempt", async () => {
+  const { attempt, store } = await saved();
+  const forged = { status: "verified", transactionHash: attempt.transactionHash, ledger: 1, accountConfirmed: true } as const;
+  assert.equal(await clearResolvedTrustlineAttempt(attempt, forged, { storage: store, withLock: async (_name, work) => work() }), false);
+  const fetchImpl = (async () => new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 321, successful: false, created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 })) as typeof fetch;
+  const outcome = await reconcileTrustlineAttempt(attempt, { now: () => now, fetchImpl });
+  assert.equal(outcome.status, "failed");
+  assert.equal(await clearResolvedTrustlineAttempt(attempt, { ...outcome }, { storage: store, withLock: async (_name, work) => work() }), false);
+  assert.equal(await clearResolvedTrustlineAttempt(attempt, outcome, { storage: store, withLock: async (_name, work) => work() }), true);
+  assert.equal(readTrustlineAttempt(store, source).status, "empty");
 });

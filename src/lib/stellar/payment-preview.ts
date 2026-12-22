@@ -278,8 +278,8 @@ async function readBaseReserve(
   }
   const ledger = read.body._embedded.records[0];
   if (!isRecord(ledger) || !Number.isSafeInteger(ledger.sequence) || (ledger.sequence as number) <= 0 ||
-    typeof ledger.base_reserve_in_stroops !== "string" || !STROOP_INTEGER_PATTERN.test(ledger.base_reserve_in_stroops) ||
-    BigInt(ledger.base_reserve_in_stroops) < BigInt(100)) {
+    typeof ledger.base_reserve_in_stroops !== "number" || !Number.isSafeInteger(ledger.base_reserve_in_stroops) ||
+    ledger.base_reserve_in_stroops < 100 || ledger.base_reserve_in_stroops > 4294967295) {
     return { ok: false, error: { code: "base_reserve_unavailable", message: "The latest ledger did not report a valid base reserve in stroops." } };
   }
   return {

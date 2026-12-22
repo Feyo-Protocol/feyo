@@ -409,7 +409,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           )}
         </section></PanelBoundary>
 
-        <PanelBoundary title="Trustlines"><DeferredPanel key={`trustline|${verificationContextKey}`} title="trustlines" autoOpen load={loadTrustline} panelProps={{ walletAdapter, source: activeAddress }} /></PanelBoundary>
+        <PanelBoundary title="Trustlines"><DeferredPanel key={`trustline|${verificationContextKey}`} title="trustlines" autoOpen load={loadTrustline} panelProps={{ walletAdapter, source: activeAddress, onVerified: () => setRefreshCount((count) => count + 1) }} /></PanelBoundary>
         <PanelBoundary title="Shared account and contract payments"><ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} /></PanelBoundary>
         <PanelBoundary title="Path payments"><DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} /></PanelBoundary>
         <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>

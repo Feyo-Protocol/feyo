@@ -5,7 +5,8 @@ import {
 import { prepareTestnetPaymentVerification } from "../stellar/payment-verification";
 
 export function receiptFragment(receipt: VerifiedTestnetReceipt) {
-  if (!isVerifiedTestnetReceipt(receipt)) return null;
+  // Version 1 public links encode classic payments only.
+  if (!isVerifiedTestnetReceipt(receipt) || receipt.operationType === "create_account") return null;
   const { transactionHash, source, destination, amount, asset } = receipt;
   const params = new URLSearchParams({
     v: "1",

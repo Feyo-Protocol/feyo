@@ -10,7 +10,7 @@ import {
 const account = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
 const toml = `FEDERATION_SERVER = "https://example.com/federation"\n`;
 const tomlUrl = "https://example.com/.well-known/stellar.toml";
-const federationUrl = "https://example.com/federation?type=name&q=alice";
+const federationUrl = "https://example.com/federation?type=name&q=alice*example.com";
 
 function fetcher(options: {
   tomlStatus?: number;
@@ -32,7 +32,7 @@ function fetcher(options: {
       return response;
     }
     if (url.startsWith("https://example.com/federation")) {
-      const body = options.record === undefined ? JSON.stringify({ account_id: account }) : JSON.stringify(options.record);
+      const body = options.record === undefined ? JSON.stringify({ stellar_address: "alice*example.com", account_id: account }) : JSON.stringify(options.record);
       return new Response(body, { status: options.recordStatus ?? 200, headers: options.recordHeaders ?? {} });
     }
     throw Error(`Unexpected URL ${url}`);
@@ -62,6 +62,12 @@ test("a valid name resolves to an exact G account only after explicit resolution
   const result = await resolveFederationAddress("alice*example.com", options(fetcher({ seen })));
   assert.deepEqual(result, { kind: "resolved", address: account, name: "alice", domain: "example.com" });
   assert.deepEqual(seen, [tomlUrl, federationUrl]);
+  let checked = 0;
+  await resolveFederationAddress("alice*example.com", options((async (input, init) => {
+    assert.equal(init?.redirect, "error"); assert.equal(init?.credentials, "omit"); assert.equal(init?.cache, "no-store");
+    checked += 1; return fetcher()(input, init);
+  }) as typeof fetch));
+  assert.equal(checked, 2);
 });
 
 test("all refusal result kinds are typed and explained", async () => {
@@ -70,8 +76,8 @@ test("all refusal result kinds are typed and explained", async () => {
   assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ tomlBody: "ORG = \"Example\"\n" })))).kind, "no_server");
   assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ tomlBody: "FEDERATION_SERVER = \"http://example.com/federation\"\n" })))).kind, "no_server");
   assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ recordStatus: 404 })))).kind, "not_found");
-  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { account_id: "MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } })))).kind, "malformed");
-  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { account_id: account, memo: "123", memo_type: "id" } })))).kind, "memo_required");
+  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { stellar_address: "alice*example.com", account_id: "MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } })))).kind, "malformed");
+  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { stellar_address: "alice*example.com", account_id: account, memo: "123", memo_type: "id" } })))).kind, "memo_required");
 });
 
 test("HTTP errors, redirects to plain HTTP, size limits and timeouts stay safe", async () => {
@@ -89,4 +95,11 @@ test("cancellation stops a lookup and discards a late answer", async () => {
   const result = await pending;
   assert.equal(result.kind, "cancelled");
   assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher(), { signal: controller.signal }))).kind, "cancelled");
+});
+
+
+test("federation refuses a record for another name and any nonempty malformed memo", async () => {
+  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { stellar_address: "bob*example.com", account_id: account } })))).kind, "malformed");
+  assert.equal((await resolveFederationAddress("alice*example.com", options(fetcher({ record: { stellar_address: "alice*example.com", account_id: account, memo: 123 } })))).kind, "memo_required");
+  assert.equal(readFederationServer('[other]\nFEDERATION_SERVER = "https://example.com/federation"'), null);
 });

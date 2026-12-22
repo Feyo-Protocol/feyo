@@ -15,7 +15,7 @@ import { isValidStellarPublicKey } from "./address";
  * same-origin/subdomain rules are enforced on the final URL after redirects.
  */
 
-const NAME_PATTERN = /^[A-Za-z0-9_.+-]{1,64}$/;
+const NAME_PATTERN = /^[A-Za-z0-9_.+@-]{1,64}$/;
 const DOMAIN_PATTERN = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 const HTTPS_ORIGIN = /^https:\/\/([^/?#:]+)(?::\d{1,5})?(?:[/?#]|$)/;
 const TOML_MAX_BYTES = 64_000;
@@ -72,7 +72,7 @@ function httpsUrlOnDomain(url: string, domain: string): URL | null {
   if (!match) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || !hostAllowed(parsed.hostname, domain)) return null;
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || !hostAllowed(parsed.hostname, domain)) return null;
     return parsed;
   } catch {
     return null;
@@ -83,6 +83,8 @@ function httpsUrlOnDomain(url: string, domain: string): URL | null {
 export function readFederationServer(toml: string): string | null {
   let found: string | null = null;
   for (const line of toml.split(/\r?\n/)) {
+    // FEDERATION_SERVER belongs to the root table, never a later TOML table.
+    if (/^\s*\[/.test(line)) break;
     const match = /^\s*FEDERATION_SERVER\s*=\s*"([^"\r\n]+)"\s*(?:#.*)?$/.exec(line);
     if (!match) continue;
     if (found !== null) return null;
@@ -108,7 +110,10 @@ async function readBounded(
   }
   try {
     const payload = await withDeadline(async (signal) => {
-      const response = await fetchImpl(url, { method: "GET", headers: { Accept: asJson ? "application/json" : "text/plain" }, signal });
+      const response = await fetchImpl(url, {
+        method: "GET", headers: { Accept: asJson ? "application/json" : "text/plain" }, signal,
+        redirect: "error", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+      });
       const final = httpsUrlOnDomain(response.url || url, domain);
       if (!final) throw Error("Redirect left HTTPS or the resolved domain.");
       if (!response.ok) {
@@ -167,15 +172,19 @@ export async function resolveFederationAddress(
     return { kind: "no_server", message: "The published FEDERATION_SERVER is not an HTTPS URL on this domain and was refused." };
   }
 
-  const query = `${serverUrl.toString().includes("?") ? "&" : "?"}${new URLSearchParams({ type: "name", q: parsed.name }).toString()}`;
-  const record = await readBounded(`${serverUrl.toString()}${query}`, parsed.domain, options, true, FEDERATION_MAX_BYTES);
+  serverUrl.searchParams.set("type", "name");
+  serverUrl.searchParams.set("q", parsed.address);
+  const record = await readBounded(serverUrl.toString(), parsed.domain, options, true, FEDERATION_MAX_BYTES);
   if (!record.ok) return record.result;
   if (!isRecord(record.value)) {
     return { kind: "malformed", message: "The federation response was not an object." };
   }
+  if (typeof record.value.stellar_address !== "string" || parseFederationAddress(record.value.stellar_address)?.address !== parsed.address) {
+    return { kind: "malformed", message: "The federation response did not identify the requested Stellar address. No draft was changed." };
+  }
   const memo = record.value.memo;
   const memoType = record.value.memo_type;
-  if ((typeof memo === "string" && memo.length > 0) || (typeof memoType === "string" && memoType.length > 0 && memoType !== "none")) {
+  if ((memo !== undefined && memo !== "") || (memoType !== undefined && memoType !== "" && memoType !== "none")) {
     return { kind: "memo_required", message: "This federation address includes a memo. Feyo cannot add that memo to a payment yet, so the address was not accepted." };
   }
   if (!isValidStellarPublicKey(record.value.account_id)) {
@@ -183,3 +192,4 @@ export async function resolveFederationAddress(
   }
   return { kind: "resolved", address: record.value.account_id, name: parsed.name, domain: parsed.domain };
 }
+

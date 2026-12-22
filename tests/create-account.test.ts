@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createVerifiedTestnetReceipt } from "../src/lib/payments/receipt";
+import { receiptFragment } from "../src/lib/payments/receipt-link";
 import { createPaymentIntent } from "../src/lib/payments/intent";
 import {
   persistSignedTestnetPaymentAttempt,
@@ -41,7 +43,7 @@ function intent(amount: string, destination = newAccount) {
   return result.intent;
 }
 
-function previewFetch(destinationExists: boolean, baseReserve = "10000000") {
+function previewFetch(destinationExists: boolean, baseReserve = 10000000) {
   return (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
@@ -182,4 +184,18 @@ test("verification matches create_account exactly and never accepts a payment as
   const creationAsPayment = await verifyTestnetPayment({ ...expectedCreation, operationType: "payment" }, { client: verificationClient(createOperation) });
   assert.equal(creationAsPayment.status, "mismatched");
   if (creationAsPayment.status === "mismatched") assert.ok(creationAsPayment.mismatches.includes("operation_type"));
+});
+
+test("account-creation evidence refuses an inconsistent funder", async () => {
+  const result = await verifyTestnetPayment(expectedCreation, { client: verificationClient({ ...createOperation, funder: newAccount }) });
+  assert.equal(result.status, "malformed");
+});
+
+test("a verified account-creation receipt never becomes a classic-payment version-1 link", async () => {
+  const result = await verifyTestnetPayment(expectedCreation, { client: verificationClient(createOperation) });
+  assert.equal(result.status, "verified");
+  if (result.status !== "verified") return;
+  const receipt = createVerifiedTestnetReceipt(result.evidence);
+  assert.ok(receipt);
+  assert.equal(receiptFragment(receipt), null);
 });

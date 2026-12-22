@@ -1,9 +1,10 @@
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { withDeadline } from "../async/bounded";
+import { limitedJson, withDeadline } from "../async/bounded";
 import { isValidStellarPublicKey } from "./address";
 import { hasOtherTestnetAttempt, trustlineAttemptStorageKey } from "./attempt-keys";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 import { readTestnetSourceSequence } from "./source-sequence";
+import { paymentSignerError } from "./signers";
 import type { ReadObservation } from "./read-provider";
 import type { WalletProvider, WalletState } from "../../wallet/types";
 
@@ -111,10 +112,10 @@ async function readJson(path: string, options: TrustlineOptions): Promise<{ ok: 
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) return { ok: false, error: fail("invalid_request", "Read deadline was invalid.") };
   try {
     const read = await withDeadline(async (signal) => {
-      const response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, { method: "GET", headers: { Accept: "application/json" }, signal });
+      const response = await fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}${path}`, { method: "GET", headers: { Accept: "application/json" }, redirect: "error", credentials: "omit", signal });
       let body: unknown = null;
       if (response.ok) {
-        try { body = await response.json(); } catch { return { status: response.status, malformed: true, observation: { provider: "Horizon" as const } }; }
+        try { body = await limitedJson(response, signal); } catch { return { status: response.status, malformed: true, observation: { provider: "Horizon" as const } }; }
       }
       const ledger = Number(response.headers?.get("latest-ledger"));
       return { status: response.status, body, malformed: false, observation: { provider: "Horizon" as const, ledger: Number.isSafeInteger(ledger) && ledger > 0 ? ledger : undefined } };
@@ -127,41 +128,41 @@ async function readJson(path: string, options: TrustlineOptions): Promise<{ ok: 
   }
 }
 
-interface SourceContext { sequence: string; nativeBalance: string; }
+interface SourceContext { sequence: string; nativeBalance: string; reserveEntries: number; sellingLiabilities: bigint }
 function parseSource(body: unknown, source: string): SourceContext | TrustlineError {
   if (!isRecord(body) || body.account_id !== source || typeof body.sequence !== "string" || !SEQUENCE.test(body.sequence) || BigInt(body.sequence) >= BigInt("9223372036854775807") || !Array.isArray(body.balances)) {
     return fail("malformed_response", "The source account response could not be used.");
   }
-  const native = body.balances.filter((line) => isRecord(line) && line.asset_type === "native");
-  if (native.length !== 1 || typeof (native[0] as Record<string, unknown>).balance !== "string" || !DECIMAL.test((native[0] as Record<string, unknown>).balance as string)) {
-    return fail("malformed_response", "The source native balance was missing or malformed.");
+  if (paymentSignerError(body, source)) return fail("invalid_source", "The source requires an unsupported signer policy. No trustline was authorized.");
+  for (const key of ["subentry_count", "num_sponsoring", "num_sponsored"] as const) {
+    if (!Number.isSafeInteger(body[key]) || (body[key] as number) < 0 || (body[key] as number) > 4294967295) return fail("malformed_response", "Account reserve counters were missing or malformed.");
   }
-  return { sequence: body.sequence, nativeBalance: (native[0] as Record<string, unknown>).balance as string };
+  const reserveEntries = 2 + (body.subentry_count as number) + (body.num_sponsoring as number) - (body.num_sponsored as number);
+  if (reserveEntries < 0) return fail("malformed_response", "Account reserve counters were inconsistent.");
+  const native = body.balances.filter((line) => isRecord(line) && line.asset_type === "native");
+  const line = native[0];
+  if (native.length !== 1 || !isRecord(line) || typeof line.balance !== "string" || !DECIMAL.test(line.balance) ||
+    typeof line.selling_liabilities !== "string" || !DECIMAL.test(line.selling_liabilities)) {
+    return fail("malformed_response", "The source native balance or selling liabilities were missing or malformed.");
+  }
+  return { sequence: body.sequence, nativeBalance: line.balance, reserveEntries, sellingLiabilities: decimalToStroops(line.selling_liabilities) };
 }
 
-function trustlineState(body: unknown, code: string, issuer: string): { present: boolean; balance: string; liabilities: string } | TrustlineError {
+function trustlineState(body: unknown, code: string, issuer: string): { present: boolean; balance: string; liabilities: string; limit?: string } | TrustlineError {
   if (!isRecord(body) || !Array.isArray(body.balances)) return fail("malformed_response", "The source balance list was missing.");
-  const match = body.balances.find((line) => isRecord(line) &&
+  const matches = body.balances.filter((line) => isRecord(line) &&
     (line.asset_type === "credit_alphanum4" || line.asset_type === "credit_alphanum12") &&
     line.asset_code === code && line.asset_issuer === issuer);
-  if (!match) {
-    return { present: false, balance: "0", liabilities: "0" };
+  if (matches.length === 0) return { present: false, balance: "0", liabilities: "0" };
+  const line = matches[0];
+  if (matches.length !== 1 || !isRecord(line) || typeof line.balance !== "string" || !DECIMAL.test(line.balance) ||
+    typeof line.limit !== "string" || !DECIMAL.test(line.limit) ||
+    typeof line.buying_liabilities !== "string" || !DECIMAL.test(line.buying_liabilities) ||
+    typeof line.selling_liabilities !== "string" || !DECIMAL.test(line.selling_liabilities)) {
+    return fail("malformed_response", "The exact trustline balance, limit or liabilities were missing or malformed.");
   }
-  const line = match as Record<string, unknown>;
-  if (typeof line.balance !== "string" || !DECIMAL.test(line.balance)) return fail("malformed_response", "The trustline balance was malformed.");
-  let liabilities = BigInt(0);
-  if (body.liabilities !== undefined) {
-    if (!Array.isArray(body.liabilities)) return fail("malformed_response", "The source liabilities were malformed.");
-    for (const item of body.liabilities) {
-      if (isRecord(item) && item.asset_code === code && item.asset_issuer === issuer) {
-        for (const key of ["buying_liabilities", "selling_liabilities"] as const) {
-          if (typeof item[key] !== "string" || !DECIMAL.test(item[key] as string)) return fail("malformed_response", "A liability was malformed.");
-          liabilities += decimalToStroops(item[key] as string);
-        }
-      }
-    }
-  }
-  return { present: true, balance: line.balance, liabilities: liabilities.toString() };
+  return { present: true, balance: line.balance, limit: line.limit,
+    liabilities: (decimalToStroops(line.buying_liabilities) + decimalToStroops(line.selling_liabilities)).toString() };
 }
 
 function parseFee(body: unknown): bigint | TrustlineError {
@@ -178,7 +179,7 @@ function parseLedger(body: unknown): { reserve: bigint; ledger: number } | Trust
   if (!isRecord(body) || !isRecord(body._embedded) || !Array.isArray(body._embedded.records) || body._embedded.records.length !== 1) return fail("reserve_unavailable", "Horizon did not return exactly one latest ledger.");
   const ledger = body._embedded.records[0];
   if (!isRecord(ledger) || !Number.isSafeInteger(ledger.sequence) || (ledger.sequence as number) <= 0 ||
-    typeof ledger.base_reserve_in_stroops !== "string" || !INTEGER.test(ledger.base_reserve_in_stroops)) return fail("reserve_unavailable", "The latest ledger did not report a valid base reserve.");
+    typeof ledger.base_reserve_in_stroops !== "number" || !Number.isSafeInteger(ledger.base_reserve_in_stroops) || ledger.base_reserve_in_stroops < 100 || ledger.base_reserve_in_stroops > 4294967295) return fail("reserve_unavailable", "The latest ledger did not report a valid base reserve.");
   return { reserve: BigInt(ledger.base_reserve_in_stroops), ledger: ledger.sequence as number };
 }
 
@@ -194,7 +195,7 @@ export function decodeUnsignedTrustlineXdr(unsignedXdr: unknown, expected: { sou
     return { ok: false, error: fail("build_failed", `XDR could not be decoded as a Testnet transaction: ${error instanceof Error ? error.message : String(error)}`) };
   }
   if ((!options.allowSigned && tx.signatures.length !== 0) || (options.allowSigned && tx.signatures.length !== 1) ||
-    tx.memo.type !== "none" || !isValidStellarPublicKey(tx.source) || tx.operations.length !== 1 ||
+    tx.memo.type !== "none" || tx.source !== expected.source || !isValidStellarPublicKey(tx.source) || tx.operations.length !== 1 ||
     !tx.timeBounds || !/^\d+$/.test(tx.timeBounds.minTime) || !INTEGER.test(tx.timeBounds.maxTime) || BigInt(tx.timeBounds.maxTime) <= BigInt(tx.timeBounds.minTime) ||
     !INTEGER.test(tx.fee) || !SEQUENCE.test(tx.sequence)) {
     return { ok: false, error: fail("build_failed", "The unsigned trustline transaction had unexpected fields.") };
@@ -264,7 +265,7 @@ export async function buildUnsignedTrustlinePreview(
   const ledger = parseLedger(ledgerRead.body);
   if ("code" in ledger) return { ok: false, error: ledger };
   const addedReserve = request.action === "add" ? ledger.reserve : BigInt(0);
-  const minimumBalanceStroops = (BigInt(2) * ledger.reserve + addedReserve + fee).toString();
+  const minimumBalanceStroops = (BigInt(sourceContext.reserveEntries) * ledger.reserve + addedReserve + fee + sourceContext.sellingLiabilities).toString();
   if (decimalToStroops(sourceContext.nativeBalance) < BigInt(minimumBalanceStroops)) {
     return { ok: false, error: fail("insufficient_xlm", `The wallet needs at least ${stroopsToXlm(BigInt(minimumBalanceStroops))} XLM for reserves and the fee before this ${request.action === "add" ? "new trustline" : "trustline removal"}.`) };
   }
@@ -312,7 +313,7 @@ export function confirmTrustlineReview(preview: TrustlinePreview, input: { ackno
   if (!decoded.ok || decoded.value.source !== preview.source || decoded.value.action !== preview.action ||
     decoded.value.code !== preview.code || decoded.value.issuer !== preview.issuer ||
     decoded.value.limitStroops !== preview.limitStroops || decoded.value.feeStroops !== preview.feeStroops ||
-    decoded.value.sequence !== preview.sequence || decoded.value.maxTime !== preview.maxTime ||
+    decoded.value.sequence !== preview.sequence || decoded.value.minTime !== preview.minTime || decoded.value.maxTime !== preview.maxTime ||
     preview.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) {
     return { ok: false, code: "tampered", message: "The displayed trustline no longer matches its unsigned XDR. Build a new preview." };
   }
@@ -365,7 +366,7 @@ function attemptValid(attempt: StoredTrustlineAttempt): boolean {
   try {
     if (attempt.version !== 1 || !isRecord(attempt) || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
       !isValidStellarPublicKey(attempt.source) || !CODE_PATTERN.test(attempt.code) || !isValidStellarPublicKey(attempt.issuer) ||
-      (attempt.action !== "add" && attempt.action !== "remove") || !INTEGER.test(attempt.limitStroops) ||
+      (attempt.action !== "add" && attempt.action !== "remove") || !/^(0|[1-9]\d*)$/.test(attempt.limitStroops) ||
       !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < MIN_FEE || BigInt(attempt.feeStroops) > MAX_TRUSTLINE_FEE_STROOPS ||
       !SEQUENCE.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
       !/^[0-9a-f]{64}$/.test(attempt.transactionHash) || typeof attempt.broadcastRequested !== "boolean" ||
@@ -431,13 +432,16 @@ function persistUnderLock(review: ReviewedTrustline, signedXdr: string, storage:
 }
 
 export interface PersistTrustlineOptions {
+  signal?: AbortSignal;
   storage: Pick<Storage, "getItem" | "setItem">;
   now?: () => Date;
   withLock?: (name: string, work: () => Promise<PersistTrustlineResult>) => Promise<PersistTrustlineResult>;
 }
 export async function persistSignedTrustlineAttempt(review: ReviewedTrustline, signedXdr: string, options: PersistTrustlineOptions): Promise<PersistTrustlineResult> {
   const lockName = `feyo:testnet:submit:${review.preview.source}`;
-  const work = async () => persistUnderLock(review, signedXdr, options.storage, options.now ?? (() => new Date()));
+  const work = async (): Promise<PersistTrustlineResult> => options.signal?.aborted
+    ? { ok: false, code: "invalid", message: "Signing was cancelled. Nothing was submitted." }
+    : persistUnderLock(review, signedXdr, options.storage, options.now ?? (() => new Date()));
   if (options.withLock) return options.withLock(lockName, work);
   if (typeof navigator === "undefined" || !navigator.locks?.request) return { ok: false, code: "storage_unavailable", message: "This browser cannot coordinate attempts across tabs." };
   try { return await navigator.locks.request(lockName, { mode: "exclusive" }, work); }
@@ -448,7 +452,7 @@ export type TrustlineOutcome =
   | { status: "verified"; transactionHash: string; ledger: number; accountConfirmed: true }
   | { status: "failed" | "mismatched"; transactionHash: string; message: string }
   | { status: "expired"; transactionHash: string; message: string }
-  | { status: "pending"; transactionHash: string; message: string; rejectionReason?: string; httpStatus?: number }
+  | { status: "pending"; transactionHash: string; message: string; lookup?: "not_found" | "unavailable"; rejectionReason?: string; httpStatus?: number }
   | { status: "blocked"; message: string };
 
 const RESULT_CODES: Record<string, string> = {
@@ -466,6 +470,13 @@ export function describeTrustlineResultCodes(body: unknown): string | undefined 
   return RESULT_CODES[code] ?? `Horizon reported the result code ${code}; no ledger result was established.`;
 }
 
+const resolvedTrustlineOutcomes = new WeakMap<object, string>();
+function resolutionIdentity(attempt: StoredTrustlineAttempt): string { return JSON.stringify([attempt.attemptId, attempt.transactionHash, attempt.signedXdr]); }
+function resolved(attempt: StoredTrustlineAttempt, outcome: TrustlineOutcome): TrustlineOutcome {
+  resolvedTrustlineOutcomes.set(outcome, resolutionIdentity(attempt));
+  return outcome;
+}
+
 /** Read-only: exact hash first, then a fresh account read for the trustline. */
 export async function reconcileTrustlineAttempt(
   attempt: StoredTrustlineAttempt,
@@ -475,30 +486,42 @@ export async function reconcileTrustlineAttempt(
   const txRead = await readJson(`/transactions/${attempt.transactionHash}`, options);
   if (!txRead.ok) return { status: "pending", transactionHash: attempt.transactionHash, message: txRead.error.code === "cancelled" ? "Tracking was cancelled." : "The exact hash could not be checked. Keep this attempt." };
   if (txRead.status === 404) {
-    const expired = BigInt(Math.floor(((options.now ?? (() => new Date()))().getTime()) / 1000)) > BigInt(attempt.maxTime);
-    return { status: expired ? "expired" : "pending", transactionHash: attempt.transactionHash, message: expired ? "The envelope expired without a confirmed result. Keep this attempt and recheck the hash." : "No ledger record yet. This may still settle; check the exact hash again." };
+    if (BigInt(Math.floor(((options.now ?? (() => new Date()))().getTime()) / 1000)) > BigInt(attempt.maxTime)) {
+      const ledgerRead = await readJson("/ledgers?order=desc&limit=1", options);
+      const body = ledgerRead.ok && ledgerRead.status === 200 ? ledgerRead.body : null;
+      const records = isRecord(body) && isRecord(body._embedded) && Array.isArray(body._embedded.records) ? body._embedded.records : [];
+      const ledger = records.length === 1 ? records[0] : null;
+      if (isRecord(ledger) && Number.isSafeInteger(ledger.sequence) && (ledger.sequence as number) > 0 &&
+        typeof ledger.closed_at === "string" && Number.isFinite(Date.parse(ledger.closed_at)) && Date.parse(ledger.closed_at) > Number(attempt.maxTime) * 1000) {
+        const finalRead = await readJson(`/transactions/${attempt.transactionHash}`, options);
+        if (finalRead.ok && finalRead.status === 404) return resolved(attempt, { status: "expired", transactionHash: attempt.transactionHash,
+          message: "A Testnet ledger closed after expiry and the exact hash remained absent on a second check." });
+        if (finalRead.ok && finalRead.status === 200) return { status: "pending", transactionHash: attempt.transactionHash, lookup: "unavailable", message: "The hash appeared during the expiry check. Recheck its ledger evidence; keep this attempt." };
+      }
+    }
+    return { status: "pending", transactionHash: attempt.transactionHash, lookup: "not_found", message: "No ledger record yet. This may still settle; check the exact hash again." };
   }
   if (txRead.status !== 200) return { status: "pending", transactionHash: attempt.transactionHash, message: `Horizon returned HTTP ${txRead.status}. Keep this attempt.`, httpStatus: txRead.status };
   if (!isRecord(txRead.body) || txRead.body.hash !== attempt.transactionHash || typeof txRead.body.successful !== "boolean" ||
-    !Number.isSafeInteger(txRead.body.ledger) || (txRead.body.ledger as number) <= 0) return { status: "mismatched", transactionHash: attempt.transactionHash, message: "Horizon returned malformed transaction evidence." };
-  if (!txRead.body.successful) return { status: "failed", transactionHash: attempt.transactionHash, message: "Testnet recorded this transaction as failed; no trustline change is verified." };
+    !Number.isSafeInteger(txRead.body.ledger) || (txRead.body.ledger as number) <= 0 || txRead.body.source_account !== attempt.source || txRead.body.operation_count !== 1 || typeof txRead.body.created_at !== "string" || !Number.isFinite(Date.parse(txRead.body.created_at))) return { status: "mismatched", transactionHash: attempt.transactionHash, message: "Horizon returned malformed transaction evidence." };
+  if (!txRead.body.successful) return resolved(attempt, { status: "failed", transactionHash: attempt.transactionHash, message: "Testnet recorded this transaction as failed; no trustline change is verified." });
   const opRead = await readJson(`/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`, options);
   if (!opRead.ok || opRead.status !== 200 || !isRecord(opRead.body) || !isRecord(opRead.body._embedded) || !Array.isArray(opRead.body._embedded.records)) {
     return { status: "pending", transactionHash: attempt.transactionHash, message: "Operation evidence could not be read. Keep this attempt." };
   }
   if (opRead.body._embedded.records.length !== 1) return { status: "mismatched", transactionHash: attempt.transactionHash, message: "The transaction did not contain exactly one operation." };
   const op = opRead.body._embedded.records[0];
-  if (!isRecord(op) || op.type !== "changeTrust" || op.transaction_hash !== attempt.transactionHash || op.transaction_successful !== true ||
+  if (!isRecord(op) || op.type !== "change_trust" || op.transaction_hash !== attempt.transactionHash || op.transaction_successful !== true ||
     op.source_account !== attempt.source || op.asset_code !== attempt.code || op.asset_issuer !== attempt.issuer ||
-    typeof op.limit !== "string" || decimalToStroops(op.limit).toString() !== attempt.limitStroops) {
+    typeof op.limit !== "string" || !DECIMAL.test(op.limit) || decimalToStroops(op.limit).toString() !== attempt.limitStroops) {
     return { status: "mismatched", transactionHash: attempt.transactionHash, message: "The successful operation was not the reviewed changeTrust for this exact asset and limit." };
   }
   const accountRead = await readJson(`/accounts/${encodeURIComponent(attempt.source)}`, options);
-  if (!accountRead.ok || accountRead.status !== 200) return { status: "pending", transactionHash: attempt.transactionHash, message: "The account could not be reread after submission. Keep this attempt." };
+  if (!accountRead.ok || accountRead.status !== 200 || !isRecord(accountRead.body) || accountRead.body.account_id !== attempt.source) return { status: "pending", transactionHash: attempt.transactionHash, message: "The account could not be reread after submission. Keep this attempt." };
   const state = trustlineState(accountRead.body, attempt.code, attempt.issuer);
   if ("code" in state) return { status: "pending", transactionHash: attempt.transactionHash, message: "The reread account response was malformed. Keep this attempt." };
-  if (state.present !== (attempt.action === "add")) return { status: "mismatched", transactionHash: attempt.transactionHash, message: "The account reread did not show the expected trustline state." };
-  return { status: "verified", transactionHash: attempt.transactionHash, ledger: txRead.body.ledger as number, accountConfirmed: true };
+  if (state.present !== (attempt.action === "add") || (attempt.action === "add" && (!state.limit || decimalToStroops(state.limit).toString() !== attempt.limitStroops))) return { status: "mismatched", transactionHash: attempt.transactionHash, message: "The account reread did not show the expected trustline state." };
+  return resolved(attempt, { status: "verified", transactionHash: attempt.transactionHash, ledger: txRead.body.ledger as number, accountConfirmed: true });
 }
 
 export interface SubmitTrustlineOptions {
@@ -518,7 +541,7 @@ async function submitUnderLock(attempt: StoredTrustlineAttempt, options: SubmitT
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed. Nothing was submitted." };
   if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before a network request." };
   const existing = await reconcileTrustlineAttempt(attempt, options);
-  if (existing.status !== "pending") return existing;
+  if (existing.status !== "pending" || existing.lookup !== "not_found") return existing;
   const sequence = await readTestnetSourceSequence(attempt.source, { fetchImpl: options.fetchImpl, signal: options.signal });
   if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
   const accountRead = await readJson(`/accounts/${encodeURIComponent(attempt.source)}`, options);
@@ -527,11 +550,18 @@ async function submitUnderLock(attempt: StoredTrustlineAttempt, options: SubmitT
   if ("code" in state) return { status: "blocked", message: "The account response was malformed before broadcast." };
   if (state.present === (attempt.action === "add")) return { status: "blocked", message: "The trustline state changed after preview. No POST was sent; build a fresh preview." };
   if (attempt.action === "remove" && (decimalToStroops(state.balance) > BigInt(0) || BigInt(state.liabilities) > BigInt(0))) return { status: "blocked", message: "The trustline now holds a balance or liabilities. No POST was sent." };
-  if (!(await options.confirmWallet())) return { status: "blocked", message: "The wallet changed before broadcast." };
+  const sourceContext = parseSource(accountRead.body, attempt.source);
+  const reserveRead = await readJson("/ledgers?order=desc&limit=1", options);
+  const reserve = reserveRead.ok && reserveRead.status === 200 ? parseLedger(reserveRead.body) : fail("reserve_unavailable", "Reserve unavailable");
+  if ("code" in sourceContext || "code" in reserve || BigInt(sourceContext.sequence) + BigInt(1) !== BigInt(attempt.sequence)) return { status: "blocked", message: "Source policy, sequence or reserve could not be confirmed before broadcast." };
+  const required = (BigInt(sourceContext.reserveEntries) + (attempt.action === "add" ? BigInt(1) : BigInt(0))) * reserve.reserve + BigInt(attempt.feeStroops) + sourceContext.sellingLiabilities;
+  if (decimalToStroops(sourceContext.nativeBalance) < required) return { status: "blocked", message: "Not enough spendable XLM for the current reserves, liabilities and signed fee. No POST was sent." };
+  if (!(await options.confirmWallet()) || options.signal?.aborted) return { status: "blocked", message: "The wallet changed or submission was cancelled before broadcast." };
   if (BigInt(attempt.maxTime) <= BigInt(Math.floor((options.now ?? (() => new Date()))().getTime() / 1000))) return { status: "pending", transactionHash: attempt.transactionHash, message: "The envelope expired with no confirmed result. Check the exact hash." };
   if (!writeAttempt(options.storage, { ...attempt, broadcastRequested: true })) return { status: "blocked", message: "Could not record the broadcast request. Nothing was submitted." };
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const timeoutMs = options.submissionTimeoutMs ?? 12_000;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30_000) return { status: "blocked", message: "Invalid submission deadline. Nothing was submitted." };
   const controller = new AbortController();
   const abort = () => controller.abort();
   options.signal?.addEventListener("abort", abort, { once: true });
@@ -545,7 +575,7 @@ async function submitUnderLock(attempt: StoredTrustlineAttempt, options: SubmitT
     }).then(async (response) => {
       postStatus = response.status;
       if (!response.ok && response.status === 400) {
-        try { rejectionReason = describeTrustlineResultCodes(await response.json()); } catch { /* no reason */ }
+        try { rejectionReason = describeTrustlineResultCodes(await limitedJson(response, controller.signal, 32_000)); } catch { /* no reason */ }
       }
     }).catch(() => undefined);
     const deadline = new Promise<void>((resolve) => { timer = setTimeout(() => { abort(); resolve(); }, timeoutMs); });
@@ -564,6 +594,22 @@ export async function submitPersistedTrustlineAttempt(attempt: StoredTrustlineAt
   if (options.withLock) return options.withLock(lockName, () => submitUnderLock(attempt, options));
   if (typeof navigator === "undefined" || !navigator.locks?.request) return { status: "blocked", message: "This browser cannot coordinate attempts across tabs." };
   return await navigator.locks.request(lockName, { mode: "exclusive" }, () => submitUnderLock(attempt, options));
+}
+
+/** Only a fresh, in-process ledger outcome may clear the matching saved attempt. */
+export async function clearResolvedTrustlineAttempt(attempt: StoredTrustlineAttempt, outcome: TrustlineOutcome, options: {
+  storage: Pick<Storage, "getItem" | "removeItem">;
+  withLock?: (name: string, work: () => Promise<boolean>) => Promise<boolean>;
+}): Promise<boolean> {
+  const work = async () => {
+    if (!["verified", "failed", "expired"].includes(outcome.status) || resolvedTrustlineOutcomes.get(outcome) !== resolutionIdentity(attempt)) return false;
+    const current = readTrustlineAttempt(options.storage, attempt.source);
+    if (current.status !== "stored" || resolutionIdentity(current.attempt) !== resolutionIdentity(attempt)) return false;
+    try { options.storage.removeItem(trustlineAttemptStorageKey(attempt.source)); return options.storage.getItem(trustlineAttemptStorageKey(attempt.source)) === null; } catch { return false; }
+  };
+  if (options.withLock) return options.withLock(`feyo:testnet:submit:${attempt.source}`, work);
+  if (typeof navigator === "undefined" || !navigator.locks?.request) return false;
+  return navigator.locks.request(`feyo:testnet:submit:${attempt.source}`, { mode: "exclusive" }, work);
 }
 
 /** Dedicated trustline signer; the payment signer never accepts a changeTrust review. */
@@ -603,15 +649,21 @@ export async function signReviewedTrustline(
   if (!sequence.ok || sequence.sequence !== preview.sourceAccountSequence) return no("sequence_changed", "The source sequence changed. Build a fresh preview.");
   const active = await checkWallet();
   if (active) return active;
+  if (options.signal?.aborted) return no("cancelled", "Signing was cancelled.");
+  if (BigInt(Math.floor((options.now ?? (() => new Date()))().getTime() / 1000)) >= BigInt(preview.maxTime)) return no("stale_preview", "The trustline preview expired before signing.");
   try {
     const result = await provider.signTransaction(preview.unsignedXdr, { networkPassphrase: STELLAR_TESTNET_PASSPHRASE, address: preview.source });
     if (options.signal?.aborted) return no("cancelled", "Signing was cancelled.");
     const after = await checkWallet();
     if (after) return after;
+    if (options.signal?.aborted) return no("cancelled", "Signing was cancelled.");
+    if (BigInt(Math.floor((options.now ?? (() => new Date()))().getTime() / 1000)) >= BigInt(preview.maxTime)) return no("stale_preview", "The trustline preview expired during signing.");
     if (result.error) return no(result.error.code === -4 ? "user_rejected" : "provider_failed", result.error.code === -4 ? `Signing was declined in ${walletName}. Nothing was submitted.` : `${walletName} could not sign the reviewed trustline.`);
     if (result.signerAddress !== preview.source || !result.signedTxXdr || !validateSignedTrustline(preview, result.signedTxXdr)) return no("invalid_signature", `${walletName} returned a changed trustline or invalid signature.`);
     const sequenceAfter = await readTestnetSourceSequence(preview.source, { fetchImpl: options.fetchImpl, signal: options.signal });
     if (!sequenceAfter.ok || sequenceAfter.sequence !== preview.sourceAccountSequence) return no("sequence_changed", "The source sequence changed during signing. Do not submit.");
+    if (options.signal?.aborted || getWalletState().account?.address !== preview.source || getWalletState().account?.network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) return no("cancelled", "The wallet context changed during signing.");
     return { ok: true, signedXdr: result.signedTxXdr };
   } catch { return no("provider_failed", `${walletName} could not sign the reviewed trustline.`); }
 }
+

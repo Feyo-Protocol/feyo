@@ -492,7 +492,7 @@ function parsePaymentOperation(
     if (!isValidStellarPublicKey(value.account)) {
       return { ok: false, details: `Account creation at index ${index} had an invalid created account.` };
     }
-    if (value.source_account !== value.funder && value.funder !== undefined && !isValidStellarPublicKey(value.funder)) {
+    if (value.funder !== undefined && value.source_account !== value.funder) {
       return { ok: false, details: `Account creation at index ${index} had invalid funder fields.` };
     }
     const startingBalance = parsePaymentAmount(value.starting_balance);
@@ -901,7 +901,9 @@ export async function verifyTestnetPayment(
     ledger: transaction.value.ledger,
     mismatches: [...mismatches],
     paymentOperationCount: payments.length,
-    message: `The transaction succeeded, but no matching ${expectedType} operation exactly matched the expectation.`,
+    message: expectedType === "payment"
+      ? "The transaction succeeded, but no classic payment operation exactly matched the expectation."
+      : "The transaction succeeded, but no account creation operation exactly matched the expectation.",
   };
 }
 

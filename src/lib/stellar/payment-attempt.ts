@@ -1,3 +1,4 @@
+import { limitedJson } from "../async/bounded";
 import { signerLimit } from "./signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
@@ -548,7 +549,7 @@ async function submitUnderLock(
         // timeout, 504 or malformed body gives no diagnostic reason.
         if (response.status !== 400) return { ok: false, httpStatus: response.status };
         try {
-          const body: unknown = await response.json();
+          const body: unknown = await limitedJson(response, controller.signal, 32_000);
           return { ok: false, httpStatus: response.status, rejectionReason: describeHorizonResultCodes(body) };
         } catch {
           return { ok: false, httpStatus: response.status };

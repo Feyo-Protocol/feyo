@@ -5,6 +5,7 @@ import type { WalletAdapter } from "@/wallet/types";
 import { testnetAttemptStorageKeys, trustlineAttemptStorageKey } from "@/lib/stellar/attempt-keys";
 import {
   buildUnsignedTrustlinePreview,
+  clearResolvedTrustlineAttempt,
   confirmTrustlineReview,
   persistSignedTrustlineAttempt,
   readTrustlineAttempt,
@@ -20,6 +21,7 @@ import {
 interface TrustlinePanelProps {
   walletAdapter: WalletAdapter;
   source: string | undefined;
+  onVerified?: () => void;
 }
 
 interface View {
@@ -34,7 +36,7 @@ function retryButton(label: string, action: () => void, disabled = false) {
 }
 
 /** Separate trustline flow: its own review, dedicated signer and separate submit click. */
-export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
+export function TrustlinePanel({ walletAdapter, source, onVerified }: TrustlinePanelProps) {
   const [action, setAction] = useState<TrustlineAction>("add");
   const [code, setCode] = useState("");
   const [issuer, setIssuer] = useState("");
@@ -59,6 +61,7 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
         setBlocked(other ? "A saved payment, claim, batch or path attempt for this account uses the same sequence. Resolve it before changing a trustline." : null);
         const found = readTrustlineAttempt(storage, source);
         setAttempt(found.status === "stored" ? found.attempt : null);
+        if (found.status === "invalid") setBlocked(found.message);
         setOutcome(null);
       } catch {
         setBlocked("Browser storage is unavailable. No trustline change can be authorized.");
@@ -78,7 +81,7 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
     setAcknowledged(false);
     setView({ status: "building" });
     const result = await buildUnsignedTrustlinePreview(source, {
-      action, code: code.trim().toUpperCase(), issuer: issuer.trim(), limit: limit.trim() || undefined,
+      action, code: code.trim(), issuer: issuer.trim(), limit: limit.trim() || undefined,
       intentId: `tl_${Date.now()}`, idempotencyKey: globalThis.crypto.randomUUID(),
     }, { signal: controller.signal });
     if (controller.signal.aborted) return;
@@ -96,16 +99,27 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
   async function sign() {
     if (view.status !== "reviewed" || !view.review || attempt) return;
     const review = view.review;
+    try {
+      if (!source || testnetAttemptStorageKeys(source).some((key) => window.localStorage.getItem(key) !== null)) {
+        setView({ ...view, error: "A signed attempt is already saved for this account. Resolve it first." });
+        return;
+      }
+    } catch { setView({ ...view, error: "Browser storage is unavailable." }); return; }
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
     if (!walletAdapter.signReviewedTrustline) {
       setView({ ...view, error: `${walletAdapter.name} cannot sign a separate trustline transaction.` });
       return;
     }
     setBusy(true);
-    const result = await walletAdapter.signReviewedTrustline(review, { approved: true });
+    const result = await walletAdapter.signReviewedTrustline(review, { approved: true, signal: controller.signal });
+    if (controller.signal.aborted) return;
     if (!result.ok) { setView({ ...view, error: result.message }); setBusy(false); return; }
     try {
       const storage = window.localStorage;
-      const saved = await persistSignedTrustlineAttempt(review, result.signedXdr, { storage });
+      const saved = await persistSignedTrustlineAttempt(review, result.signedXdr, { storage, signal: controller.signal });
+      if (controller.signal.aborted) return;
       if (!saved.ok) { setView({ ...view, error: saved.message }); }
       else {
         setAttempt(saved.attempt);
@@ -119,19 +133,35 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
 
   async function check(submit: boolean) {
     if (!attempt || busy) return;
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
     setBusy(true);
     try {
       const storage = window.localStorage;
       const result = submit
-        ? await submitPersistedTrustlineAttempt(attempt, { storage, confirmWallet: () => walletAdapter.confirmActiveTestnetAccount(attempt.source) })
-        : await reconcileTrustlineAttempt(attempt);
+        ? await submitPersistedTrustlineAttempt(attempt, { storage, signal: controller.signal, confirmWallet: () => walletAdapter.confirmActiveTestnetAccount(attempt.source) })
+        : await reconcileTrustlineAttempt(attempt, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       const latest = readTrustlineAttempt(storage, attempt.source);
       setAttempt(latest.status === "stored" ? latest.attempt : null);
       setOutcome(result);
+      if (result.status === "verified") onVerified?.();
     } catch {
+      if (controller.signal.aborted) return;
       setOutcome({ status: "pending", transactionHash: attempt.transactionHash, message: "The exact hash could not be checked. Keep this attempt." });
     }
     setBusy(false);
+  }
+
+  async function clear() {
+    if (!attempt || !outcome || busy) return;
+    setBusy(true);
+    try {
+      if (await clearResolvedTrustlineAttempt(attempt, outcome, { storage: window.localStorage })) {
+        setAttempt(null); setOutcome(null); setView({ status: "idle" }); setAcknowledged(false);
+      }
+    } finally { setBusy(false); }
   }
 
   const preview = view.preview;
@@ -204,7 +234,8 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
               {outcome?.status === "pending" && outcome.rejectionReason && <p>Horizon reason: {outcome.rejectionReason} This is diagnostic only; the exact hash decides.</p>}
               <div className="unsigned-preview__review">
                 {retryButton("Check exact hash", () => void check(false), busy)}
-                {outcome?.status !== "verified" && outcome?.status !== "failed" && outcome?.status !== "mismatched" && outcome?.status !== "expired" && retryButton("Submit signed changeTrust", () => void check(true), busy)}
+                {outcome && ["verified", "failed", "expired"].includes(outcome.status) && retryButton("Clear resolved trustline attempt", () => void clear(), busy)}
+                {outcome?.status !== "verified" && outcome?.status !== "failed" && outcome?.status !== "mismatched" && outcome?.status !== "expired" && retryButton(attempt.broadcastRequested ? "Retry same signed changeTrust" : "Submit signed changeTrust", () => void check(true), busy)}
               </div>
             </div>
           )}
@@ -213,3 +244,4 @@ export function TrustlinePanel({ walletAdapter, source }: TrustlinePanelProps) {
     </section>
   );
 }
+
