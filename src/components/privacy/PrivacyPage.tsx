@@ -102,7 +102,7 @@ function PrivacyDataRow({ category, busy, pending, onStart, onCancel, onConfirm 
         : `Delete ${countLabel} from this browser?`}</p>
       <button type="button" className="refresh-button" disabled={busy} onClick={onConfirm}>Confirm delete</button>
       <button type="button" className="refresh-button" disabled={busy} onClick={onCancel}>Cancel</button>
-    </div> : <button type="button" className="refresh-button" disabled={!snapshotCanDelete(category) || busy} onClick={onStart} aria-label={`Delete ${category.label}`}>
+    </div> : <button type="button" className="refresh-button" disabled={!snapshotCanDelete(category) || busy} onClick={onStart} aria-label={`${protectedCategory ? "Protected:" : "Delete"} ${category.label}`}>
       {protectedCategory ? "Protected" : "Delete"}
     </button>}
     {protectedCategory && <p className="privacy-protected-note">Resolve saved attempts using their payment screen. This page never clears them.</p>}
