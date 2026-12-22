@@ -177,8 +177,9 @@ test('lost trustline POST response keeps the exact saved attempt and later verif
   await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
   await panel.getByRole('button', { name: 'Sign in Freighter' }).click();
   await panel.getByRole('button', { name: 'Submit signed changeTrust' }).click();
+  await expect.poll(() => state.posts.length).toBe(1);
+  await expect(panel.getByRole('button', { name: 'Check exact hash' })).toBeEnabled();
   await expect(panel.getByTestId('trustline-attempt')).toContainText('result uncertain');
-  expect(state.posts).toHaveLength(1);
   state.landAfterReads = state.hashReads + 1;
   await panel.getByRole('button', { name: 'Check exact hash' }).click();
   await expect(panel.getByTestId('trustline-attempt')).toContainText('Trustline change verified on Testnet');
