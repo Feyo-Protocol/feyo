@@ -13,7 +13,7 @@
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
-**In this contributor branch (2026-12-22; not merged or deployed):** Issue #159 adds read-only MCP tools to explain Testnet transaction XDR and page through account activity. Responses omit signatures, bound and mark ledger text as untrusted, redact secret-key-shaped text, and retain unknown activity operations as unexplained rows. See the [handoff](PROJECT_HANDOFF.md) for validation and PR status.
+**In PR #217 (2026-12-22; not merged or deployed):** Issue #159 adds read-only MCP tools to explain Testnet transaction XDR and page through account activity. Responses omit signatures, bound and mark ledger text as untrusted, redact secret-key-shaped text, and retain unknown activity operations as unexplained rows. See the [handoff](PROJECT_HANDOFF.md) for validation and PR status.
 
 **In PR #212 (2026-12-22; not yet merged or deployed):** Issue #205 adds an offline practice route with a pretend wallet/ledger and four short lessons; #202 adds independent multi-account webhook polling with a durable failed-message queue and manual replay; #195 and #194 add read-only Testnet verifiers for Go and PHP. Each verifier and simulation preserves the distinction between an uncertain submission and independently verified settlement. See the handoff for actual validation and blockers.
 

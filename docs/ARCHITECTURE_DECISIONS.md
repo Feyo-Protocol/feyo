@@ -303,4 +303,4 @@ Spendable checks use exact integer stroops and the latest Testnet reserve. Histo
 
 **Validation:** the official MCP SDK client tests signed-XDR omission, raw and embedded secret refusal/redaction, hostile ledger text, bounded output, paging, unknown operations, strict schemas and the read-only import boundary. Node 22.23.3 package tests pass 6/6; see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for all local checks and unrelated root-suite failures. No live network, wallet or payment actions were used.
 
-**Issue/PR links:** #159; competing proposal #168.
+**Issue/PR links:** #159; PR #217; competing proposal #168.
