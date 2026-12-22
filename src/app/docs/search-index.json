@@ -324,6 +324,18 @@
     "summary": "Amounts are accepted only as decimal strings, never JavaScript numbers. They are converted to integer stroops (seven decimal places) with BigInt, so no floating-point rounding "
   },
   {
+    "href": "/docs/payments#public-transaction-memos",
+    "title": "Payment intents",
+    "section": "Public transaction memos",
+    "summary": "Memos apply to payments to existing accounts. Choose No memo when creating a brand-new account; Feyo refuses that combination instead of silently dropping the memo."
+  },
+  {
+    "href": "/docs/payments#spendable-xlm",
+    "title": "Payment intents",
+    "section": "Spendable XLM",
+    "summary": "The payment preview and balance panel distinguish total XLM from spendable XLM. In exact stroops, Feyo subtracts native selling liabilities and (2 + subentrycount + numsponsori"
+  },
+  {
     "href": "/docs/payments#lifecycle",
     "title": "Payment intents",
     "section": "Lifecycle",
@@ -378,10 +390,16 @@
     "summary": "Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may"
   },
   {
+    "href": "/docs/payments#private-local-payment-history",
+    "title": "Payment intents",
+    "section": "Private local payment history",
+    "summary": "When a verified, failed or expired saved payment attempt is cleared, Feyo first saves its public facts in a versioned browser-local history for that Stellar account. The list c"
+  },
+  {
     "href": "/docs/payments#receipt-links",
     "title": "Payment intents",
     "section": "Receipt links",
-    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
+    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. Version 1 carries claims without a memo; version 2 also carries one memotype (text or id) and the memo"
   },
   {
     "href": "/docs/payments#receipt-qr-links-95",

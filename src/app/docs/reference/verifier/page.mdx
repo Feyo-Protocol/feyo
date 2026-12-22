@@ -89,6 +89,8 @@ interface ExpectedTestnetPayment {
   /** Exact positive amount in stroops; JavaScript numbers are not accepted. */
   amountStroops: bigint;
   asset: TestnetPaymentAsset;
+  /** undefined means unconstrained; null explicitly requires no memo. */
+  memo?: PaymentMemo | null;
 }
 ```
 
@@ -102,7 +104,8 @@ type PaymentMismatchField =
   | "destination"
   | "amount"
   | "asset"
-  | "operation_type";
+  | "operation_type"
+  | "memo";
 ```
 
 ### `PreparedTestnetPaymentVerification`
@@ -151,6 +154,7 @@ interface TestnetPaymentVerificationFormInput {
   assetType: "native" | "issued";
   assetCode: string;
   issuer: string;
+  memo?: PaymentMemo | null;
 }
 ```
 
@@ -229,7 +233,8 @@ type VerificationInputField =
   | "destination"
   | "amount"
   | "assetCode"
-  | "issuer";
+  | "issuer"
+  | "memo";
 ```
 
 ### `VerificationInputIssue`
@@ -270,6 +275,7 @@ interface VerifiedTestnetPaymentEvidence {
   /** Decimal string because evidence may be rendered or serialized without BigInt coercion. */
   readonly amountStroops: string;
   readonly asset: TestnetPaymentAsset;
+  readonly memo: PaymentMemo | null;
   readonly verifiedAt: string;
 }
 ```

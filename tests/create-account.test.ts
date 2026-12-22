@@ -46,7 +46,7 @@ function intent(amount: string, destination = newAccount) {
 function previewFetch(destinationExists: boolean, baseReserve = 10000000) {
   return (async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     if (url.endsWith(`/accounts/${newAccount}`)) return destinationExists
       ? new Response(JSON.stringify({ account_id: newAccount, data: {} }), { status: 200 })
       : new Response(null, { status: 404 });
@@ -118,7 +118,7 @@ test("saved account creation reads back as v6 and rejects a classic payment enve
     now: () => now,
     fetchImpl: (async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
       if (url.endsWith(`/accounts/${newAccount}`)) return new Response(JSON.stringify({ account_id: newAccount, data: {} }), { status: 200 });
       if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
       throw Error(`Unexpected URL ${url}`);
@@ -136,7 +136,7 @@ test("broadcast refuses an account that appeared after preview and sends no POST
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions` && init?.method === "POST") { posts.push("posted"); return new Response(JSON.stringify({ hash: attempt.transactionHash }), { status: 200 }); }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${newAccount}`) return new Response(JSON.stringify({ account_id: newAccount, data: {} }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`) return new Response(null, { status: 404 });
-    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
   const outcome = await submitPersistedTestnetPaymentAttempt(attempt, {
@@ -198,4 +198,11 @@ test("a verified account-creation receipt never becomes a classic-payment versio
   const receipt = createVerifiedTestnetReceipt(result.evidence);
   assert.ok(receipt);
   assert.equal(receiptFragment(receipt), null);
+});
+
+test("classic memo support never silently changes the v6 account-creation format", async () => {
+  const result = await buildUnsignedTestnetPaymentPreview(source, { ...intent("2"), memo: { type: "text", value: "reviewed memo" } }, {
+    operationType: "create_account", now: () => now, fetchImpl: previewFetch(false),
+  });
+  assert.ok(!result.ok && result.error.code === "invalid_request");
 });

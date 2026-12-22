@@ -94,7 +94,7 @@ async function signPayment(page, source, create = false) {
   }
   const view = page.locator('.unsigned-preview');
   await view.getByRole('button', { name: 'Build unsigned preview' }).click();
-  await view.getByLabel(create ? 'I reviewed the new account this creates, the exact starting balance, fee and expiry.' : 'I reviewed the destination, exact amount, fee and expiry.').check();
+  await view.getByLabel(create ? 'I reviewed the new account this creates, the exact starting balance, fee and expiry.' : 'I reviewed the destination, exact amount, memo, fee and expiry.').check();
   if (create) {
     await expect(view.getByRole('button', { name: 'Confirm review' })).toBeDisabled();
     await view.getByTestId('create-account-confirmation').getByRole('checkbox').check();

@@ -11,7 +11,11 @@ async function setup(page, path = '/app') {
     });
   }, address);
   const state = { funded: false, funding: 0 };
-  await page.route('https://horizon-testnet.stellar.org/**', route => route.fulfill({status:state.funded ? 200 : 404, contentType:'application/json', body: JSON.stringify({ account_id: new URL(route.request().url()).pathname.split('/').pop(), sequence:'1', balances:[{asset_type:'native',balance:'10000.0000000'}] })}));
+  await page.route('https://horizon-testnet.stellar.org/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/ledgers') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } }) });
+    return route.fulfill({status:state.funded ? 200 : 404, contentType:'application/json', body: JSON.stringify({ account_id: path.split('/').pop(), sequence:'1', subentry_count:0, num_sponsoring:0, num_sponsored:0, balances:[{asset_type:'native',balance:'10000.0000000',selling_liabilities:'0'}] })});
+  });
   await page.route('https://friendbot.stellar.org/**', async route => { state.funding++; state.funded = true; await route.fulfill({status:200,body:'{}'}); });
   await page.goto(path); return state;
 }

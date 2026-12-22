@@ -37,8 +37,9 @@ async function savedAttempt(store = storage()) {
     now: () => now,
     fetchImpl: (async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
       if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
+      if (url.includes("/ledgers?")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5000000 }] } }), { status: 200 });
       if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
       throw Error(`Unexpected URL ${url}`);
     }) as typeof fetch,
@@ -145,7 +146,8 @@ test("a rejected POST with a result code stays pending and does not send a secon
       return new Response(JSON.stringify({ type: "https://stellar.org/horizon-errors/transaction_failed", status: 400, extras: { result_codes: { transaction: "tx_bad_seq" } } }), { status: 400 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`) return new Response(null, { status: 404 });
-    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
+    if (url.includes("/ledgers?")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5000000 }] } }), { status: 200 });
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
@@ -179,7 +181,8 @@ test("a rejected POST followed by ledger evidence verifies without resubmitting"
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 123, successful: true, created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) return new Response(JSON.stringify({ _embedded: { records: [{ id: "456", transaction_hash: attempt.transactionHash, transaction_successful: true, type: "payment", source_account: source, from: source, to: destination, amount: "1.0000001", asset_type: "native" }] } }), { status: 200 });
-    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
+    if (url.includes("/ledgers?")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5000000 }] } }), { status: 200 });
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
