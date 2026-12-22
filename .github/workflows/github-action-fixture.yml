@@ -1,0 +1,22 @@
+name: Testnet action fixture
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/github-action/**"
+      - "tests/github-action.test.ts"
+      - ".github/workflows/github-action-fixture.yml"
+permissions:
+  contents: read
+jobs:
+  fake-horizon:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci
+      - run: ./node_modules/.bin/tsc -p tsconfig.test.json
+      - run: node --test .test-build/tests/github-action.test.js

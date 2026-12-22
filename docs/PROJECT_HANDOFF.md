@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — DeSaint007 assigned batch draft (#191, #192, #193, #196)
+
+- Branch desaint/issues-191-192-193-196 starts from 297bc33 on upstream main. Work is local and unreviewed; it is not merged or deployed.
+- Adds an initial shared menu and local quick search, using new tabs to preserve in-progress wallet requests; a production-404 development gallery with a small number of real sample components; a signed-interaction Discord service using the shared verifier; and an initial composite Testnet payment/balance checker action.
+- Test fixture source has been written for Discord signatures, the menu, and action checker modes. A fake-Horizon workflow exercises the action core but not the composite action end to end. No tests or builds were run, per contributor instruction. No real wallet, payment, bot token or public network verification was used.
+- The gallery does not yet have ten real panels, valid verified evidence, approved screenshot baselines or CI stability evidence. Search lacks a dedicated account-lookup action and needs accessibility, route coverage and signing-flow review. Discord replay protection is process-local and needs shared coordination for multi-instance deployment. The action needs action-level fixture coverage, GitHub command-injection regression and output/timeout review.
+- These are drafts. Do not close #191, #192, #193 or #196 until each issue's acceptance criteria and maintainer review are satisfied. No deployment or Mainnet support is claimed.
+
 ## 2026-12-22 — Remote integration of original PR #186 (#37, #65, #66, #67)
 
 - Maintainer explicitly authorized remote conflict resolution and merge of hameedx01's original PR #186. Contributor head `8c6ff1929f0b60ddc0c477bb74c4c7107900f000` is combined with main `5805f4bc1f6b26cfcfa186cfeac7e08150446f83`, retaining both parents and all contributor commits. This entry records the resolution before merge; the PR event records the final merged state.

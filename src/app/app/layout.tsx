@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import WorkspaceMenu from "./WorkspaceMenu";
 import { ThemeChoice } from "@/components/ThemeChoice";
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
-  return <>{children}<ThemeChoice /></>;
+  return <><WorkspaceMenu />{children}<ThemeChoice /></>;
 }
