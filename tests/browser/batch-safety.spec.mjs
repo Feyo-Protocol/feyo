@@ -99,7 +99,7 @@ for (const baseOnly of [false, true]) test(`muxed single payment draft, review a
   const preview = page.locator('.unsigned-preview');
   await preview.getByRole('button', { name: /Build unsigned preview/ }).click();
   await expect(preview).toContainText(muxed); await expect(preview).toContainText(base); await expect(preview).toContainText(id);
-  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await preview.getByLabel('I reviewed the destination, exact amount, memo, fee and expiry.').check();
   await preview.getByRole('button', { name: 'Confirm review' }).click();
   await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
   await expect(preview.getByRole('button', { name: 'Submit signed payment' })).toBeVisible();
@@ -116,7 +116,7 @@ test('mismatched batch evidence retains the attempt and disables replacement and
   await page.getByRole('button', { name: 'Sign once and save batch' }).click();
   await page.getByRole('button', { name: 'Submit saved batch', exact: true }).click();
   await expect(page.getByText(/A ledger mismatch needs investigation/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Clear resolved local attempt' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save to history and clear signed attempt' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Retry identical signed batch' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Validate and build preview' })).toBeDisabled();
   expect(state.posts).toHaveLength(1);

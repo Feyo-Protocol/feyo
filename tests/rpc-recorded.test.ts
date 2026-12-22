@@ -44,6 +44,7 @@ function transport(mode: Mode) {
   let rpcCalls = 0;
   const fetchImpl: typeof fetch = async (url, init) => {
     if (String(url).includes("horizon-testnet")) {
+      if (String(url).endsWith("/ledgers?order=desc&limit=1")) return json({ _embedded: { records: [{ sequence: 6330212, base_reserve_in_stroops: 5_000_000 }] } });
       if (mode === "network") throw new TypeError("Blocked Horizon");
       if (mode === "timeout") return new Promise<Response>(() => {});
       if (mode === "404") return json({}, 404, 6330210);

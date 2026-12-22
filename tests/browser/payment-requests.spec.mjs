@@ -118,11 +118,12 @@ async function payerWallet(page, address) {
   await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (path === '/ledgers') return route.fulfill({ json: { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: '5000000' }] } } });
     if (request.method() !== 'GET' || path.startsWith('/transactions')) { sent.push(`${request.method()} ${path}`); await route.abort(); return; }
     const account = path.split('/').pop();
     const issued = account === payerWithAsset ? [{ asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuer, balance: '100.0000000' }]
       : account === payerWithLookalike ? [{ asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: otherIssuer, balance: '100.0000000' }] : [];
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, sequence: '1000', balances: [...issued, { asset_type: 'native', balance: '50.0000000' }] }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account_id: account, sequence: '1000', subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [...issued, { asset_type: 'native', balance: '50.0000000', selling_liabilities: '0' }] }) });
   });
   return sent;
 }
