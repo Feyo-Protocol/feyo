@@ -3,5 +3,11 @@
   "/docs": 160000,
   "/app": 365000,
   "/app/requests": 370000,
-  "/app/inspect": 235000
+  "/app/inspect": 235000,
+  "/app/batch": 420000,
+  "/app/recipients": 300000,
+  "/app/activity": 300000,
+  "/app/assets": 300000,
+  "/app/receipt": 300000,
+  "/learn/practice": 300000
 }

@@ -16,7 +16,9 @@ export default defineConfig({
   testDir: './tests/browser',
   testMatch: '*.spec.mjs',
   forbidOnly: !!process.env.CI,
-  workers: process.env.CI ? 1 : undefined,
+  fullyParallel: true,
+  retries: 0,
+  workers: process.env.CI ? 2 : undefined,
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure'

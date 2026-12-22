@@ -1,5 +1,15 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — Issues #187, #188, #189 and #190
+
+- Branch `feat/issues-187-188-189-190-i18n-performance-ci` is based on upstream/main SHA `b6ca097`. It is not merged or deployed. The implementation adds Arabic/RTL locale switching and bidirectional isolation, completes the French and Arabic message-key sets in the existing i18n bundle, adds an i18n completeness guard, restores page-budget enforcement and budget reporting, and splits CI into build, base checks, parallel browser-engine jobs and a required aggregate `checks` job.
+- **#187:** French remains opt-in and stored only as a language preference. The locale bundle is now complete at the existing 46-key scope, and CI checks that French, Arabic and English remain key-complete. This is a message-bundle guard, not a claim that every legacy workspace sentence has been translated.
+- **#188:** Arabic is selectable without reload; `html` switches to `rtl` and `lang=ar`, while `bdi` values retain LTR direction and isolation. A cross-browser test covers the switch and isolated payment-value behavior.
+- **#189:** `continue-on-error` is removed, newer application routes receive budgets, and the budget script reports oversized script files. Safety/saved-attempt loading behavior was not changed.
+- **#190:** Playwright disables retries, enables full parallelism and CI runs Chromium, Firefox, WebKit and mobile-Chrome as separate matrix jobs. The aggregate `checks` job fails on any cancelled or unsuccessful required part.
+- **Validation:** Node 22.23.3 lint, i18n completeness, docs links/API/search, Next type generation, TypeScript and the production build passed locally. `npm ci` passed. Chromium cross-browser navigation/overflow/RTL tests passed 6/6. The full unit suite reported 557 passes, 5 failures and 1 skip in unchanged create-account/RPC recorded assertions; these failures are not attributed to this i18n/CI/performance change. Local page-weight evidence ran after Chromium installation and measured `/` 155278, `/docs` 160052, `/app` 392123, `/app/requests` 392670, `/app/inspect` 237007, `/app/batch` 346515, `/app/recipients` 161953, `/app/activity` 342600, `/app/assets` 175880, `/app/receipt` 173252 and `/learn/practice` 154043 gzip bytes. These routes remain over their existing/added budgets, so the performance acceptance criterion is not complete.
+- **Next:** add route-level code splitting and/or verify an acceptable non-custodial refactor that brings measured gzip bundles under every existing budget before converting page weights into merged-complete work. The PR is open upstream as #214; inspect all upstream CI jobs and fix concrete regressions only. Do not claim #189 complete until every page budget passes, and do not claim #190 complete until five no-retry upstream runs and a deliberate-failure aggregate check are documented.
+
 ## 2026-12-22 — Issues #160, #161, #166 and #167 (combined implementation)
 
 - Branch: `feat/issues-160-161-166-167`, based on upstream `main`; implementation is local and not merged or deployed.
