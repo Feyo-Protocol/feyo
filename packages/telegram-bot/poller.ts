@@ -36,6 +36,16 @@ export async function runBot(options: RunBotOptions): Promise<void> {
     return response.json();
   };
 
+  options.deps.watches?.setNotifier(async (chatId, payment) => {
+    const asset = payment.asset.type === "native"
+      ? "XLM"
+      : `${payment.asset.code} (issuer ${payment.asset.issuer})`;
+    await call("sendMessage", {
+      chat_id: chatId,
+      text: `INCOMING PAYMENT SEEN: ${payment.amount} ${asset} from ${payment.from}. Operation ${payment.operationId}. This is a read-only Testnet ledger observation, not verified payment evidence.\n\nStellar Testnet, no real value.`,
+    });
+  });
+
   let offset = 0;
   let failures = 0;
   while (!options.signal.aborted) {

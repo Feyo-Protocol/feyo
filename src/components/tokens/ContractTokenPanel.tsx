@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
 import { addSavedToken, readContractToken, parseSavedTokens, removeSavedToken, serializeSavedTokens, TOKEN_STORAGE_KEY, type ContractTokenView } from "@/lib/stellar/contract-tokens";
 
 type TokenState = { contract: string; view?: ContractTokenView; error?: string; loading?: boolean };
@@ -46,7 +47,7 @@ export function ContractTokenPanel({ account }: { account?: string }) {
     <p>Add a Testnet contract address to read its name, symbol, decimals and exact balance. Soroban simulation is used; nothing is signed or submitted. Contract text is untrusted, so the address is always shown.</p>
     <div className="form-row"><div><label htmlFor="token-contract">Token contract address</label><input id="token-contract" value={input} onChange={(event) => setInput(event.target.value)} placeholder="C…" spellCheck={false} /></div><button type="button" className="refresh-button" disabled={!account} onClick={add}>Add token</button></div>
     {!account ? <p>Connect a Testnet account to read token balances.</p> : states.length === 0 ? <p>No contract tokens saved in this browser.</p> : <ul>{states.map((state) => <li key={state.contract}>
-      {state.loading ? <span>Reading <code>{state.contract}</code>…</span> : state.view ? <><strong>{state.view.symbol} · {state.view.name}</strong> — {state.view.balance} (decimals {state.view.decimals})<br /><code>{state.contract}</code></> : <><strong>Token unavailable</strong> — {state.error}<br /><code>{state.contract}</code></>}
+      {state.loading ? <span>Reading <code>{state.contract}</code>…</span> : state.view ? <><strong>{state.view.symbol} · {state.view.name}</strong> — <SensitiveAmount value={state.view.balance} /> (decimals {state.view.decimals})<br /><code>{state.contract}</code></> : <><strong>Token unavailable</strong> — {state.error}<br /><code>{state.contract}</code></>}
       <button type="button" className="refresh-button" onClick={() => reload(state.contract)}>Refresh</button>{<button type="button" className="refresh-button" onClick={() => persist(removeSavedToken(saved, state.contract))}>Remove</button>}
     </li>)}</ul>}
     <p role="status">{notice}</p>

@@ -19,7 +19,11 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: feyo-next-build
-          path: .next
+          path: |
+            .next
+            !.next/cache
+          # .next is a hidden directory; the pinned action skips those by default.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 

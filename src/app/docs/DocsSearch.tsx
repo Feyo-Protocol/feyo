@@ -131,7 +131,7 @@ export default function DocsSearch() {
       </div>
 
       {expanded && (
-        <div className="absolute inset-inline-start-0 inset-inline-end-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl sm:inset-inline-end-auto sm:w-[min(26rem,90vw)]">
+        <div className="absolute start-0 end-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl sm:end-auto sm:w-[min(26rem,90vw)]">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2 text-xs text-[var(--muted)]">
             <p aria-live="polite" aria-atomic="true">
               {results.length === 0

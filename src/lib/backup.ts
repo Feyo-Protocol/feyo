@@ -1,3 +1,4 @@
+import { watchedAccountsKey, validWatchedAccounts } from "./stellar/watched-accounts";
 import { readSmartWalletDeploymentAttempt } from "./stellar/smart-wallet";
 import { contactKey, validContacts } from "./payments/contacts";
 import { groupKey, validStoredGroups } from "./payments/recipient-groups";
@@ -34,6 +35,7 @@ function validated(key: string, raw: string): boolean {
       return data?.version === 1 && validContacts(data.contacts);
     }
     if (key === groupKey) return validStoredGroups(raw);
+    if (key === watchedAccountsKey) return validWatchedAccounts(raw);
     const account = accountFor(key);
     if (!account) return false;
     const storage = { getItem: (requested: string) => requested === key ? raw : null };
@@ -67,7 +69,7 @@ export async function exportBackup(storage: ReadStorage, password: string): Prom
   const records: RecordMap = Object.create(null);
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
-    if (!key || (key !== contactKey && key !== groupKey && !accountFor(key))) continue;
+    if (!key || (key !== contactKey && key !== groupKey && key !== watchedAccountsKey && !accountFor(key))) continue;
     const raw = storage.getItem(key);
     if (raw === null || !validated(key, raw)) throw Error("A local record is invalid; resolve it before exporting.");
     records[key] = raw;

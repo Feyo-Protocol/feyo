@@ -13,6 +13,7 @@ const navigation = [
   { href: "/docs/stellar", label: "Stellar" },
   { href: "/docs/payments", label: "Payment intents" },
   { href: "/docs/payment-requests", label: "Payment requests" },
+  { href: "/docs/playground", label: "Developer playground" },
   { href: "/docs/issued-assets", label: "Issued assets" },
   { href: "/docs/api", label: "Developer API" },
   { href: "/docs/reference/verifier", label: "Verifier reference" },
