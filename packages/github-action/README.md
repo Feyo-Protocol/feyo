@@ -38,4 +38,4 @@ Only fixed internal status strings are written to logs, outputs and job
 summary. There is no shell interpolation of input values.
 
 This is an unverified draft. Local fake-Horizon test code has been added, but
-the local fake-Horizon workflow invokes the checker core for both modes, but a full action-level fixture workflow, command-injection regression and CI evidence still need completion. No tests or builds have been run.
+the local fake-Horizon workflow is configured to invoke the composite action in both modes and exercise the checker core. It has not been run. Mismatch and unavailable action-level cases, an explicit command-injection assertion and CI evidence still need completion. No tests or builds have been run.
