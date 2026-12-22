@@ -53,6 +53,10 @@ Update the living roadmap after significant changes, and ensure the public MDX r
 - Do not change API contracts, network scope, wallet permissions, deployment settings or product claims without tests and clear documentation.
 - Preserve the protected `main`; develop on named branches and use pull requests. Do not force-push others' branches or overwrite contributor work. Ask for permission before merging or deploying unless already expressly authorized.
 
+## Maintainer CI policy — 2026-12-22
+
+CI is advisory for merges into `main`, by the maintainer's explicit instruction. Keep workflows running and report failures and pending checks honestly; a failed or unfinished check does not by itself block a maintainer-authorized merge. Preserve PR-based changes, contributor authorship, force-push/deletion protection and all payment/network/signing correctness rules. This does not install automatic merging of newly opened PRs. A maintainer may explicitly require particular validation for an individual change.
+
 ## Verification checklist
 
 Use the Node version declared by `.nvmrc` and `package.json` on the current branch. For the in-progress milestone, Node 22.23.3 is the reported CI baseline; **verify against the actual files before relying on this number**.

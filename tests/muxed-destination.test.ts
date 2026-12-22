@@ -77,10 +77,12 @@ test("preview loads the base G account but encodes and decodes the full muxed re
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return json({
       account_id: source, sequence: "10", thresholds: { med_threshold: 1 },
       signers: [{ key: source, type: "ed25519_public_key", weight: 1 }],
-      balances: [{ asset_type: "native", balance: "100.0000000" }],
+      subentry_count: 0, num_sponsoring: 0, num_sponsored: 0,
+      balances: [{ asset_type: "native", balance: "100.0000000", selling_liabilities: "0" }],
     });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${BASE}`) return json({ account_id: BASE, balances: [] });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/fee_stats`) return json({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } });
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) return json({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } });
     throw new Error(`Unexpected Horizon URL: ${url}`);
   };
   const result = await buildUnsignedTestnetPaymentPreview(source, intentResult.intent, { fetchImpl, now: () => now });
@@ -159,6 +161,7 @@ test("issued muxed preview preserves the full destination while RPC reads exact 
   assert.ok(result.ok);
   const requested = new Set<string>();
   const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) return json({ _embedded: { records: [{ sequence: 100, base_reserve_in_stroops: 5_000_000 }] } });
     if (String(input).startsWith(STELLAR_TESTNET_HORIZON_URL)) return json({}, 503);
     assert.equal(String(input), ACCOUNT_RPC_URL);
     const request = JSON.parse(String(init?.body));

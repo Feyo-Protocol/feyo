@@ -1,0 +1,24 @@
+name: PHP verifier
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  php-verifier:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.2", "8.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl
+          coverage: none
+      - run: php -l packages/verifier-php/src/Verifier.php
+      - run: php -l packages/verifier-php/examples/receiving-page/index.php
+      - run: php -l packages/verifier-php/examples/receiving-page/receiver.php
+      - run: php packages/verifier-php/tests/run.php

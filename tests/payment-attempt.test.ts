@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createPaymentIntent } from "../src/lib/payments/intent";
+import type { PaymentMemo } from "../src/lib/payments/memo";
 import {
+  paymentAttemptStorageKey,
   persistSignedTestnetPaymentAttempt,
   readTestnetPaymentAttempt,
   reconcileTestnetPaymentAttempt,
@@ -27,19 +29,21 @@ function storage() {
   };
 }
 
-async function signedFixture(store = storage()) {
+async function signedFixture(store = storage(), memo?: PaymentMemo) {
   const intent = createPaymentIntent({
     intentId: "pi_attempt01", idempotencyKey: "attempt-key-00001", createdAt: now.toISOString(),
     destination, amount: "1.0000001", asset: { type: "native", code: "XLM" }, network: "testnet",
+    ...(memo === undefined ? {} : { memo }),
   });
   assert.ok(intent.ok);
   const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, {
     now: () => now,
     fetchImpl: (async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
       if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
       if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
+      if (url.endsWith("/ledgers?order=desc&limit=1")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } }), { status: 200 });
       throw Error(`Unexpected URL ${url}`);
     }) as typeof fetch,
   });
@@ -66,10 +70,13 @@ function horizon(attempt: StoredTestnetPaymentAttempt, behavior: "missing" | "ve
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 123, successful: behavior === "verified", created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
+      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
       return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
+    }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) {
+      return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) {
       return new Response(JSON.stringify({ _embedded: { records: [{ id: "456", transaction_hash: attempt.transactionHash, transaction_successful: true, type: "payment", source_account: source, from: source, to: destination, amount: "1.0000001", asset_type: "native" }] } }), { status: 200 });
@@ -98,6 +105,9 @@ test("signed attempt persists exact hash before broadcast and blocks changed or 
 
 test("saved native-XLM v1 attempts remain readable after v2 asset binding", async () => {
   const { attempt, store } = await signedFixture();
+  const current = readTestnetPaymentAttempt(store, source);
+  assert.equal(current.status, "stored");
+  if (current.status === "stored") assert.equal(current.attempt.version, 2);
   const legacy: StoredTestnetPaymentAttempt = { ...attempt, version: 1, asset: undefined,
     intentFingerprint: [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination,
       attempt.amountStroops, attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime,
@@ -107,6 +117,32 @@ test("saved native-XLM v1 attempts remain readable after v2 asset binding", asyn
   const loaded = readTestnetPaymentAttempt(store, source);
   assert.equal(loaded.status, "stored");
   if (loaded.status === "stored") assert.equal(loaded.attempt.version, 1);
+});
+
+test("memo attempt v4 binds memo type and exact value to the saved envelope", async () => {
+  const { attempt, store } = await signedFixture(storage(), { type: "text", value: "invoice🙂" });
+  assert.equal(attempt.version, 4);
+  assert.deepEqual(attempt.memo, { type: "text", value: "invoice🙂" });
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
+  const key = paymentAttemptStorageKey(source);
+  store.values.set(key, JSON.stringify({ ...attempt, memo: { type: "text", value: "changed" } }));
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "invalid");
+});
+
+test("missing latest reserve blocks native broadcast before POST", async () => {
+  const { attempt, store } = await signedFixture();
+  const posts: string[] = [];
+  const base = horizon(attempt, "missing", posts);
+  const fetchImpl: typeof fetch = async (input, init) => {
+    if (String(input).endsWith("/ledgers?order=desc&limit=1")) return new Response(JSON.stringify({ _embedded: { records: [] } }), { status: 200 });
+    return base(input, init);
+  };
+  const result = await submitPersistedTestnetPaymentAttempt(attempt, {
+    storage: store, confirmWallet: async () => true, fetchImpl,
+    withLock: async (_name, work) => work(),
+  });
+  assert.equal(result.status, "blocked");
+  assert.equal(posts.length, 0);
 });
 
 test("submission checks wallet and exact hash, then posts only the saved XDR", async () => {
@@ -251,10 +287,13 @@ test("a POST that ignores abort still ends at a bounded uncertain state", async 
         return new Promise<Response>(() => undefined);
       }
       if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-        return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10" }), { status: 200 });
+        return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
       }
       if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
         return new Response(JSON.stringify({ account_id: destination, data: {} }), { status: 200 });
+      }
+      if (String(input) === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) {
+        return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } }), { status: 200 });
       }
       assert.equal(String(input), `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}`);
       return new Response(null, { status: 404 });

@@ -1,3 +1,4 @@
+import { createPaymentIntent } from "../src/lib/payments/intent";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -93,10 +94,12 @@ test("verifyTestnetPayment: returns opaque evidence for one exact successful nat
     ledger: 123456,
     ledgerClosedAt: "2026-11-20T10:00:00Z",
     operationId: "123456789",
+    operationType: "payment",
     source: SOURCE,
     destination: DESTINATION,
     amountStroops: "125000000",
     asset: { type: "native", code: "XLM" },
+    memo: null,
     verifiedAt: "2026-11-20T10:01:00.000Z",
   });
   assert.equal(Object.isFrozen(result.evidence), true);
@@ -119,6 +122,23 @@ test("verifyTestnetPayment: verifies issued assets by exact code and issuer", as
   if (result.status === "verified") {
     assert.deepEqual(result.evidence.asset, { type: "issued", code: "USDC", issuer: ISSUER });
   }
+});
+
+test("verifyTestnetPayment: compares exact text and ID memos and includes fresh memo evidence", async () => {
+  const text = await verifyTestnetPayment(expected({ memo: { type: "text", value: "invoice🙂" } }), {
+    client: client({ getTransaction: async () => jsonResponse({ ...transactionFixture, memo_type: "text", memo: "invoice🙂" }) }),
+  });
+  assert.equal(text.status, "verified");
+  if (text.status === "verified") assert.deepEqual(text.evidence.memo, { type: "text", value: "invoice🙂" });
+
+  const mismatched = await verifyTestnetPayment(expected({ memo: { type: "id", value: "0" } }), {
+    client: client({ getTransaction: async () => jsonResponse({ ...transactionFixture, memo_type: "id", memo: "1" }) }),
+  });
+  assert.equal(mismatched.status, "mismatched");
+  if (mismatched.status === "mismatched") assert.ok(mismatched.mismatches.includes("memo"));
+
+  const noMemo = await verifyTestnetPayment(expected({ memo: null }), { client: client() });
+  assert.equal(noMemo.status, "verified");
 });
 
 test("verifyTestnetPayment: rejects incorrect source, destination, amount, asset code, and issuer", async () => {
@@ -517,4 +537,17 @@ test("verifyTestnetPaymentWithTimeout forwards caller cancellation", async () =>
   const result = await pending;
   assert.equal(result.status, "unavailable");
   if (result.status === "unavailable") assert.match(result.details ?? "", /Context changed/);
+});
+
+test("a verified intent cannot reuse trusted evidence for a different memo", async () => {
+  const result = await verifyTestnetPayment(expected({ memo: { type: "text", value: "invoice" } }), {
+    client: client({ getTransaction: async () => jsonResponse({ ...transactionFixture, memo_type: "text", memo: "invoice" }) }),
+  });
+  assert.equal(result.status, "verified");
+  if (result.status !== "verified") return;
+  const input = { intentId: "pi_memoevidence01", idempotencyKey: "memo-evidence-key-0001",
+    amount: "12.5", asset: { type: "native" as const, code: "XLM" as const }, destination: DESTINATION,
+    network: "testnet" as const, status: "verified" as const, verification: result.evidence };
+  assert.equal(createPaymentIntent({ ...input, memo: { type: "text", value: "different" } }).ok, false);
+  assert.equal(createPaymentIntent({ ...input, memo: { type: "text", value: "invoice" } }).ok, true);
 });

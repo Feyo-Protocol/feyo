@@ -44,18 +44,23 @@ export function VerifiedPaymentReceipt({ evidence }: VerifiedPaymentReceiptProps
   return (
     <section className="verified-receipt" aria-label="Verified Testnet payment receipt" data-testid="verified-receipt">
       <p className="verified-receipt__eyebrow">INDEPENDENT LEDGER EVIDENCE</p>
-      <h4>Testnet payment record</h4>
-      <p>This record was created from a successful payment operation checked against Stellar Testnet Horizon. It does not prove who operated either wallet or that goods, fiat, or a Mainnet payment were delivered.</p>
+      <h4>{receipt.operationType === "create_account" ? "Testnet account-creation record" : "Testnet payment record"}</h4>
+      {receipt.operationType === "create_account" ? (
+        <p>Creates a new account with XLM. This record was created from a successful <code>create_account</code> operation checked against Stellar Testnet Horizon; it is not a payment to an existing account.</p>
+      ) : (
+        <p>This record was created from a successful payment operation checked against Stellar Testnet Horizon. It does not prove who operated either wallet or that goods, fiat, or a Mainnet payment were delivered.</p>
+      )}
       <dl className="verified-receipt__details">
         <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
         <div><dt>Amount</dt><dd>{receipt.amount} {receipt.asset.code}</dd></div>
+        <div><dt>Memo</dt><dd>{receipt.memo === null ? "None" : receipt.memo.type === "text" ? `Text: ${receipt.memo.value}` : `ID: ${receipt.memo.value}`}</dd></div>
         {receipt.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{receipt.asset.issuer}</code></dd></div>}
         <div><dt>Ledger</dt><dd>{receipt.ledger}</dd></div>
         <div><dt>Ledger closed</dt><dd>{receipt.ledgerClosedAt}</dd></div>
         <div><dt>Verified at</dt><dd>{receipt.verifiedAt}</dd></div>
         <div><dt>Verification source</dt><dd>Stellar Testnet Horizon</dd></div>
         <div><dt>Transaction hash</dt><dd><code>{receipt.transactionHash}</code></dd></div>
-        <div><dt>Payment operation</dt><dd>{receipt.operationId}</dd></div>
+        <div><dt>Ledger operation</dt><dd>{receipt.operationType === "create_account" ? "Creates a new account (create_account)" : "Payment"} · {receipt.operationId}</dd></div>
         <div><dt>Source</dt><dd><code>{receipt.source}</code></dd></div>
         <div><dt>Destination</dt><dd><code>{receipt.destination}</code>{destination?.muxedId !== undefined && <small>Muxed destination · base account <code>{destination.baseAddress}</code> · recipient ID <code>{destination.muxedId}</code></small>}</dd></div>
       </dl>
