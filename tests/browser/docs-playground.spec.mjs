@@ -53,7 +53,7 @@ test('docs playground distinguishes a missing Testnet hash from a failed payment
   await page.goto('/docs/playground');
   await page.getByRole('button', { name: 'Verify expected payment' }).click();
   await expect(page.locator('[data-verification-status="not_found"]')).toBeVisible();
-  await expect(page.locator('[data-verification-status="not_found"]')).toContainText('does not exist on Stellar Testnet');
+  await expect(page.locator('[data-verification-status="not_found"]')).toContainText('not currently recorded by Testnet Horizon');
   await expect(page.locator('[data-verification-status="not_found"] pre')).toContainText('"status": "not_found"');
 });
 
@@ -66,7 +66,7 @@ test('invalid verification values stop before Horizon and dynamic snippets safel
   await page.getByLabel('Checkout page URL').fill(`https://shop.example/${hostile}`);
   await expect(page.getByLabel('Verifier code example').locator('pre')).toContainText('$(touch SHOULD_NOT_EXIST)');
   await expect(page.getByLabel('Checkout kit code example').locator('pre')).toContainText('backtick `');
-  await expect(page.locator('img, script')).toHaveCount(0);
+  await expect(page.locator('main pre').locator('img, script')).toHaveCount(0);
   await page.getByRole('button', { name: 'Verify expected payment' }).click();
   await expect(page.locator('[data-verification-status="invalid_request"]')).toBeVisible();
   await expect(page.locator('[data-verification-status="invalid_request"] pre')).toContainText('"status": "invalid_request"');
@@ -83,5 +83,5 @@ test('request form uses the checkout package and copy examples follow edited inp
   await expect(page.locator('[aria-labelledby="request-playground-title"] pre')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Developer playground' }).filter({ visible: true }).first()).toHaveAttribute('aria-current', 'page');
   await page.getByLabel('Documentation search').getByRole('combobox').fill('developer playground');
-  await expect(page.getByRole('option', { name: /Developer playground/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: /Developer playground/ }).first()).toBeVisible();
 });

@@ -26,6 +26,8 @@ test('deleting saved data and changing the hide setting update another tab', asy
   await page.evaluate(({ contactsKey }) => localStorage.setItem(contactsKey, JSON.stringify({ version: 1, contacts: [{ label: 'Recipient', address: 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ' }] })), { contactsKey });
   await expect(secondTab.getByTestId('privacy-category-contacts')).toContainText('1 saved item');
 
+  // Storage events only reach other tabs, so reload the tab that wrote the fixture.
+  await page.reload();
   const contacts = page.getByTestId('privacy-category-contacts');
   await contacts.getByRole('button', { name: 'Delete Saved contacts' }).click();
   await contacts.getByRole('button', { name: 'Confirm delete' }).click();
@@ -58,8 +60,11 @@ test('hide amounts is remembered across workspace routes and never masks explici
     await page.goto(route);
     await expect.poll(() => page.evaluate(({ hideKey }) => localStorage.getItem(hideKey), { hideKey })).toBe('hidden');
   }
+  await page.goto('/app/requests');
   await expect(page.locator('#request-amount')).toHaveAttribute('type', 'password');
-  await expect(page.locator('#batch-csv')).toHaveAttribute('disabled', '');
+  await page.goto('/app/batch');
+  await expect(page.locator('#batch-csv')).toBeDisabled();
+  await page.goto('/app/privacy');
   await expect(page.getByRole('checkbox', { name: 'Hide balances and amounts' })).toBeChecked();
 });
 

@@ -8,6 +8,8 @@ test("unpacked extension previews only the chosen Testnet request", async () => 
   const extension = resolve("packages/browser-extension");
   const context = await chromium.launchPersistentContext(profile, {
     headless: true,
+    // Extensions need full Chromium; the default headless shell cannot load them.
+    channel: "chromium",
     args: ["--disable-extensions-except=" + extension, "--load-extension=" + extension],
   });
   try {
