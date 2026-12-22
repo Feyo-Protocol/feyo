@@ -228,7 +228,8 @@ test('expiring request updates by itself while open and stops filling the paymen
 test('sent requests cover open, expired and closed states, QR, late matches and damaged storage', async ({ page }) => {
   const sender = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
   const lateTxHash = 'cc'.repeat(32);
-  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+  // Context-wide, so the tab opened below is mocked too.
+  await page.context().route('https://horizon-testnet.stellar.org/**', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname.endsWith('/payments')) {
       await route.fulfill({
@@ -304,9 +305,11 @@ test('sent requests cover open, expired and closed states, QR, late matches and 
     });
     localStorage.setItem('feyo.testnet.sent-requests.v1', JSON.stringify(parsed));
   }, recipient);
-  await page.reload();
+  // WebKit stops applying request mocks after a reload, so read the saved list in a fresh tab.
+  const reopened = await page.context().newPage();
+  await reopened.goto('/app/requests');
 
-  const expiredItem = page.locator('[data-testid="sent-request-item"][data-status="expired"]');
+  const expiredItem = reopened.locator('[data-testid="sent-request-item"][data-status="expired"]');
   await expect(expiredItem).toHaveCount(1);
   await expect(expiredItem).toContainText('3.5 XLM');
   await expiredItem.getByRole('button', { name: 'Check matching payments' }).click();
