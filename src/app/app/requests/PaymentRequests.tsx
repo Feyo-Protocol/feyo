@@ -7,8 +7,10 @@ import { createSep7Link, parseSep7Link } from "@/lib/payments/sep7";
 import Workspace from "../Workspace";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 import { PaymentQrScanner } from "@/components/payment/PaymentQrScanner";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 
 export default function PaymentRequests({ asset }: { asset?: { code: string; issuer: string } }) {
+  const { hideBalances } = usePrivacySettings();
   const [fragment, setFragment] = useState<string | null>(null);
   const [destination, setDestination] = useState("");
   const [amount, setAmount] = useState("");
@@ -82,17 +84,17 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
           <label htmlFor="request-asset-issuer">Full asset issuer address</label><input id="request-asset-issuer" autoComplete="off" spellCheck={false} placeholder="G…" value={assetIssuer} onChange={(event) => { edit(); setAssetIssuer(event.target.value); }} />
           <p className="field-help">Codes are case-sensitive. The same code from another issuer is a different asset. Feyo does not check who the issuer is.</p>
         </>}
-        <label htmlFor="request-amount">Exact amount in {assetType === "native" ? "XLM" : "the issued asset"}</label><input id="request-amount" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => { edit(); setAmount(event.target.value); }} />
+        <label htmlFor="request-amount">Exact amount in {assetType === "native" ? "XLM" : "the issued asset"}</label><input id="request-amount" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => { edit(); setAmount(event.target.value); }} />
         <p className="field-help">Stellar Testnet · {assetType === "native" ? "Native XLM" : "Exact code and issuer"} · Up to 7 decimal places</p>
         <button className="create-draft-button" type="submit">Create request link</button>
       </form>
       <p role="status">{feedback}</p>
-      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a><PaymentQr value={link} label="QR code for this Testnet payment request" /></div>}
-      {sep7Link && <div className="draft-form">
+      {link && <div className="draft-form">{hideBalances ? <p>Request link and QR are hidden by your privacy setting. Turn off hiding to view or copy this request.</p> : <><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a><PaymentQr value={link} label="QR code for this Testnet payment request" /></>}</div>}
+      {sep7Link && <div className="draft-form">{hideBalances ? <p>SEP-7 payment link hidden by your privacy setting.</p> : <>
         <label htmlFor="generated-sep7">SEP-7 payment link</label>
         <textarea id="generated-sep7" readOnly value={sep7Link} rows={3} />
         <button type="button" className="refresh-button" onClick={() => void copy(sep7Link)}>Copy SEP-7 link</button>
-      </div>}
+      </>}</div>}
       <form className="draft-form" onSubmit={(event) => {
         event.preventDefault();
         const result = parseSep7Link(incomingLink.trim());

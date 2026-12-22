@@ -9,6 +9,7 @@ import { clearResolvedPath, pathAttemptStorageKey, readPathAttempt, persistSigne
   submitPersistedPath, reconcilePath,
   type PathAttemptLookup, type PathOutcome } from "@/lib/stellar/path-attempt";
 import type { StellarAssetBalance } from "@/lib/stellar/account-balances";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 import { VerifiedPathReceipt } from "./VerifiedPathReceipt";
 import { hasOtherTestnetAttempt, testnetAttemptStorageKeys } from "@/lib/stellar/attempt-keys";
 import type { WalletAdapter } from "@/wallet/types";
@@ -34,6 +35,7 @@ export function PathPaymentPanel({
   const [assetType,setAssetType]=useState<"native"|"issued">("native");
   const [code,setCode]=useState("");
   const [issuer,setIssuer]=useState("");
+  const { hideBalances } = usePrivacySettings();
   const [amount,setAmount]=useState("");
   const [slippage,setSlippage]=useState("100");
   const [routes,setRoutes]=useState<StrictReceiveRoute[]>([]);
@@ -177,7 +179,7 @@ export function PathPaymentPanel({
           <input id="path-issuer" value={issuer} onChange={e=>{reset();setIssuer(e.target.value);}}/>
         </>}
         <label htmlFor="path-amount">Exact destination amount</label>
-        <input id="path-amount" value={amount} onChange={e=>{reset();setAmount(e.target.value);}} inputMode="decimal"/>
+        <input id="path-amount" type={hideBalances ? "password" : "text"} value={amount} onChange={e=>{reset();setAmount(e.target.value);}} inputMode="decimal"/>
         <p>Source assets from connected wallet: {sourceAssets.map(label).join("; ")}.
           Code and full issuer identify an issued asset; token symbols alone do not.</p>
         <label htmlFor="path-slippage">Maximum slippage (basis points, 100 = 1%; up to 500 = 5%)</label>

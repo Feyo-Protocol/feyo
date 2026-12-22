@@ -2,6 +2,8 @@
 import { useLocale } from "@/components/LocaleProvider";
 
 import { StatusLink } from "../reliability/StatusLink";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { crossCheckPayment, type RpcComparison } from "../../lib/stellar/rpc-cross-check";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
@@ -53,6 +55,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
   const { t } = useLocale();
   const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
   const [unresolvedConflict, setUnresolvedConflict] = useState<Extract<RpcComparison, { status: "conflict" }> | null>(null);
+  const { hideBalances } = usePrivacySettings();
   const [form, setForm] = useState(initialForm ?? emptyForm);
   const [memoMode, setMemoMode] = useState<"any" | "none" | "text" | "id">(initialForm?.memo === undefined ? "any" : initialForm.memo === null ? "none" : initialForm.memo.type);
   const [memoValue, setMemoValue] = useState(initialForm?.memo && initialForm.memo !== null ? initialForm.memo.value : "");
@@ -244,7 +247,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         </div>
         <div className="verification-field">
           <label htmlFor="verification-amount">{t("amount")}</label>
-          <input id="verification-amount" name="amount" inputMode="decimal" placeholder="0.0000000" value={form.amount} aria-invalid={!!issueFor(issues, "amount")} aria-describedby="verification-amount-help" onChange={(event) => updateField("amount", event.target.value)} />
+          <input id="verification-amount" name="amount" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.0000000" value={form.amount} aria-invalid={!!issueFor(issues, "amount")} aria-describedby="verification-amount-help" onChange={(event) => updateField("amount", event.target.value)} />
           <span className={issueFor(issues, "amount") ? "field-error" : "field-help"} id="verification-amount-help">{issueFor(issues, "amount") ?? "Exact decimal value, up to 7 places"}</span>
         </div>
         <div className="verification-field">
@@ -326,7 +329,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
                 <div><dt>Closed at</dt><dd>{new Date(result.evidence.ledgerClosedAt).toLocaleString()}</dd></div>
                 <div><dt>Source</dt><dd><code title={result.evidence.source}>{shortValue(result.evidence.source)}</code></dd></div>
                 <div><dt>Destination</dt><dd><code title={result.evidence.destination}>{shortValue(result.evidence.destination)}</code></dd></div>
-                <div><dt>Amount</dt><dd>{form.amount} {result.evidence.asset.code}<br /><small>{result.evidence.amountStroops} stroops</small></dd></div>
+                <div><dt>Amount</dt><dd><SensitiveAmount value={form.amount} unit={result.evidence.asset.code} /><br /><small><SensitiveAmount value={result.evidence.amountStroops} unit="stroops" /></small></dd></div>
                 {result.evidence.asset.type === "issued" && <div><dt>Issuer</dt><dd><code title={result.evidence.asset.issuer}>{shortValue(result.evidence.asset.issuer)}</code></dd></div>}
                 <div><dt>Memo</dt><dd>{result.evidence.memo === null ? "None" : result.evidence.memo.type === "text" ? `Text: ${result.evidence.memo.value}` : `ID: ${result.evidence.memo.value}`}</dd></div>
               </dl>

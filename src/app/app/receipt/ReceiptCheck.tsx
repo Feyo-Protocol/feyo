@@ -10,6 +10,7 @@ import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentRece
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
 import { StatusLink } from "@/components/reliability/StatusLink";
 import { PaymentQr } from "@/components/payment/PaymentQr";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
 
 function subscribe(change: () => void) {
   window.addEventListener("hashchange", change);
@@ -101,7 +102,7 @@ function Claim({ fragment }: { fragment: string }) {
         </dd>
         <dt>Amount</dt>
         <dd>
-          {amount} {expected.asset.code} ({expected.asset.type})
+          <SensitiveAmount value={amount} unit={`${expected.asset.code} (${expected.asset.type})`} />
         </dd>
         {Object.hasOwn(expected, "memo") && <>
           <dt>Expected memo</dt>

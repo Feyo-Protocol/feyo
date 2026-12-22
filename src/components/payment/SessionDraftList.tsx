@@ -2,6 +2,8 @@
 
 import { isContractDestination, parseStellarDestination } from "../../lib/stellar/address";
 import { useId, useState } from "react";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 import type { PaymentIntent } from "@/lib/payments/intent";
 
 export interface SessionDraftListProps {
@@ -29,6 +31,7 @@ export function draftAssetLabel(intent: PaymentIntent): string {
  * submitted or verified state, an explorer link or a transaction hash.
  */
 export function SessionDraftList({ drafts, selectedId, onSelect, onClear, onClearAll, feedback }: SessionDraftListProps) {
+  const { hideBalances } = usePrivacySettings();
   const headingId = useId();
   const [pending, setPending] = useState<string | "all" | null>(null);
   const pendingDraft = pending && pending !== "all" ? drafts.find((draft) => draft.intentId === pending) : undefined;
@@ -49,7 +52,7 @@ export function SessionDraftList({ drafts, selectedId, onSelect, onClear, onClea
           <p id={`${headingId}-confirm`}>
             {pending === "all"
               ? `Clear all ${drafts.length} local draft${drafts.length === 1 ? "" : "s"}? This cannot be undone.`
-              : `Clear the ${pendingDraft!.amount.value} ${pendingDraft!.asset.code} draft? Other drafts are kept.`}
+              : hideBalances ? `Clear this ${pendingDraft!.asset.code} local draft? Other drafts are kept.` : `Clear the ${pendingDraft!.amount.value} ${pendingDraft!.asset.code} draft? Other drafts are kept.`}
           </p>
           <div>
             <button
@@ -77,7 +80,7 @@ export function SessionDraftList({ drafts, selectedId, onSelect, onClear, onClea
             return (
               <li key={draft.intentId} className={selected ? "selected" : undefined} data-testid="session-draft">
                 <div className="session-draft-main">
-                  <strong className="session-draft-amount">{draft.amount.value} {draft.asset.code}</strong>
+                  <strong className="session-draft-amount"><SensitiveAmount value={draft.amount.value} unit={draft.asset.code} /></strong>
                   <span className="session-draft-badge">Local draft · Not sent</span>
                 </div>
                 <dl>
@@ -91,14 +94,14 @@ export function SessionDraftList({ drafts, selectedId, onSelect, onClear, onClea
                   <button
                     type="button"
                     aria-pressed={selected}
-                    aria-label={`${selected ? "Selected" : "Select"} draft ${draft.amount.value} ${draft.asset.code} to ${draft.destination}`}
+                    aria-label={`${selected ? "Selected" : "Select"} draft${hideBalances ? "" : ` ${draft.amount.value} ${draft.asset.code}`} to ${draft.destination}`}
                     onClick={() => onSelect(draft.intentId)}
                   >
                     {selected ? "Selected" : "Select"}
                   </button>
                   <button
                     type="button"
-                    aria-label={`Clear draft ${draft.amount.value} ${draft.asset.code} to ${draft.destination}`}
+                    aria-label={`Clear draft${hideBalances ? "" : ` ${draft.amount.value} ${draft.asset.code}`} to ${draft.destination}`}
                     onClick={() => setPending(draft.intentId)}
                   >
                     Clear
