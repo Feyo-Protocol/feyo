@@ -143,7 +143,7 @@ test('requester creates an issued-asset link that opens with the code and full i
   await page.getByRole('button', { name: 'Create request link' }).click();
   await expect(page.getByLabel('Shareable request link')).toHaveValue(new RegExp(`/app/requests#v=2&network=testnet&code=USDC&issuer=${issuer}&to=${recipient}&amount=25.5$`));
   await page.getByRole('link', { name: 'Open request for review' }).click();
-  const panel = page.locator('.request-panel');
+  const panel = page.locator('.request-panel[aria-labelledby="incoming-request-title"]');
   await expect(panel).toContainText('25.5 USDC · Issued asset');
   await expect(panel.locator('code', { hasText: issuer })).toHaveText(issuer);
   await expect(page.locator('.session-drafts')).toContainText('Session drafts (0)');
