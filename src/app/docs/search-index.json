@@ -669,7 +669,7 @@
     "href": "/docs/roadmap#proposed-contribution-onboarding-and-verifier-tools",
     "title": "Roadmap",
     "section": "Proposed contribution: onboarding and verifier tools",
-    "summary": "A contribution for issues #205, #202, #195 and #194 proposes an offline practice"
+    "summary": "PR #212 proposes an offline practice flow for issue #205, a multi-account"
   },
   {
     "href": "/docs/roadmap#contribution-under-review-additional-testnet-tools",

@@ -13,7 +13,7 @@
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
 
-**Proposed on `feat/issues-194-195-202-205-sdk-practice` (2026-12-22; not yet merged or deployed):** Issue #205 adds an offline practice route with a pretend wallet/ledger and four short lessons; #202 adds independent multi-account webhook polling with a durable failed-message queue and manual replay; #195 and #194 add read-only Testnet verifiers for Go and PHP. Each verifier and simulation preserves the distinction between an uncertain submission and independently verified settlement. See the handoff for actual validation and blockers.
+**In PR #212 (2026-12-22; not yet merged or deployed):** Issue #205 adds an offline practice route with a pretend wallet/ledger and four short lessons; #202 adds independent multi-account webhook polling with a durable failed-message queue and manual replay; #195 and #194 add read-only Testnet verifiers for Go and PHP. Each verifier and simulation preserves the distinction between an uncertain submission and independently verified settlement. See the handoff for actual validation and blockers.
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
