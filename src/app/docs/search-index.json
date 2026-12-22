@@ -243,7 +243,7 @@
     "href": "/docs/mcp#permission-first",
     "title": "MCP server",
     "section": "Permission first",
-    "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
+    "summary": "Send amounts as decimal strings, use public addresses only, and provide XDR only when you want it inspected locally by the MCP server. Lookups disclose the requested address or"
   },
   {
     "href": "/docs/mcp#local-policy-gated-proposals",

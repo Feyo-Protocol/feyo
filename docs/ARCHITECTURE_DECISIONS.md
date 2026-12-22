@@ -292,3 +292,15 @@ Spendable checks use exact integer stroops and the latest Testnet reserve. Histo
 **Validation:** Go race tests/vet, watcher state/replay/multi-account tests, and the offline phone-width browser test passed locally. The PHP 8.2/8.3 fixture/syntax workflow is configured but local PHP is unavailable; exact-head CI results remain pending. The full Node suite has five failures in untouched create-account/RPC recorded tests, and the page-weight check reports the homepage above its existing limit. Details are in [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md). PR #212 remains unmerged and undeployed.
 
 **Issue/PR links:** #194, #195, #202, #205; PR #212.
+
+## ADR-026 — Read-only MCP inspection returns bounded, marked ledger data (2026-12-22; proposed in #159)
+
+**Context:** assistants need transaction explanations and account activity, but XDR and Horizon fields may contain user-controlled text, including instructions or secret-key-shaped values.
+
+**Decision:** add local, read-only Testnet MCP tools that reuse the transaction inspector and Horizon activity reader. Strict input and output schemas describe the data contract. Never expose transaction signatures; bound ledger text, mark it as untrusted, redact secret-key-shaped values, and retain unknown activity operations as explicitly unexplained rows. Do not add signing, submission, Mainnet, hosting or dependencies.
+
+**Consequences:** XDR inspection is local; account lookups disclose a public address to Testnet Horizon. MCP consumers must treat marked values as data rather than instructions. The tools do not establish payment settlement or provide authorization.
+
+**Validation:** the official MCP SDK client tests signed-XDR omission, raw and embedded secret refusal/redaction, hostile ledger text, bounded output, paging, unknown operations, strict schemas and the read-only import boundary. Node 22.23.3 package tests pass 6/6; see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for all local checks and unrelated root-suite failures. No live network, wallet or payment actions were used.
+
+**Issue/PR links:** #159; competing proposal #168.
