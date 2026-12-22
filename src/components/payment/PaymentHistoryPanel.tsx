@@ -13,7 +13,7 @@ import {
 } from "@/lib/payments/history";
 import { verifyTestnetPaymentWithTimeout } from "@/lib/stellar/payment-verification";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 
 function browserStorage(): Storage | null {
   try { return window.localStorage; } catch { return null; }

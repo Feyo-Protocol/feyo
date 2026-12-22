@@ -1,5 +1,6 @@
 import { contactKey } from "./payments/contacts";
 import { groupKey, saveRecipients, validStoredGroups } from "./payments/recipient-groups";
+import { watchedAccountsKey } from "./stellar/watched-accounts";
 import { THEME_STORAGE_KEY } from "./theme";
 
 export const HIDE_BALANCES_STORAGE_KEY = "feyo.privacy.hide-balances.v1";
@@ -48,7 +49,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
   { id: "sent-requests", label: "Sent payment requests", description: "Requests you created, with their recipient, exact amount and optional expiry. Deleting them does not cancel a link someone already has.", prefixes: ["feyo.testnet.sent-requests.v1"] },
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
-  { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: ["feyo.testnet.watched-accounts.v1", "feyo.testnet.watch-snapshot.v1"] },
+  { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
 ];
 
@@ -76,7 +77,7 @@ function categoryForKey(key: string): PrivacyStorageCategoryDefinition | undefin
 function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly string[], storage: PrivacyStorageRead): number {
   if (keys.length === 0) return 0;
   // The balance snapshot belongs to the watched list; count accounts, not storage keys.
-  if (category.id === "watched-accounts") keys = [keys.find(key => key.startsWith("feyo.testnet.watched-accounts.")) ?? keys[0]];
+  if (category.id === "watched-accounts") keys = [keys.find(key => key === watchedAccountsKey) ?? keys[0]];
   if (keys.length > 1 || category.id === "attempts" || category.id === "passkey-wallet" || category.id === "preferences") return keys.length;
   const raw = storage.getItem(keys[0]);
   if (raw === null) return 0;

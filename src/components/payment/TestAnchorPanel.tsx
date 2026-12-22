@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import type { WalletAdapter } from "@/wallet/types";
 import { readTestAnchorInfo, type AnchorAssetInfo } from "@/lib/anchors/sep24-info";
 import { TEST_ANCHOR_ORIGIN } from "@/lib/anchors/sep10";

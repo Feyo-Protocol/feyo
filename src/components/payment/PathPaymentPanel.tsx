@@ -9,7 +9,7 @@ import { clearResolvedPath, pathAttemptStorageKey, readPathAttempt, persistSigne
   submitPersistedPath, reconcilePath,
   type PathAttemptLookup, type PathOutcome } from "@/lib/stellar/path-attempt";
 import type { StellarAssetBalance } from "@/lib/stellar/account-balances";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import { VerifiedPathReceipt } from "./VerifiedPathReceipt";
 import { hasOtherTestnetAttempt, testnetAttemptStorageKeys } from "@/lib/stellar/attempt-keys";
 import type { WalletAdapter } from "@/wallet/types";

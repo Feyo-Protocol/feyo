@@ -7,8 +7,8 @@ import { receiptLiveCheckUrl } from "../../lib/payments/bulk-receipts";
 import { parseStellarDestination } from "../../lib/stellar/address";
 import { PaymentQr } from "./PaymentQr";
 import { explorerUrl } from "./status-model";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 
 interface VerifiedPaymentReceiptProps {
   /** Unknown at the UI boundary so copied or caller-built objects fail closed. */
