@@ -203,3 +203,113 @@ test('version 1 XLM links still open as before', async ({ page }) => {
   await expect(page.locator('.request-panel')).toContainText('1.8700001 XLM · Native asset');
   await expect(page.locator('.request-asset-status')).toHaveCount(0);
 });
+
+test('expiring request updates by itself while open and stops filling the payment form', async ({ page }) => {
+  const soonSeconds = Math.floor((Date.now() + 2_500) / 1000);
+  const v3Soon = `#v=3&network=testnet&asset=XLM&to=${recipient}&amount=4.2&expires=${soonSeconds}`;
+  await page.goto('/app/requests' + v3Soon);
+  await expect(page.getByTestId('request-time-left')).toContainText(/left/);
+  const useButton = page.getByRole('button', { name: 'Use request details' });
+  await expect(useButton).toBeEnabled();
+
+  await expect(page.locator('.request-expiry-alert')).toBeVisible({ timeout: 8_000 });
+  await expect(useButton).toBeDisabled();
+  await expect(page.getByTestId('request-time-left')).toContainText('Expired');
+  await expect(page.locator('#recipient')).toHaveValue('');
+  await expect(page.locator('#amount')).toHaveValue('');
+
+  // Far-future links stay open without 32-bit timer overflow.
+  const farFutureSeconds = Math.floor(Date.parse('2500-01-01T00:00:00.000Z') / 1000);
+  await page.goto(`/app/requests#v=3&network=testnet&asset=XLM&to=${recipient}&amount=9&expires=${farFutureSeconds}`);
+  await expect(page.getByTestId('request-time-left')).toContainText(/years left/);
+  await expect(page.getByRole('button', { name: 'Use request details' })).toBeEnabled();
+});
+
+test('sent requests cover open, expired and closed states, QR, late matches and damaged storage', async ({ page }) => {
+  const sender = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
+  const lateTxHash = 'cc'.repeat(32);
+  await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith('/payments')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          _embedded: {
+            records: [
+              {
+                id: '501',
+                paging_token: '501',
+                transaction_hash: lateTxHash,
+                transaction_successful: true,
+                type: 'payment',
+                from: sender,
+                to: recipient,
+                amount: '3.5000000',
+                asset_type: 'native',
+                created_at: '2099-01-01T00:00:00.000Z',
+              },
+            ],
+          },
+        }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, body: '{}' });
+  });
+
+  await page.goto('/app/requests');
+  await page.evaluate(() => {
+    localStorage.setItem('feyo.testnet.sent-requests.v1', '{broken-json');
+  });
+  await page.reload();
+  await expect(page.getByText(/damaged and could not be read/)).toBeVisible();
+
+  // Damaged saved data does not stop creating a new open request.
+  await page.getByLabel('Recipient public address').fill(recipient);
+  await page.getByLabel('Exact amount in XLM').fill('12');
+  await page.getByLabel('Expiry (optional)').selectOption('15m');
+  await page.getByRole('button', { name: 'Create request link' }).click();
+  await expect(page.getByLabel('Shareable request link')).toHaveValue(/#v=3&/);
+
+  const items = page.getByTestId('sent-request-item');
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toHaveAttribute('data-status', 'open');
+  await expect(items.first()).toContainText('12 XLM');
+
+  // Toggle QR code on the open sent request.
+  await items.first().getByRole('button', { name: 'Show QR code' }).click();
+  await expect(items.first().getByRole('img', { name: /QR code for 12 XLM sent request/ })).toBeVisible();
+
+  // Close the open request and verify persistence across reload.
+  await items.first().getByRole('button', { name: 'Close request' }).click();
+  await expect(items.first()).toHaveAttribute('data-status', 'closed');
+  await page.reload();
+  await expect(items.first()).toHaveAttribute('data-status', 'closed');
+
+  // Seed an expired sent request alongside the closed one and check late payment matching.
+  await page.evaluate((dest) => {
+    const raw = localStorage.getItem('feyo.testnet.sent-requests.v1');
+    const parsed = JSON.parse(raw);
+    parsed.requests.push({
+      id: 'expired-req-1',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      request: {
+        destination: dest,
+        amount: '3.5',
+        network: 'testnet',
+        asset: 'XLM',
+        expiresAt: '2026-12-20T11:00:00.000Z',
+      },
+    });
+    localStorage.setItem('feyo.testnet.sent-requests.v1', JSON.stringify(parsed));
+  }, recipient);
+  await page.reload();
+
+  const expiredItem = page.locator('[data-testid="sent-request-item"][data-status="expired"]');
+  await expect(expiredItem).toHaveCount(1);
+  await expect(expiredItem).toContainText('3.5 XLM');
+  await expiredItem.getByRole('button', { name: 'Check matching payments' }).click();
+  await expect(expiredItem).toContainText('Arrived after expiry (late match)');
+  await expect(expiredItem).toContainText(lateTxHash);
+});

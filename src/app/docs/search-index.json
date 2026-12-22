@@ -123,7 +123,7 @@
     "href": "/docs/getting-started#try-the-workspace-on-stellar-testnet",
     "title": "Getting started",
     "section": "Try the workspace on Stellar Testnet",
-    "summary": "This walkthrough takes you through the /app workspace end to end on Stellar Testnet. Testnet XLM has no monetary value. Never paste or share a secret key or recovery phrase wit"
+    "summary": "Want to learn the steps without a wallet, internet access to Stellar, or test funds? Start with offline payment practice. It uses fake data and cannot sign or send a payment."
   },
   {
     "href": "/docs/getting-started#1-install-freighter-and-switch-to-testnet",
@@ -279,7 +279,13 @@
     "href": "/docs/payment-requests#what-the-link-means",
     "title": "Testnet payment requests",
     "section": "What the link means",
-    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from bein"
+    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Anyone can edit a link, so expiry is a reminder for honest payers, not "
+  },
+  {
+    "href": "/docs/payment-requests#expiry-and-sent-requests",
+    "title": "Testnet payment requests",
+    "section": "Expiry and sent requests",
+    "summary": "Expiry is a reminder only: anyone can change or remove the expires field in a link, and the Stellar network does not enforce link expiry. Time remaining uses the viewer's devic"
   },
   {
     "href": "/docs/payment-requests#link-format",
@@ -406,6 +412,12 @@
     "title": "Payment intents",
     "section": "Receipt QR links (#95)",
     "summary": "The receipt page renders an offline QR code for its complete receipt claim"
+  },
+  {
+    "href": "/docs/payments#printable-receipts-and-bulk-checking",
+    "title": "Payment intents",
+    "section": "Printable receipts and bulk checking",
+    "summary": "Only a freshly verified receipt renders a print layout and Print receipt action. The print stylesheet targets A4 and US Letter with full addresses, exact amount, ledger time, t"
   },
   {
     "href": "/docs/payments#strict-receive-testnet-path-payments-92",
@@ -748,6 +760,12 @@
     "title": "Roadmap",
     "section": "",
     "summary": "Feyo is an independent open-source Stellar payments project. We are building it for long-term ecosystem usefulness, not a single event. The phases below describe our direction,"
+  },
+  {
+    "href": "/docs/roadmap#proposed-contribution-onboarding-and-verifier-tools",
+    "title": "Roadmap",
+    "section": "Proposed contribution: onboarding and verifier tools",
+    "summary": "PR #212 proposes an offline practice flow for issue #205, a multi-account"
   },
   {
     "href": "/docs/roadmap#contribution-under-review-additional-testnet-tools",

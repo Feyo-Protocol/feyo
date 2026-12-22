@@ -2,6 +2,7 @@
 export const LOCAL_ORIGIN = "http://localhost:3000";
 export const PUBLIC_ROUTES = [
   "/", "/docs", "/docs/getting-started", "/docs/architecture",
+  "/learn/practice",
   "/docs/stellar", "/docs/payments", "/docs/api", "/docs/reference/verifier",
   "/docs/reference/checkout", "/docs/mcp",
   "/docs/contributing", "/docs/roadmap",

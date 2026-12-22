@@ -1,0 +1,355 @@
+.main {
+  width: min(100% - 2rem, 860px);
+  margin: 0 auto;
+  padding: 3rem 0 5rem;
+}
+
+.backLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.backLinks a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.intro {
+  margin-bottom: 1.5rem;
+}
+
+.intro h1,
+.lessonsIntro h2 {
+  margin: 0.35rem 0 0.75rem;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.intro > p:last-child,
+.panel > p,
+.lessonsIntro > p:last-child,
+.lesson > p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.eyebrow,
+.stageLabel {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.simulationNotice {
+  margin: 1.25rem 0 1.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--warn-line);
+  border-radius: 0.75rem;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  line-height: 1.6;
+}
+
+.simulationNotice strong {
+  color: var(--warn-strong);
+}
+
+.stepNav {
+  margin: 1.5rem 0;
+}
+
+.stepNav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepNav li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.stepNav li[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.stepNumber {
+  display: grid;
+  width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.panel,
+.lesson {
+  min-width: 0;
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgb(11 20 38 / 5%);
+}
+
+.panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+  line-height: 1.2;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  max-width: 620px;
+}
+
+.form label {
+  margin-top: 0.65rem;
+  font-weight: 700;
+}
+
+.form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.9rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.fieldHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 2.8rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.primaryButton {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.primaryButton:hover {
+  background: var(--solid-hover);
+}
+
+.secondaryButton {
+  border-color: var(--line-strong);
+  background: var(--panel);
+  color: var(--foreground);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.form .primaryButton {
+  justify-self: start;
+  margin-top: 0.6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.status,
+.uncertainStatus,
+.verifiedStatus {
+  margin: 0.75rem 0;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.uncertainStatus {
+  color: var(--warn-strong);
+}
+
+.verifiedStatus {
+  color: var(--ok-strong);
+}
+
+.details {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1.25rem 0;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.details dt {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.details dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.breakText {
+  overflow-wrap: anywhere;
+}
+
+.takeaway {
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--warn-strong);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.lessons {
+  display: grid;
+  gap: 1rem;
+  margin-top: 3.5rem;
+}
+
+.lessonsIntro {
+  margin-bottom: 0.25rem;
+}
+
+.lessonsIntro h2 {
+  font-size: clamp(1.7rem, 5vw, 2.5rem);
+}
+
+.lesson {
+  padding: 1.2rem;
+}
+
+.lesson legend {
+  max-width: 100%;
+  padding: 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.options {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--text-strong);
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin: 0.15rem 0 0;
+  accent-color: var(--accent);
+}
+
+.footerNote {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 520px) {
+  .main {
+    width: min(100% - 1.25rem, 860px);
+    padding-top: 2rem;
+  }
+
+  .panel {
+    padding: 1rem;
+  }
+
+  .stepNav ol {
+    gap: 0.4rem;
+  }
+
+  .stepNav li {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .details > div {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

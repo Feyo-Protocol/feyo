@@ -15,6 +15,9 @@ export type PrivacyStorageCategoryId =
   | "attempts"
   | "passkey-wallet"
   | "contract-tokens"
+  | "sent-requests"
+  | "bill-splits"
+  | "watched-accounts"
   | "preferences"
   | "unclassified";
 
@@ -43,6 +46,9 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   ], protected: true },
   { id: "passkey-wallet", label: "Passkey wallet setup", description: "Public passkey and deployment metadata saved by this browser.", prefixes: ["feyo.testnet.passkey-wallet.v1"] },
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
+  { id: "sent-requests", label: "Sent payment requests", description: "Requests you created, with their recipient, exact amount and optional expiry. Deleting them does not cancel a link someone already has.", prefixes: ["feyo.testnet.sent-requests.v1"] },
+  { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
+  { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: ["feyo.testnet.watched-accounts.v1", "feyo.testnet.watch-snapshot.v1"] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
 ];
 
@@ -69,6 +75,8 @@ function categoryForKey(key: string): PrivacyStorageCategoryDefinition | undefin
 
 function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly string[], storage: PrivacyStorageRead): number {
   if (keys.length === 0) return 0;
+  // The balance snapshot belongs to the watched list; count accounts, not storage keys.
+  if (category.id === "watched-accounts") keys = [keys.find(key => key.startsWith("feyo.testnet.watched-accounts.")) ?? keys[0]];
   if (keys.length > 1 || category.id === "attempts" || category.id === "passkey-wallet" || category.id === "preferences") return keys.length;
   const raw = storage.getItem(keys[0]);
   if (raw === null) return 0;
@@ -79,7 +87,9 @@ function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly st
     if (category.id === "templates" && isRecord(parsed) && Array.isArray(parsed.templates)) return parsed.templates.length;
     if (category.id === "reminders" && isRecord(parsed) && Array.isArray(parsed.reminders)) return parsed.reminders.length;
     if (category.id === "history" && isRecord(parsed) && Array.isArray(parsed.entries)) return parsed.entries.length;
-    if (category.id === "contract-tokens" && Array.isArray(parsed)) return parsed.length;
+    if (category.id === "sent-requests" && isRecord(parsed) && Array.isArray(parsed.requests)) return parsed.requests.length;
+    if (category.id === "bill-splits" && isRecord(parsed) && Array.isArray(parsed.splits)) return parsed.splits.length;
+    if ((category.id === "contract-tokens" || category.id === "watched-accounts") && Array.isArray(parsed)) return parsed.length;
   } catch { /* A damaged record still counts as saved data. */ }
   return 1;
 }

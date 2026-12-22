@@ -9,7 +9,7 @@ test('privacy center lists saved-data categories and protects signed attempts', 
   await page.evaluate(({ contactsKey }) => localStorage.setItem(contactsKey, JSON.stringify({ version: 1, contacts: [{ label: 'Recipient', address: 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ' }] })), { contactsKey });
   await page.reload();
 
-  const categories = ['contacts', 'groups', 'history', 'templates', 'reminders', 'attempts', 'passkey-wallet', 'contract-tokens', 'preferences'];
+  const categories = ['contacts', 'groups', 'history', 'templates', 'reminders', 'attempts', 'passkey-wallet', 'contract-tokens', 'sent-requests', 'bill-splits', 'watched-accounts', 'preferences'];
   for (const category of categories) await expect(page.getByTestId(`privacy-category-${category}`)).toBeVisible();
   await expect(page.getByTestId('privacy-category-contacts')).toContainText('1 saved item');
   await expect(page.getByTestId('privacy-category-attempts').getByRole('button', { name: 'Delete Saved transaction attempts' })).toBeDisabled();
@@ -53,7 +53,7 @@ test('hide amounts is remembered across workspace routes and never masks explici
   await expect(preview).toContainText('Unsigned payment of 1.8700001 XLM');
   await expect(preview).toContainText('50.0000000 XLM');
 
-  const routes = ['/app/receive', '/app/recipients', '/app/assets', '/app/activity', '/app/receipt', '/app/batch', '/app/requests', '/app/inspect', '/app/status', '/app/privacy'];
+  const routes = ['/app/receive', '/app/recipients', '/app/assets', '/app/activity', '/app/receipt', '/app/batch', '/app/requests', '/app/split', '/app/watch', '/app/inspect', '/app/status', '/app/privacy'];
   for (const route of routes) {
     await page.goto(route);
     await expect.poll(() => page.evaluate(({ hideKey }) => localStorage.getItem(hideKey), { hideKey })).toBe('hidden');
@@ -61,4 +61,33 @@ test('hide amounts is remembered across workspace routes and never masks explici
   await expect(page.locator('#request-amount')).toHaveAttribute('type', 'password');
   await expect(page.locator('#batch-csv')).toHaveAttribute('disabled', '');
   await expect(page.getByRole('checkbox', { name: 'Hide balances and amounts' })).toBeChecked();
+});
+
+test('hidden amounts cover sent requests, bill splits and watched accounts', async ({ page }) => {
+  await page.addInitScript(({ hideKey }) => localStorage.setItem(hideKey, 'hidden'), { hideKey });
+  await mockHorizon(page);
+  await page.goto('/app/requests');
+  await page.locator('#request-recipient').fill(recipientAddress);
+  await page.locator('#request-amount').fill('7.1234567');
+  await page.getByRole('button', { name: 'Create request link' }).click();
+  const sent = page.getByTestId('sent-request-item');
+  await expect(sent.getByTestId('privacy-hidden-amount')).toBeVisible();
+  await expect(sent).not.toContainText('7.1234567');
+
+  await page.goto('/app/split');
+  await page.locator('#split-destination').fill(recipientAddress);
+  await page.locator('#split-total').fill('9.0000001');
+  await page.getByRole('button', { name: 'Create split links' }).click();
+  const split = page.getByTestId('bill-split-card');
+  await expect(split.getByTestId('privacy-hidden-amount').first()).toBeVisible();
+  await expect(split).not.toContainText('9.0000001');
+
+  await page.goto('/app/watch');
+  await page.getByLabel('Name', { exact: true }).fill('Shop');
+  await page.getByLabel('Public address').fill(walletAddress);
+  await page.getByRole('button', { name: 'Add view-only account' }).click();
+  await page.getByRole('button', { name: 'Refresh Testnet balances' }).click();
+  await expect(page.getByRole('heading', { name: /Combined balances/ })).toBeVisible();
+  await expect(page.getByTestId('privacy-hidden-amount').first()).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('50.0000000');
 });

@@ -147,6 +147,12 @@ person scanning it must choose **Check payment** and obtain independent
 matching Testnet Horizon evidence. Browser camera scanning on the request
 screen accepts the same strictly parsed receipt URL, not arbitrary websites.
 
+## Printable receipts and bulk checking
+
+Only a freshly verified receipt renders a print layout and **Print receipt** action. The print stylesheet targets A4 and US Letter with full addresses, exact amount, ledger time, transaction hash, check timestamp, live-check QR code, and an explicit notice that a printed copy is not proof.
+
+Open [`/app/receipt`](/app/receipt) without a fragment to check up to 50 receipt links at once against Stellar Testnet Horizon. The bulk checker runs with bounded concurrency, slows down after HTTP 429, marks duplicate transaction hashes, supports cancellation, and exports formula-injection-safe CSV where "Could not check" never reads as "Verified".
+
 
 ## Strict-receive Testnet path payments (#92)
 
