@@ -305,7 +305,7 @@ export async function fetchTestnetAccountBalances(
     const reserve = await fetchLatestTestnetBaseReserve({ fetchImpl, horizonUrl, signal: options.signal, timeoutMs: timeout });
     if (!reserve.ok) return { ok: false, error: reserve.error };
     const parsed = parseTestnetAccountBalances(read.body, address, reserve.value.baseReserveInStroops);
-    return parsed.ok ? { ok: true, value: { ...parsed.value, reserveLedger: reserve.value.ledger, observation: { provider: "Horizon", ledger: reserve.value.ledger } } } : parsed;
+    return parsed.ok ? { ok: true, value: { ...parsed.value, reserveLedger: reserve.value.ledger, observation: read.observation } } : parsed;
   }
   // RPC can only query explicit ledger keys, not enumerate unknown trustlines.
   try {
@@ -313,9 +313,10 @@ export async function fetchTestnetAccountBalances(
     const observation = { provider: "Stellar RPC" as const, ledger: rpc.ledger };
     if (rpc.status === "not_found") return { ok: false, error: { code: "unfunded_account", message: "Account not found on Stellar Testnet RPC.", observation } };
     const reserve = await fetchLatestTestnetBaseReserve({ fetchImpl, horizonUrl, signal: options.signal, timeoutMs: timeout });
-    if (!reserve.ok) return { ok: false, error: reserve.error };
-    const parsed = parseTestnetAccountBalances(rpc.account, address, reserve.value.baseReserveInStroops);
-    if (parsed.ok) return { ok: true, value: { ...parsed.value, rpcLedger: rpc.ledger, reserveLedger: reserve.value.ledger, observation } };
+    // A degraded read-only native portfolio remains visible. Unknown spendable
+    // funds still fail closed in preview and pre-broadcast authorization.
+    const parsed = parseTestnetAccountBalances(rpc.account, address, reserve.ok ? reserve.value.baseReserveInStroops : undefined);
+    if (parsed.ok) return { ok: true, value: { ...parsed.value, rpcLedger: rpc.ledger, ...(reserve.ok ? { reserveLedger: reserve.value.ledger } : {}), observation } };
     return { ok: false, error: { ...parsed.error, message: "Stellar RPC returned malformed account data.", observation } };
   } catch {
     return { ok: false, error: { code: read.kind === "response" ? "endpoint_unavailable" : "network_error", message: "Could not read account balances from Horizon or Stellar RPC.", ...(read.kind === "response" ? { httpStatus: read.status } : { details: read.details }) } };

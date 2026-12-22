@@ -239,7 +239,8 @@ function parseVerification(
   network: PaymentNetwork | undefined,
   amount: PaymentAmount | undefined,
   asset: PaymentAsset | undefined,
-  destination: string | undefined
+  destination: string | undefined,
+  memo: PaymentMemo | undefined
 ): { ok: true; value: SettlementVerification } | { ok: false; issue: PaymentValidationIssue } {
   const invalid = (message: string): { ok: false; issue: PaymentValidationIssue } => ({
     ok: false,
@@ -270,6 +271,9 @@ function parseVerification(
     return invalid("Settlement verification asset and issuer must match the intent asset.");
   }
 
+  if (value.operationType !== "payment" || value.memo?.type !== memo?.type || value.memo?.value !== memo?.value) {
+    return invalid("Settlement evidence must match the exact classic payment memo and operation.");
+  }
   return { ok: true, value };
 }
 
@@ -349,6 +353,10 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
     });
   }
 
+  if (memo !== undefined && memo !== null && destination !== undefined && isContractDestination(destination)) {
+    issues.push({ field: "memo", code: "invalid_input", message: "Memos are supported for classic account payments, not contract transfers. Remove the memo before creating this contract draft." });
+  }
+
   const network = isPaymentNetwork(raw.network) ? raw.network : undefined;
   if (network === undefined) {
     issues.push({
@@ -425,7 +433,8 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
         network,
         amount,
         asset,
-        destination
+        destination,
+        memo ?? undefined
       );
       if (verificationResult.ok) {
         verification = verificationResult.value;
@@ -493,7 +502,7 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
 export function hasVerifiedSettlement(
   intent: Pick<
     PaymentIntent,
-    "network" | "status" | "verification" | "amount" | "asset" | "destination"
+    "network" | "status" | "verification" | "amount" | "asset" | "destination" | "memo"
   >
 ): boolean {
   const verification = intent.verification;
@@ -501,6 +510,8 @@ export function hasVerifiedSettlement(
     intent.status === "verified" &&
     isVerifiedTestnetPaymentEvidence(verification) &&
     verification.network === intent.network &&
+    verification.operationType === "payment" &&
+    verification.memo?.type === intent.memo?.type && verification.memo?.value === intent.memo?.value &&
     verification.destination === intent.destination &&
     verification.amountStroops === intent.amount.minorUnits.toString() &&
     verification.asset.type === intent.asset.type &&

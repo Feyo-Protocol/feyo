@@ -210,6 +210,12 @@
     "summary": "Use a dedicated Freighter wallet on Stellar Testnet, funded with test XLM. A second Testnet account will receive the payment."
   },
   {
+    "href": "/docs/issued-assets#add-or-remove-a-trustline",
+    "title": "Issued assets on Testnet",
+    "section": "Add or remove a trustline",
+    "summary": "Open trustlines in the workspace to add a trustline for an exact code and full issuer, or to remove an empty one. Enter the code, issuer and an optional limit, then build the u"
+  },
+  {
     "href": "/docs/issued-assets#check-the-issuers-published-domain-sep-1",
     "title": "Issued assets on Testnet",
     "section": "Check the issuer's published domain (SEP-1)",
@@ -321,7 +327,7 @@
     "href": "/docs/payments#public-transaction-memos",
     "title": "Payment intents",
     "section": "Public transaction memos",
-    "summary": "The single-payment Testnet flow accepts text and ID memos. Text is checked by UTF-8 byte length (28 bytes maximum); ID values remain decimal strings and must fit the unsigned 6"
+    "summary": "Memos apply to payments to existing accounts. Choose No memo when creating a brand-new account; Feyo refuses that combination instead of silently dropping the memo."
   },
   {
     "href": "/docs/payments#spendable-xlm",
@@ -418,6 +424,18 @@
     "title": "Payment intents",
     "section": "Experimental Testnet passkey setup",
     "summary": "The workspace can register a device passkey and derive a prospective contract address. The connected classic wallet pays deployment fees; no relayer or private-key entry is use"
+  },
+  {
+    "href": "/docs/payments#funding-a-brand-new-account",
+    "title": "Payment intents",
+    "section": "Funding a brand-new account",
+    "summary": "A normal payment cannot create a destination that does not exist. In the workspace, select Create a new account instead of paying an existing one and enter a plain G... destina"
+  },
+  {
+    "href": "/docs/payments#following-a-submitted-payment",
+    "title": "Payment intents",
+    "section": "Following a submitted payment",
+    "summary": "Use Track exact hash after a deliberate submit to follow the original transaction with read-only checks and increasing delays. It stops on a final ledger result, expiry, cancel"
   },
   {
     "href": "/docs/reference/checkout",
@@ -730,6 +748,18 @@
     "title": "Stellar",
     "section": "Unsigned native-XLM and issued-asset payment preview",
     "summary": "After a valid local draft exists and a Testnet wallet is connected, /app can build an unsigned classic payment for review. buildUnsignedTestnetPaymentPreview() in src/lib/stell"
+  },
+  {
+    "href": "/docs/stellar#federation-addresses-sep-2",
+    "title": "Stellar",
+    "section": "Federation addresses (SEP-2)",
+    "summary": "The workspace accepts a readable address such as aliceexample.com. Resolve federation address is an explicit button: Feyo never looks anything up while you type, because that w"
+  },
+  {
+    "href": "/docs/stellar#following-a-submitted-payment",
+    "title": "Stellar",
+    "section": "Following a submitted payment",
+    "summary": "After a deliberate submit click, Track exact hash may follow the original transaction hash with read-only checks and increasing delays. It calls the same exact-hash reconciliat"
   },
   {
     "href": "/docs/stellar#read-only-testnet-payment-verification",

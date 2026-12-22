@@ -19,6 +19,7 @@ import {
   reconcileTestnetPaymentAttempt,
   submitPersistedTestnetPaymentAttempt,
   type AttemptLookup,
+  type StoredTestnetPaymentAttempt,
   type AttemptOutcome,
 } from "@/lib/stellar/payment-attempt";
 import {
@@ -30,6 +31,7 @@ import {
   type UnsignedTestnetPaymentPreview,
   samePaymentAsset,
 } from "@/lib/stellar/payment-preview";
+import { trackTestnetPaymentAttempt, type TrackerProgress } from "@/lib/stellar/payment-tracker";
 import type { WalletAdapter } from "@/wallet/types";
 
 interface UnsignedPaymentPreviewProps {
@@ -39,6 +41,8 @@ interface UnsignedPaymentPreviewProps {
   source: string | undefined;
   /** Validated local draft intent; undefined until a draft exists. */
   intent: PaymentIntent | undefined;
+  /** Explicit operation choice. A missing value is a classic payment. */
+  operationType?: "payment" | "create_account";
 }
 
 type ViewState =
@@ -75,13 +79,16 @@ function browserStorage(): Storage | null {
  * Parents remount this component (via `key`) whenever the draft, wallet
  * account or network changes so a stale preview is never shown.
  */
-export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgress }: UnsignedPaymentPreviewProps) {
+export function UnsignedPaymentPreview({ walletAdapter, source, intent, operationType = "payment", onProgress }: UnsignedPaymentPreviewProps) {
   const [state, setState] = useState<ViewState>({ status: "idle" });
   const [acknowledged, setAcknowledged] = useState(false);
+  const [createAccountAcknowledged, setCreateAccountAcknowledged] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<AttemptLookup>({ status: "empty" });
   const [attemptOutcomeState, setAttemptOutcome] = useState<AttemptOutcome | null>(null);
   const [attemptBusy, setAttemptBusy] = useState(false);
+  const [tracking, setTracking] = useState(false);
+  const [trackerProgress, setTrackerProgress] = useState<TrackerProgress | null>(null);
   const [remainingTime, setRemainingTime] = useState("");
   const [timeAnnouncement, setTimeAnnouncement] = useState("");
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
@@ -89,6 +96,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
   const controllerRef = useRef<AbortController | null>(null);
   const signingControllerRef = useRef<AbortController | null>(null);
   const attemptControllerRef = useRef<AbortController | null>(null);
+  const trackerControllerRef = useRef<AbortController | null>(null);
   const copyRequestRef = useRef(0);
   const previousRemainingRef = useRef<number | null>(null);
 
@@ -102,6 +110,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     evidence.source === attempt.attempt.source &&
     evidence.destination === attempt.attempt.destination &&
     evidence.amountStroops === attempt.attempt.amountStroops &&
+    evidence.operationType === (attempt.attempt.operationType ?? "payment") &&
     samePaymentAsset(evidence.asset, attempt.attempt.asset ?? { type: "native", code: "XLM" })
     ? evidence : null;
   const attemptOutcome = candidateOutcome?.status === "verified" && !verifiedAttemptEvidence
@@ -116,6 +125,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     controllerRef.current?.abort();
     signingControllerRef.current?.abort();
     attemptControllerRef.current?.abort();
+    trackerControllerRef.current?.abort();
     copyRequestRef.current += 1;
   }, []);
 
@@ -123,6 +133,9 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     let active = true;
     const refresh = () => {
       if (!active) return;
+      trackerControllerRef.current?.abort();
+      setTracking(false);
+      setTrackerProgress(null);
       if (!source) { setAttempt({ status: "empty" }); return; }
       const storage = browserStorage();
       setAttempt(storage
@@ -139,6 +152,17 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     window.addEventListener("storage", onStorage);
     return () => { active = false; window.removeEventListener("storage", onStorage); };
   }, [source]);
+
+  useEffect(() => {
+    const pause = () => {
+      if (document.visibilityState === "hidden") {
+        trackerControllerRef.current?.abort();
+        setTracking(false);
+      }
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  }, []);
 
   const preview = state.status === "ready" || state.status === "reviewed" ? state.preview : undefined;
   useEffect(() => () => { copyRequestRef.current += 1; }, [preview]);
@@ -176,19 +200,24 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     if (!source || !intent) return;
     controllerRef.current?.abort();
     signingControllerRef.current?.abort();
+    trackerControllerRef.current?.abort();
+    setTracking(false);
+    setTrackerProgress(null);
     const controller = new AbortController();
     controllerRef.current = controller;
     setAcknowledged(false);
+    setCreateAccountAcknowledged(false);
     setCopyFeedback(null);
     setTimeAnnouncement("");
     setState({ status: "building" });
-    const result = await buildUnsignedTestnetPaymentPreview(source, intent, { signal: controller.signal });
+    const result = await buildUnsignedTestnetPaymentPreview(source, intent, { signal: controller.signal, operationType });
     if (controller.signal.aborted) return;
     setState(result.ok ? { status: "ready", preview: result.preview } : { status: "error", error: result.error });
   }
 
   function confirmReview() {
     if (state.status !== "ready") return;
+    if (state.preview.operationType === "create_account" && !createAccountAcknowledged) return;
     if (isUnsignedPaymentPreviewExpired(state.preview)) {
       setState({ status: "expired" });
       return;
@@ -228,6 +257,9 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
 
   async function checkAttempt(submit: boolean) {
     if (attempt.status !== "stored" || attemptBusy) return;
+    trackerControllerRef.current?.abort();
+    setTracking(false);
+    setTrackerProgress(null);
     const storage = browserStorage();
     if (!storage) {
       setAttemptOutcome({ status: "blocked", message: "Browser storage became unavailable. Nothing was submitted." });
@@ -250,6 +282,47 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
     setAttemptOutcome(latest.status === "stored" && latest.attempt.attemptId === current.attemptId ? result : null);
     setAttempt(latest);
     setAttemptBusy(false);
+    if (submit && latest.status === "stored" && latest.attempt.attemptId === current.attemptId && result.status === "pending") {
+      void runTracking(latest.attempt, result.rejectionReason);
+    }
+  }
+
+  /** Read-only exact-hash follow-up; starting again resumes after a stop. */
+  async function runTracking(current: StoredTestnetPaymentAttempt, rejectionReason?: string) {
+    if (document.visibilityState === "hidden") return;
+    trackerControllerRef.current?.abort();
+    const controller = new AbortController();
+    trackerControllerRef.current = controller;
+    setTracking(true);
+    setTrackerProgress(null);
+    const result = await trackTestnetPaymentAttempt(current, {
+      signal: controller.signal,
+      onProgress: (progress) => {
+        if (controller.signal.aborted) return;
+        const outcome = progress.outcome.status === "pending" && rejectionReason
+          ? { ...progress.outcome, rejectionReason } : progress.outcome;
+        setTrackerProgress({ ...progress, outcome });
+        setAttemptOutcome(outcome);
+      },
+    });
+    if (controller.signal.aborted) return;
+    const storage = browserStorage();
+    const latest = storage ? readTestnetPaymentAttempt(storage, current.source) : { status: "invalid" as const, message: "Browser storage became unavailable." };
+    if (latest.status === "stored" && latest.attempt.attemptId === current.attemptId && result.status !== "invalid" && result.outcome) {
+      setAttemptOutcome(result.outcome.status === "pending" && rejectionReason ? { ...result.outcome, rejectionReason } : result.outcome);
+    }
+    setAttempt(latest);
+    setTracking(false);
+  }
+
+  function startTracking() {
+    if (attempt.status !== "stored" || tracking || attemptBusy) return;
+    void runTracking(attempt.attempt, attemptOutcome?.status === "pending" ? attemptOutcome.rejectionReason : undefined);
+  }
+
+  function stopTracking() {
+    trackerControllerRef.current?.abort();
+    setTracking(false);
   }
 
   async function clearResolvedAttempt() {
@@ -306,7 +379,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
           <strong>Preview not built</strong>
           <p>{state.error.message}</p>
           {state.error.code === "horizon_unavailable" && <StatusLink />}
-          {state.error.observations && <dl>{(["source", "recipient", "fee"] as const).map(kind => <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : "Fee estimate read"}</dt><dd>{observationLabel(state.error.observations![kind])}</dd></div>)}</dl>}
+          {state.error.observations && <dl>{(["source", "recipient", "fee", "baseReserve"] as const).map(kind => state.error.observations?.[kind] ? <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : kind === "fee" ? "Fee estimate read" : "Base reserve read"}</dt><dd>{observationLabel(state.error.observations![kind]!)}</dd></div> : null)}</dl>}
         </div>
       ) : state.status === "expired" ? (
         <div className="recipient-readiness__result" data-tone="warning" role="alert">
@@ -320,12 +393,19 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
               ? "Signed · Not submitted"
               : state.status === "reviewed" || state.status === "signing"
               ? "Reviewed · Not signed · Not submitted"
+              : state.preview.operationType === "create_account"
+              ? `Creates a new account with ${state.preview.amount} XLM`
               : `Unsigned payment of ${state.preview.amount} ${state.preview.asset.code}`}
           </strong>
           <p>These fields were decoded from the unsigned transaction data, not copied from the form. Ledger status is shown separately below.</p>
           <dl className="recipient-readiness__details">
             <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
+            <div><dt>Operation</dt><dd>{state.preview.operationType === "create_account" ? "Creates a new account · not a payment" : "Classic payment"}</dd></div>
             <div><dt>Amount</dt><dd>{state.preview.amount} {state.preview.asset.code} <small>({state.preview.amountStroops} {state.preview.asset.type === "native" ? "stroops" : "asset units at 7 decimal places"})</small></dd></div>
+            {state.preview.operationType === "create_account" && <>
+              <div><dt>Minimum starting balance</dt><dd>{state.preview.minimumBalanceStroops} stroops · two base reserves</dd></div>
+              {state.preview.baseReserveStroops !== undefined && <div><dt>Base reserve read</dt><dd>{state.preview.baseReserveStroops} stroops from the latest Testnet ledger</dd></div>}
+            </>}
             {state.preview.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{state.preview.asset.issuer}</code><AssetDomainCheck key={`${state.preview.asset.code}:${state.preview.asset.issuer}`} code={state.preview.asset.code} issuer={state.preview.asset.issuer} /></dd></div>}
             <div><dt>Source</dt><dd><code>{state.preview.source}</code></dd></div>
             <div><dt>Destination</dt><dd><code>{state.preview.destination}</code>{parseStellarDestination(state.preview.destination)?.muxedId !== undefined && <small>Muxed destination · base account <code>{parseStellarDestination(state.preview.destination)?.baseAddress}</code> · recipient ID <code>{parseStellarDestination(state.preview.destination)?.muxedId}</code></small>}</dd></div>
@@ -335,7 +415,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
             <div><dt>XLM committed to offers</dt><dd>{state.preview.nativeSellingLiabilities} XLM</dd></div>
             <div><dt>Spendable XLM observed</dt><dd>{state.preview.spendableNativeBalance} XLM</dd></div>
             <div><dt>Sequence</dt><dd>{state.preview.sequence}</dd></div>
-            {state.preview.observations && <>{(["source", "recipient", "fee"] as const).map(kind => <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : "Fee estimate read"}</dt><dd>{observationLabel(state.preview.observations![kind])}</dd></div>)}</>}
+            {state.preview.observations && <>{(["source", "recipient", "fee", "baseReserve"] as const).map(kind => state.preview.observations?.[kind] ? <div key={kind}><dt>{kind === "source" ? "Source account read" : kind === "recipient" ? "Recipient account read" : kind === "fee" ? "Fee estimate read" : "Base reserve read"}</dt><dd>{observationLabel(state.preview.observations![kind]!)}</dd></div> : null)}</>}
             <div><dt>Valid from</dt><dd>{formatUnix(state.preview.minTime)}</dd></div>
             <div><dt>Expires</dt><dd>{formatUnix(state.preview.maxTime)}</dd></div>
             <div><dt>Expires in</dt><dd data-testid="preview-countdown" aria-live="off">{remainingTime}</dd></div>
@@ -358,12 +438,21 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
             <div className="unsigned-preview__review">
               <label>
                 <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-                {state.preview.asset.type === "native"
+                {state.preview.operationType === "create_account"
+                  ? "I reviewed the new account this creates, the exact starting balance, fee and expiry."
+                  : state.preview.asset.type === "native"
                   ? "I reviewed the destination, exact amount, memo, fee and expiry."
                   : "I reviewed the destination, exact asset and issuer, amount, memo, fee and expiry."}
               </label>
+              {state.preview.operationType === "create_account" && <>
+                <label data-testid="create-account-confirmation">
+                  <input type="checkbox" checked={createAccountAcknowledged} onChange={(event) => setCreateAccountAcknowledged(event.target.checked)} />
+                  I understand this creates a brand-new account. A mistyped but valid address would receive XLM nobody can recover.
+                </label>
+                <p className="recipient-readiness__caveat">This is not a payment to an existing account. Verify the full destination with the recipient before continuing.</p>
+              </>}
               {state.reviewError && <p className="field-error" role="alert">{state.reviewError}</p>}
-              <button className="recipient-readiness__retry" type="button" disabled={!acknowledged} onClick={confirmReview}>
+              <button className="recipient-readiness__retry" type="button" disabled={!acknowledged || (state.preview.operationType === "create_account" && !createAccountAcknowledged)} onClick={confirmReview}>
                 Confirm review
               </button>
             </div>
@@ -386,12 +475,34 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, onProgre
       ) : attempt.status === "stored" ? (
         <>
           <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
-            <strong>{attemptOutcome?.status === "verified" ? "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
-            <p>Saved payment: {stroopsToXlm(attempt.attempt.amountStroops)} {assetLabel(attempt.attempt.asset ?? { type: "native", code: "XLM" })} to <code>{attempt.attempt.destination}</code>.</p>
+            <strong>{attemptOutcome?.status === "verified" ? attempt.attempt.operationType === "create_account" ? "Account creation verified on Testnet" : "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
+            <p>{attempt.attempt.operationType === "create_account" ? "Saved account creation:" : "Saved payment:"} {stroopsToXlm(attempt.attempt.amountStroops)} {assetLabel(attempt.attempt.asset ?? { type: "native", code: "XLM" })} to <code>{attempt.attempt.destination}</code>.</p>
             {attempt.attempt.memo && <p>Memo: {attempt.attempt.memo.type === "text" ? `Text: ${attempt.attempt.memo.value}` : `ID: ${attempt.attempt.memo.value}`}</p>}
             <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
             <p>Transaction hash: <code>{attempt.attempt.transactionHash}</code></p>
             <p>{attemptOutcome?.status === "verified" ? `Verified in ledger ${attemptOutcome.verification.evidence.ledger}.` : attemptOutcome?.status === "failed" || attemptOutcome?.status === "mismatched" ? attemptOutcome.verification.message : attemptOutcome?.status === "pending" || attemptOutcome?.status === "blocked" || attemptOutcome?.status === "expired" ? attemptOutcome.message : "A signature alone is not a payment. Submit only after checking this destination and amount again."}</p>
+            {attemptOutcome?.status === "pending" && attemptOutcome.rejectionReason && (
+              <p data-testid="submission-rejection-reason"><strong>Horizon reason:</strong> {attemptOutcome.rejectionReason} This is diagnostic only; the exact-hash ledger lookup decides whether the payment settled.</p>
+            )}
+            {attempt.attempt.broadcastRequested && attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
+              <div className="unsigned-preview__tracker" data-testid="submission-tracker" aria-live="off">
+                <p>
+                  {tracking && trackerProgress
+                    ? `Read-only ledger check ${trackerProgress.checks} of ${trackerProgress.maxChecks}.`
+                    : tracking
+                      ? "Starting read-only ledger checks…"
+                      : trackerProgress
+                        ? `Stopped after ${trackerProgress.checks} read-only ledger check${trackerProgress.checks === 1 ? "" : "s"}.`
+                        : "Follow this exact hash until the ledger answers. Tracking never sends or resends a transaction."}
+                </p>
+                {tracking && trackerProgress?.rateLimited && <p>Horizon is rate limiting reads; waiting longer before the next check.</p>}
+                <div className="unsigned-preview__review">
+                  {tracking
+                    ? <button className="recipient-readiness__retry" type="button" onClick={stopTracking}>Stop tracking</button>
+                    : <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void startTracking()}>{trackerProgress ? "Resume tracking" : "Track exact hash"}</button>}
+                </div>
+              </div>
+            )}
             <div className="unsigned-preview__review">
               <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(false)}>{attemptBusy ? "Checking…" : "Check exact hash"}</button>
               {attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (

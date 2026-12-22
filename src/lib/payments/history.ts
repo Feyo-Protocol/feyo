@@ -1,7 +1,7 @@
 import { MAX_STROOPS } from "./money";
 import { isValidStellarDestinationAddress, isValidStellarPublicKey } from "../stellar/address";
 import type { AttemptOutcome, StoredTestnetPaymentAttempt } from "../stellar/payment-attempt";
-import { paymentAttemptStorageKey, readTestnetPaymentAttempt } from "../stellar/payment-attempt";
+import { paymentAttemptStorageKey, readTestnetPaymentAttempt, isResolvedTestnetPaymentAttemptOutcome } from "../stellar/payment-attempt";
 import type { PaymentAsset } from "./intent";
 
 export const PAYMENT_HISTORY_VERSION = 1 as const;
@@ -16,6 +16,7 @@ export interface PaymentHistoryEntry {
   destination: string;
   amountStroops: string;
   asset: PaymentAsset;
+  operationType?: "payment" | "create_account";
   outcome: PaymentHistoryOutcome;
   ledger: number;
   finishedAt: string;
@@ -59,11 +60,13 @@ const CHECKS: readonly PaymentHistoryCheck[] = ["verified", "failed", "expired",
 export function isPaymentHistoryEntry(value: unknown, account: string): value is PaymentHistoryEntry {
   if (!record(value)) return false;
   const keys = Object.keys(value);
-  if (!keys.every(key => ["transactionHash", "source", "destination", "amountStroops", "asset", "outcome", "ledger", "finishedAt", "lastCheckedAt", "lastCheck", "lastCheckedLedger"].includes(key))) return false;
+  if (!keys.every(key => ["transactionHash", "source", "destination", "amountStroops", "asset", "outcome", "ledger", "finishedAt", "lastCheckedAt", "lastCheck", "lastCheckedLedger", "operationType"].includes(key))) return false;
   return typeof value.transactionHash === "string" && /^[a-f0-9]{64}$/.test(value.transactionHash) &&
     value.source === account && isValidStellarPublicKey(value.source) &&
     typeof value.destination === "string" && isValidStellarDestinationAddress(value.destination) &&
     typeof value.amountStroops === "string" && /^[1-9]\d{0,18}$/.test(value.amountStroops) && BigInt(value.amountStroops) <= MAX_STROOPS &&
+    (value.operationType === undefined || value.operationType === "payment" || value.operationType === "create_account") &&
+    (value.operationType !== "create_account" || (isValidStellarPublicKey(value.destination) && record(value.asset) && value.asset.type === "native")) &&
     validAsset(value.asset) && (value.outcome === "verified" || value.outcome === "failed" || value.outcome === "expired") &&
     Number.isSafeInteger(value.ledger) && Number(value.ledger) > 0 && isoDate(value.finishedAt) && isoDate(value.lastCheckedAt) &&
     typeof value.lastCheck === "string" && CHECKS.includes(value.lastCheck as PaymentHistoryCheck) &&
@@ -123,7 +126,7 @@ async function inAccountLock<T>(account: string, options: PaymentHistoryOptions,
   try { return await navigator.locks.request(name, { mode: "exclusive" }, work); } catch { return null; }
 }
 
-function completedOutcome(outcome: AttemptOutcome): outcome is Extract<AttemptOutcome, { status: "verified" | "failed" | "expired" }> {
+function completedOutcome(outcome: AttemptOutcome): outcome is AttemptOutcome & { status: "verified" | "failed" | "expired" } {
   return outcome.status === "verified" || outcome.status === "failed" || outcome.status === "expired";
 }
 
@@ -132,13 +135,14 @@ function historyEntry(attempt: StoredTestnetPaymentAttempt, outcome: AttemptOutc
   const asset: PaymentAsset = attempt.version === 1
     ? { type: "native", code: "XLM" }
     : attempt.asset ?? { type: "native", code: "XLM" };
-  const ledger = outcome.status === "verified" ? outcome.verification.evidence.ledger : outcome.ledger;
+  const ledger = outcome.status === "verified" ? outcome.verification.evidence.ledger : outcome.status === "failed" ? outcome.verification.ledger : outcome.ledger;
   return {
     transactionHash: attempt.transactionHash,
     source: attempt.source,
     destination: attempt.destination,
     amountStroops: attempt.amountStroops,
     asset,
+    ...(attempt.operationType === "create_account" ? { operationType: "create_account" as const } : {}),
     outcome: outcome.status,
     ledger,
     finishedAt: now.toISOString(),
@@ -162,6 +166,7 @@ export async function archiveAndClearResolvedPaymentAttempt(
     if (current.status !== "stored" || current.attempt.attemptId !== attemptId || current.attempt.transactionHash !== outcome.transactionHash) {
       return { ok: false as const, message: "The saved attempt changed. Refresh before clearing it." };
     }
+    if (!isResolvedTestnetPaymentAttemptOutcome(current.attempt, outcome)) return { ok: false as const, message: "A fresh ledger-confirmed result for this exact saved attempt is required before clearing it." };
     const nextEntry = historyEntry(current.attempt, outcome, (options.now ?? (() => new Date()))());
     if (!nextEntry || !isPaymentHistoryEntry(nextEntry, account)) return { ok: false as const, message: "The resolved payment facts could not be validated. The signed attempt was kept." };
     const history = readTestnetPaymentHistory(storage, account);

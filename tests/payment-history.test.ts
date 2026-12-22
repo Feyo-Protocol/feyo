@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { archiveAndClearResolvedPaymentAttempt, deleteAllPaymentHistory, deletePaymentHistoryEntry, isPaymentHistoryEntry, MAX_PAYMENT_HISTORY_ENTRIES, paymentHistoryStorageKey, readTestnetPaymentHistory, updatePaymentHistoryCheck } from "../src/lib/payments/history";
-import { persistSignedTestnetPaymentAttempt, readTestnetPaymentAttempt } from "../src/lib/stellar/payment-attempt";
+import { persistSignedTestnetPaymentAttempt, readTestnetPaymentAttempt, reconcileTestnetPaymentAttempt, type StoredTestnetPaymentAttempt } from "../src/lib/stellar/payment-attempt";
 import { buildUnsignedTestnetPaymentPreview, confirmUnsignedPaymentReview } from "../src/lib/stellar/payment-preview";
 import { createPaymentIntent } from "../src/lib/payments/intent";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
@@ -54,6 +54,18 @@ async function savedAttempt(storage: ReturnType<typeof memoryStorage>) {
   return saved.attempt;
 }
 
+async function expiredOutcome(attempt: StoredTestnetPaymentAttempt) {
+  const later = new Date((Number(attempt.maxTime) + 60) * 1000);
+  const outcome = await reconcileTestnetPaymentAttempt(attempt, {
+    now: () => later,
+    fetchImpl: (async (input: RequestInfo | URL) => String(input).includes("/ledgers?")
+      ? new Response(JSON.stringify({ _embedded: { records: [{ sequence: 124, closed_at: later.toISOString() }] } }))
+      : new Response(null, { status: 404 })) as typeof fetch,
+  });
+  assert.equal(outcome.status, "expired");
+  return outcome;
+}
+
 function entry(hash: string, changes: Record<string, unknown> = {}) {
   return {
     transactionHash: hash,
@@ -99,9 +111,7 @@ test("history limit is fixed at 50 and corrupt envelopes do not leak into a diff
 test("archive saves public facts before clearing XDR; repeated clears add no duplicate", async () => {
   const store = memoryStorage();
   const attempt = await savedAttempt(store);
-  const result = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, {
-    status: "expired", transactionHash: attempt.transactionHash, ledger: 124, message: "expired",
-  }, { now: () => now, withLock: async (_name, work) => work() });
+  const result = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, await expiredOutcome(attempt), { now: () => now, withLock: async (_name, work) => work() });
   assert.equal(result.ok, true);
   assert.equal(readTestnetPaymentAttempt(store, source).status, "empty");
   const raw = store.getItem(paymentHistoryStorageKey(source)) ?? "";
@@ -110,9 +120,7 @@ test("archive saves public facts before clearing XDR; repeated clears add no dup
   const history = readTestnetPaymentHistory(store, source);
   assert.equal(history.status, "ok");
   if (history.status === "ok") assert.equal(history.entries.length, 1);
-  const repeated = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, {
-    status: "expired", transactionHash: attempt.transactionHash, ledger: 124, message: "expired",
-  }, { withLock: async (_name, work) => work() });
+  const repeated = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, await expiredOutcome(attempt), { withLock: async (_name, work) => work() });
   assert.equal(repeated.ok, false);
   const after = readTestnetPaymentHistory(store, source);
   assert.equal(after.status === "ok" && after.entries.length, 1);
@@ -123,9 +131,7 @@ test("history write failure keeps the signed attempt and reports the storage fai
   const attempt = await savedAttempt(store);
   const set = store.setItem;
   store.setItem = () => { throw new Error("quota"); };
-  const result = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, {
-    status: "expired", transactionHash: attempt.transactionHash, ledger: 124, message: "expired",
-  }, { withLock: async (_name, work) => work() });
+  const result = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, await expiredOutcome(attempt), { withLock: async (_name, work) => work() });
   store.setItem = set;
   assert.equal(result.ok, false);
   assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
@@ -146,4 +152,16 @@ test("history checks, deletes one entry and clears all under the account lock", 
   const cleared = await deleteAllPaymentHistory(store, source, { withLock });
   assert.equal(cleared.ok, true);
   assert.deepEqual(readTestnetPaymentHistory(store, source), { status: "ok", entries: [], skippedEntries: 0 });
+});
+
+test("copied completion flags cannot clear an unresolved signed attempt", async () => {
+  const store = memoryStorage();
+  const attempt = await savedAttempt(store);
+  const actual = await expiredOutcome(attempt);
+  const forged = { ...actual };
+  const result = await archiveAndClearResolvedPaymentAttempt(store, source, attempt.attemptId, forged, {
+    withLock: async (_name, work) => work(),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(readTestnetPaymentAttempt(store, source).status, "stored");
 });

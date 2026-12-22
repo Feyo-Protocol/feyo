@@ -39,6 +39,14 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Browser navigation and accessibility regression tests
         run: bash scripts/check-a11y.sh
+      - name: Preserve payment lifecycle fixture screenshots and failure traces
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: feyo-pr183-browser-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Production JavaScript budgets
         continue-on-error: true
         run: node scripts/check-page-weight.mjs

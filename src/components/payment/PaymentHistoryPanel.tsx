@@ -83,10 +83,12 @@ export function PaymentHistoryPanel({ account, refreshToken = 0 }: { account: st
       destination: entry.destination,
       amountStroops: BigInt(entry.amountStroops),
       asset: entry.asset,
+      operationType: entry.operationType ?? "payment",
     }, { signal: controller.signal });
     if (controller.signal.aborted) return;
     const ledger = "ledger" in result && Number.isSafeInteger(result.ledger) ? result.ledger : undefined;
     const updated = await updatePaymentHistoryCheck(storage, account, entry.transactionHash, result.status as PaymentHistoryCheck, ledger);
+    if (controller.signal.aborted) return;
     setHistory(readTestnetPaymentHistory(storage, account));
     setFeedback(updated.ok ? `Checked ${entry.transactionHash.slice(0, 12)}: ${result.status.replaceAll("_", " ")}.` : updated.message);
     if (result.status === "verified") setFreshEvidence((current) => ({ ...current, [entry.transactionHash]: result.evidence }));
@@ -118,7 +120,7 @@ export function PaymentHistoryPanel({ account, refreshToken = 0 }: { account: st
       {history.skippedEntries > 0 && <p role="status">{history.skippedEntries} malformed or duplicate local history item(s) were skipped.</p>}
       {history.entries.length === 0 ? <p>No finished payments are saved for this account in this browser.</p> : <>
         <ul className="payment-history__list">{history.entries.map((entry) => <li key={entry.transactionHash} className="payment-history__item">
-          <strong>{displayAmount(entry)} {entry.asset.code} · past result: {entry.outcome}</strong>
+          <strong>{entry.operationType === "create_account" ? "Account creation · " : ""}{displayAmount(entry)} {entry.asset.code} · past result: {entry.outcome}</strong>
           <p>To <code>{entry.destination}</code></p>
           <p>Hash <code>{entry.transactionHash}</code></p>
           <p>Ledger {entry.ledger} · finished {new Date(entry.finishedAt).toLocaleString()} · last check: {checkText(entry.lastCheck)} ({new Date(entry.lastCheckedAt).toLocaleString()})</p>
