@@ -30,7 +30,7 @@ test("donation page opens a chosen amount and distinguishes unavailable progress
   const link = await page.getByLabel("Donation link").inputValue();
   await page.route("https://horizon-testnet.stellar.org/**", route => route.fulfill({ status: 503, body: "offline" }));
   await page.goto(link);
-  await expect(page.getByRole("alert")).toContainText("Could not load");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Could not load");
   await expect(page.getByText(/Payments since.*Not loaded/)).toBeVisible();
   await page.getByRole("button", { name: "2", exact: true }).click();
   await page.getByRole("button", { name: "Review payment" }).click();
