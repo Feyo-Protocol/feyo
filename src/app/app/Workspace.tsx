@@ -37,10 +37,12 @@ import { ScopulyAdapter } from "@/wallet/scopuly-adapter";
 import type { WalletName, WalletState } from "@/wallet/types";
 import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
-import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
+import { formatRequestTimeLeft, isIssuedRequestAsset, isRequestExpired, type TestnetPaymentRequest } from "@/lib/payments/request";
 import { SecurityCheckup } from "@/components/security/SecurityCheckup";
 import { ContractTokenPanel } from "@/components/tokens/ContractTokenPanel";
 import { PaymentTemplatesPanel } from "@/components/payment/PaymentTemplatesPanel";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 
 const loadPreview = () => import("@/components/payment/UnsignedPaymentPreview").then(m => m.UnsignedPaymentPreview);
 const loadSmart = () => import("@/components/wallet/SmartWalletSetup").then(m => m.SmartWalletSetup);
@@ -72,6 +74,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   provider: WalletName; select: (name:WalletName)=>void; paymentRequest?: TestnetPaymentRequest; agentProposed: boolean; receiveOnly: boolean;
 }) {
   const { t } = useLocale();
+  const { hideBalances } = usePrivacySettings();
   const [walletAdapter] = useState(() => provider === "Scopuly" ? new ScopulyAdapter() : new FreighterAdapter());
   const [wallet, setWallet] = useState<WalletState>({ status: "idle", account: null, error: null });
   const [balanceState, setBalanceState] = useState<BalanceState>(null);
@@ -95,6 +98,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   // Session-only drafts (#24): memory only, bound to the wallet scope below.
   const [draftList, setDraftList] = useState(() => emptyDraftList(draftScopeKey({ status: "idle" })));
   const [draftFeedback, setDraftFeedback] = useState("");
+  const [requestNowMs, setRequestNowMs] = useState(() => Date.now());
   // Details copied from a listed incoming payment into Verify; the user still runs the check.
   const [verifyPrefill, setVerifyPrefill] = useState<{ id: number; form: TestnetPaymentVerificationFormInput } | null>(null);
 
@@ -194,7 +198,27 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
     setWallet(state);
   }, [wallet.account?.network.networkPassphrase, draftScope, requestedAssetKey]);
 
+  useEffect(() => {
+    if (!paymentRequest?.expiresAt) return;
+    const sync = () => setRequestNowMs(Date.now());
+    const info = formatRequestTimeLeft(paymentRequest.expiresAt, Date.now());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!info.expired && info.nextTickMs !== null) {
+      timer = setTimeout(sync, info.nextTickMs);
+    }
+    const onVisible = () => { if (!document.hidden) sync(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", sync);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", sync);
+    };
+  }, [paymentRequest?.expiresAt, requestNowMs]);
+
   const requestDestination = paymentRequest ? parseStellarDestination(paymentRequest.destination) : null;
+  const requestTimeLeft = paymentRequest?.expiresAt ? formatRequestTimeLeft(paymentRequest.expiresAt, requestNowMs) : null;
+  const requestExpired = paymentRequest ? isRequestExpired(paymentRequest, requestNowMs) : false;
   const requestAsset = paymentRequest && isIssuedRequestAsset(paymentRequest.asset) ? paymentRequest.asset : null;
   const requestAssetKey = requestAsset ? assetKeyOf({ type: "issued", ...requestAsset }) : null;
   const heldRequestAsset = !!requestAssetKey && assets.some((asset) => assetKeyOf(asset) === requestAssetKey);
@@ -245,14 +269,14 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       return;
     }
     const count = added.list.drafts.length;
-    setDraftFeedback(`${result.intent.amount.value} ${result.intent.asset.code} draft created and selected. ${count} local draft${count === 1 ? "" : "s"} in this session.`);
+    setDraftFeedback(hideBalances ? `Local draft created and selected. ${count} local draft${count === 1 ? "" : "s"} in this session.` : `${result.intent.amount.value} ${result.intent.asset.code} draft created and selected. ${count} local draft${count === 1 ? "" : "s"} in this session.`);
   }
 
   function clearOneDraft(intentId: string) {
     const target = sessionDrafts.drafts.find((d) => d.intentId === intentId);
     const next = removeDraft(sessionDrafts, draftScope, intentId);
     setDraftList(next);
-    if (target) setDraftFeedback(`${target.amount.value} ${target.asset.code} draft cleared. ${next.drafts.length} local draft${next.drafts.length === 1 ? "" : "s"} remaining.`);
+    if (target) setDraftFeedback(hideBalances ? `Local draft cleared. ${next.drafts.length} local draft${next.drafts.length === 1 ? "" : "s"} remaining.` : `${target.amount.value} ${target.asset.code} draft cleared. ${next.drafts.length} local draft${next.drafts.length === 1 ? "" : "s"} remaining.`);
   }
 
   function openInVerify(payment: IncomingPayment) {
@@ -295,9 +319,9 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <Link className="workspace-brand" href="/"><span>f</span> feyo</Link>
         <nav aria-label="Workspace navigation">
           <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a>
-          <Link href="/app/requests">Request payment</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/docs/stellar">Docs</Link>
+          <Link href="/app/requests">Request payment</Link><Link href="/app/watch">Watch accounts</Link><Link href="/app/invoice">Invoices</Link><Link href="/app/donate">Donations</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/app/privacy">Privacy</Link><Link href="/docs/stellar">Docs</Link>
         </nav>
-        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/docs/stellar">Docs</Link></div></details>
+        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/app/watch">Watch accounts</Link><Link href="/app/invoice">Invoices</Link><Link href="/app/donate">Donations</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/app/privacy">Privacy</Link><Link href="/docs/stellar">Docs</Link></div></details>
         <span className="network-pill"><i /> Stellar Testnet</span>
       </header>
 
@@ -313,12 +337,14 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
         {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}
-        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}</dl>
+        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}{paymentRequest.expiresAt && <><dt>Expires (UTC)</dt><dd><time dateTime={paymentRequest.expiresAt}>{paymentRequest.expiresAt}</time>{requestTimeLeft && <span className={requestExpired ? "request-expiry-badge expired" : "request-expiry-badge"} data-testid="request-time-left">{requestExpired ? " · Expired" : ` · ${requestTimeLeft.label}`}</span>}</dd></>}</dl>
+        {requestExpired && <p className="request-expiry-alert" role="alert">This payment request has expired and cannot fill in the payment form. Ask the sender for a new request link.</p>}
+        {!requestExpired && paymentRequest.expiresAt && <p className="field-help">Time left is based on your device clock. Anyone can edit a link, so expiry is a reminder for honest payers, not protection.</p>}
         <RecipientWarning address={paymentRequest.destination} />
         {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}
         {requestAsset && <p>The same code from another issuer is a different asset. Compare the full issuer with the sender; Feyo does not say whether an issuer is trustworthy.</p>}
         <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
-        <button type="button" className="refresh-button" onClick={() => { updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
+        <button type="button" className="refresh-button" disabled={requestExpired} onClick={() => { if (isRequestExpired(paymentRequest)) { setRequestNowMs(Date.now()); return; } updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
       <PanelBoundary title="Test anchor"><DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} /></PanelBoundary>
@@ -334,7 +360,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
 
         <PanelBoundary title="Testnet balances"><section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
           <div className="card-heading"><div><p className="card-kicker">02 / PORTFOLIO</p><h2 id="balances-title">{t("balances")}</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? t("loading") : t("refresh")}</button></div>
-          {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>{t("connectAccount")}</strong><p>{t("publicBalances")}</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p>{balanceState.error.code !== "unfunded_account" && balanceState.error.code !== "invalid_address" && <StatusLink />}{balanceState.error.code === "unfunded_account" && <FundAccount key={activeAddress} account={activeAddress} refresh={() => { setBalanceState(null); setRefreshCount(n => n + 1); }} />}<button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount">{balance.balance}<small>{balance.code}</small></strong>{balance.kind === "native" && balance.spendable !== undefined && <dl className="balance-reserve-details"><div><dt>Total XLM</dt><dd>{balance.balance} XLM</dd></div><div><dt>Minimum reserve</dt><dd>{balance.minimumReserve} XLM</dd></div><div><dt>Committed to offers</dt><dd>{balance.sellingLiabilities} XLM</dd></div><div><dt>Spendable XLM</dt><dd><strong>{balance.spendable} XLM</strong></dd></div></dl>}</article>)}</div>}
+          {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>{t("connectAccount")}</strong><p>{t("publicBalances")}</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p>{balanceState.error.code !== "unfunded_account" && balanceState.error.code !== "invalid_address" && <StatusLink />}{balanceState.error.code === "unfunded_account" && <FundAccount key={activeAddress} account={activeAddress} refresh={() => { setBalanceState(null); setRefreshCount(n => n + 1); }} />}<button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount"><SensitiveAmount value={balance.balance} unit={balance.code} /></strong>{balance.kind === "native" && balance.spendable !== undefined && <dl className="balance-reserve-details"><div><dt>Total XLM</dt><dd><SensitiveAmount value={balance.balance} unit="XLM" /></dd></div><div><dt>Minimum reserve</dt><dd><SensitiveAmount value={balance.minimumReserve ?? "Unavailable"} unit="XLM" /></dd></div><div><dt>Committed to offers</dt><dd><SensitiveAmount value={balance.sellingLiabilities ?? "Unavailable"} unit="XLM" /></dd></div><div><dt>Spendable XLM</dt><dd><strong><SensitiveAmount value={balance.spendable ?? "Unavailable"} unit="XLM" /></strong></dd></div></dl>}</article>)}</div>}
           {balanceState && "balances" in balanceState && balanceState.omittedPoolShares > 0 && (
             <p className="data-source-note">{balanceState.omittedPoolShares} liquidity pool {balanceState.omittedPoolShares === 1 ? "position" : "positions"} not shown.</p>
           )}
@@ -389,7 +415,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
               Create a new account instead of paying an existing one
             </label>
             {createAccount && <p className="field-help">The amount below becomes the new account&apos;s starting balance and must be at least two base reserves read from the latest Testnet ledger. A mistyped but valid address would receive XLM nobody can recover. Muxed addresses are not supported here.</p>}
-            <div className="form-row"><div><label htmlFor="asset">{t("asset")}</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = assetKeyOf(asset); return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}{requestAsset && requestAssetKey === assetKey && !heldRequestAsset && <option value={requestAssetKey} disabled>{`${requestAsset.code} · ${shortAddress(requestAsset.issuer)} · not in this wallet`}</option>}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}{currentAsset.type === "issued" && <AssetDomainCheck key={`${verificationContextKey}|${assetKey}`} code={currentAsset.code} issuer={currentAsset.issuer} />}</div><div><label htmlFor="amount">{t("amount")}</label><div className="amount-input"><input id="amount" name="amount" inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">{t("precision")}</span>}</div></div>
+            <div className="form-row"><div><label htmlFor="asset">{t("asset")}</label><select id="asset" value={assetKey} onChange={(e) => setAssetKey(e.target.value)}>{assets.map((asset) => { const key = assetKeyOf(asset); return <option key={key} value={key}>{asset.type === "native" ? "XLM · Native" : `${asset.code} · ${shortAddress(asset.issuer)}`}</option>; })}{requestAsset && requestAssetKey === assetKey && !heldRequestAsset && <option value={requestAssetKey} disabled>{`${requestAsset.code} · ${shortAddress(requestAsset.issuer)} · not in this wallet`}</option>}</select>{currentAsset.type === "issued" && <span className="field-help issuer-full">Issuer: <code>{currentAsset.issuer}</code></span>}{currentAsset.type === "issued" && <AssetDomainCheck key={`${verificationContextKey}|${assetKey}`} code={currentAsset.code} issuer={currentAsset.issuer} />}</div><div><label htmlFor="amount">{t("amount")}</label><div className="amount-input"><input id="amount" name="amount" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.00" value={amount} aria-invalid={!!fieldError("amount")} aria-describedby={fieldError("amount") ? "amount-error" : "amount-help"} onChange={(e) => setAmount(e.target.value)} /><span>{currentAsset.code}</span></div>{fieldError("amount") ? <span className="field-error" id="amount-error">{fieldError("amount")}</span> : <span className="field-help" id="amount-help">{t("precision")}</span>}</div></div>
 
             <label htmlFor="memo-type">Memo</label><select id="memo-type" value={memoType} onChange={(e) => setMemoType(e.target.value as "none" | "text" | "id")}><option value="none">No memo</option><option value="text">Text memo</option><option value="id">ID memo</option></select>
             {memoType !== "none" && <><label htmlFor="payment-memo">{memoType === "text" ? "Memo text (up to 28 UTF-8 bytes)" : "Memo ID (unsigned 64-bit integer)"}</label><input id="payment-memo" autoComplete="off" spellCheck={false} value={memoValue} aria-invalid={!!fieldError("memo")} aria-describedby={fieldError("memo") ? "payment-memo-error" : "payment-memo-help"} onChange={(e) => setMemoValue(e.target.value)} />{fieldError("memo") ? <span className="field-error" id="payment-memo-error">{fieldError("memo")}</span> : <span className="field-help" id="payment-memo-help">Memo values are public and permanently visible on Stellar. Feyo will not trim, shorten or convert this value.</span>}</>}            {fieldError("asset") && <p className="field-error" role="alert">{fieldError("asset")}</p>}
@@ -421,7 +447,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>
         {activeAddress && <PanelBoundary title="Incoming payments"><DeferredPanel key={`incoming|${verificationContextKey}`} title="incoming payments" autoOpen load={loadIncoming} panelProps={{ account: activeAddress, onVerify: openInVerify }} /></PanelBoundary>}
         <PanelBoundary title="Payment verification"><PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} /></PanelBoundary>
-        <PanelBoundary title="Encrypted backup"><DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} /></PanelBoundary>
+        <div id="backup-settings"><PanelBoundary title="Encrypted backup"><DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} /></PanelBoundary></div>
       </div>
       <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/app/status">Service status</Link><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>

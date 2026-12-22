@@ -13,6 +13,7 @@
     "docs:check": "node scripts/check-docs-links.mjs",
     "docs:search:generate": "node scripts/generate-docs-search-index.mjs",
     "docs:search:check": "node scripts/generate-docs-search-index.mjs --check",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "docs:api:generate": "node scripts/generate-api-reference.mjs",
     "docs:api:check": "node scripts/generate-api-reference.mjs --check",
     "release:pack": "node scripts/release-packages.mjs",

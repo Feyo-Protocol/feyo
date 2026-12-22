@@ -54,6 +54,7 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 | Controlled Testnet submission | Native XLM deployed and smoke-tested; issued asset tested with a temporary Testnet signer | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | Verified Testnet receipts | Implemented | Local evidence-backed receipt and user-controlled redacted copy; no server storage or proof of off-chain delivery |
+| Telegram read-only bot | Implemented locally | `/watch`, `/unwatch` and `/request` use memory-only fake/real-Testnet reads; live Telegram chat remains unverified |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
 | Stellar transaction lifecycle | In progress | Native-XLM lifecycle has live Testnet evidence; issued-asset lifecycle has automated Testnet coverage, with no real-wallet transfer yet |

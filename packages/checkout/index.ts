@@ -267,3 +267,259 @@ export function registerCheckoutStatusElement(tagName = "feyo-checkout-status"):
   }
   customElements.define(tagName, CheckoutStatusElement);
 }
+
+/** Supported preset color names for the checkout button's external stylesheet. */
+export type CheckoutPayButtonColor = "blue" | "green" | "purple" | "neutral";
+
+/** Visible labels used by the accessible checkout button. Values are rendered as text, never HTML. */
+export interface CheckoutPayButtonText {
+  /** Link label that opens the request in a new tab. */
+  openRequest?: string;
+  /** Live-region status before the visitor opens the request. */
+  ready?: string;
+  /** Live-region status after watching begins. */
+  waiting?: string;
+  /** Live-region status after an exact incoming match is observed. */
+  possibleMatch?: string;
+  /** Live-region status after the bounded watch expires. */
+  expired?: string;
+}
+
+/** Bounded, read-only watcher settings accepted by the pay button. */
+export interface CheckoutPayButtonWatchOptions {
+  /** Only report payments at or after this time. Defaults to the watch start. */
+  since?: Date;
+  /** Hard stop, bounded to 1 second–15 minutes. Defaults to 5 minutes. */
+  maxDurationMs?: number;
+  /** Poll interval, bounded to 1–30 seconds. Defaults to 5 seconds. */
+  pollIntervalMs?: number;
+  /** Injected for deterministic fixtures; no live service is required by tests. */
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+/**
+ * Settings for `feyo-pay-button`. Invalid settings are shown as an accessible error and do not produce a link.
+ * The request remains reusable and is not an invoice or proof of payment.
+ */
+export interface CheckoutPayButtonOptions {
+  /** Complete HTTP(S) page URL which receives Feyo's existing request fragment. */
+  pageUrl: string;
+  /** Public Stellar Testnet G... or M... destination address. */
+  destination: string;
+  /** Exact decimal amount, with at most seven decimal places. */
+  amount: string;
+  /** Native XLM by default, or an exact code/issuer request asset. */
+  asset?: TestnetPaymentRequest["asset"];
+  /** Color preset; custom styles can instead be supplied by an external stylesheet. */
+  color?: CheckoutPayButtonColor;
+  /** Optional text overrides, rendered with `textContent`. */
+  text?: CheckoutPayButtonText;
+  /** Bounded read-only polling settings. */
+  watch?: CheckoutPayButtonWatchOptions;
+  /** Called for each exact incoming possible match. This is not settlement evidence. */
+  onPossibleMatch?: (payment: IncomingPayment) => void;
+  /** Called when configuration or the read-only watch reports an error. */
+  onError?: (message: string) => void;
+}
+
+/** A configured `feyo-pay-button` element. */
+export interface CheckoutPayButtonElement extends HTMLElement {
+  /** Applies validated settings, replacing any previous configuration and watch. */
+  configure(options: CheckoutPayButtonOptions): void;
+}
+
+const PAY_BUTTON_COLORS: readonly CheckoutPayButtonColor[] = ["blue", "green", "purple", "neutral"];
+const DEFAULT_PAY_BUTTON_TEXT: Required<CheckoutPayButtonText> = {
+  openRequest: "Open Testnet payment request",
+  ready: "Ready to open the payment request.",
+  waiting: "Waiting for a possible payment match.",
+  possibleMatch: "Possible match found. Verify the exact payment on your server before fulfilling this order.",
+  expired: "Payment watch expired. This does not prove that no payment was made.",
+};
+
+interface ValidatedPayButtonOptions {
+  result: Extract<CreateCheckoutLinkResult, { ok: true }>;
+  color: CheckoutPayButtonColor;
+  text: Required<CheckoutPayButtonText>;
+  watch: CheckoutPayButtonWatchOptions;
+  onPossibleMatch?: (payment: IncomingPayment) => void;
+  onError?: (message: string) => void;
+}
+
+function validatePayButtonOptions(value: unknown): ValidatedPayButtonOptions | string {
+  if (typeof value !== "object" || value === null) {
+    return "Configure the button with pageUrl, destination, and amount.";
+  }
+  const options = value as Partial<CheckoutPayButtonOptions>;
+  if (typeof options.pageUrl !== "string" || typeof options.destination !== "string" || typeof options.amount !== "string") {
+    return "Configure the button with a complete pageUrl, a public Testnet destination, and an exact amount.";
+  }
+  const color = options.color === undefined ? "blue" : options.color;
+  if (typeof color !== "string" || !PAY_BUTTON_COLORS.includes(color as CheckoutPayButtonColor)) return "Color must be blue, green, purple, or neutral.";
+  if (options.text !== undefined && (typeof options.text !== "object" || options.text === null || Array.isArray(options.text))) {
+    return "Text settings must be an object containing plain-text labels.";
+  }
+  const text = { ...DEFAULT_PAY_BUTTON_TEXT };
+  for (const [key, label] of Object.entries(options.text ?? {})) {
+    if (!(key in DEFAULT_PAY_BUTTON_TEXT) || typeof label !== "string" || label.trim().length === 0 || label.length > 160) {
+      return "Each text setting must be a recognized, non-empty label of at most 160 characters.";
+    }
+    text[key as keyof CheckoutPayButtonText] = label;
+  }
+  const watch = options.watch === undefined ? {} : options.watch;
+  if (typeof watch !== "object" || watch === null || Array.isArray(watch)) return "Watch settings must be an object.";
+  const duration = watch.maxDurationMs ?? 5 * 60_000;
+  const interval = watch.pollIntervalMs ?? 5_000;
+  if (!Number.isSafeInteger(duration) || duration < MIN_DURATION_MS || duration > MAX_DURATION_MS) {
+    return "Watch duration must be between 1 second and 15 minutes.";
+  }
+  if (!Number.isSafeInteger(interval) || interval < MIN_POLL_MS || interval > MAX_POLL_MS) {
+    return "Watch polling interval must be between 1 and 30 seconds.";
+  }
+  if (watch.since !== undefined && (!(watch.since instanceof Date) || !Number.isFinite(watch.since.getTime()))) {
+    return "Watch start time must be a valid Date.";
+  }
+  if (watch.fetchImpl !== undefined && typeof watch.fetchImpl !== "function") return "Watch fetchImpl must be a function.";
+  if (watch.now !== undefined && typeof watch.now !== "function") return "Watch now must be a function.";
+  if (options.onPossibleMatch !== undefined && typeof options.onPossibleMatch !== "function") return "onPossibleMatch must be a function.";
+  if (options.onError !== undefined && typeof options.onError !== "function") return "onError must be a function.";
+  let result: CreateCheckoutLinkResult;
+  try {
+    result = createCheckoutLink(options.pageUrl, options.destination, options.amount, options.asset);
+  } catch {
+    return "The checkout request could not be validated. Check the destination, amount, and asset settings.";
+  }
+  if (!result.ok) return result.message;
+  return {
+    result,
+    color: color as CheckoutPayButtonColor,
+    text,
+    watch: { ...watch, since: watch.since ? new Date(watch.since.getTime()) : undefined },
+    onPossibleMatch: options.onPossibleMatch,
+    onError: options.onError,
+  };
+}
+
+/**
+ * Registers the accessible, dependency-free Testnet pay button custom element.
+ * Call `configure(options)` on the returned `feyo-pay-button` element after registration.
+ */
+export function registerCheckoutPayButtonElement(tagName = "feyo-pay-button"): void {
+  if (typeof customElements === "undefined" || typeof HTMLElement === "undefined" || customElements.get(tagName)) return;
+  class CheckoutPayButton extends HTMLElement implements CheckoutPayButtonElement {
+    private settings: ValidatedPayButtonOptions | null = null;
+    private watchHandle: CheckoutWatchHandle | null = null;
+    private state: "ready" | CheckoutWatchStatus = "ready";
+    private errorText: string | null = null;
+
+    connectedCallback(): void { this.render(); }
+
+    disconnectedCallback(): void {
+      this.watchHandle?.stop();
+      this.watchHandle = null;
+    }
+
+    configure(options: CheckoutPayButtonOptions): void {
+      this.watchHandle?.stop();
+      this.watchHandle = null;
+      const validated = validatePayButtonOptions(options);
+      if (typeof validated === "string") {
+        this.settings = null;
+        this.errorText = validated;
+        const onError = typeof options === "object" && options !== null
+          ? (options as { onError?: (message: string) => void }).onError
+          : undefined;
+        try { if (typeof onError === "function") onError(validated); } catch { /* Consumer callbacks cannot alter component state. */ }
+        this.render();
+        return;
+      }
+      this.settings = validated;
+      this.state = "ready";
+      this.errorText = null;
+      this.setAttribute("data-color", validated.color);
+      this.render();
+    }
+
+    private render(): void {
+      if (typeof document === "undefined") return;
+      this.replaceChildren();
+      const heading = document.createElement("p");
+      heading.className = "feyo-pay-button__amount";
+      if (this.settings) {
+        const { request } = this.settings.result;
+        const asset = isIssuedRequestAsset(request.asset) ? request.asset.code : "XLM";
+        heading.textContent = `${request.amount} ${asset}`;
+        const details: HTMLElement[] = [heading];
+        if (isIssuedRequestAsset(request.asset)) {
+          const issuer = document.createElement("p");
+          issuer.className = "feyo-pay-button__issuer";
+          issuer.textContent = `Asset issuer: ${request.asset.issuer}`;
+          details.push(issuer);
+        }
+        const recipient = document.createElement("p");
+        recipient.className = "feyo-pay-button__recipient";
+        recipient.textContent = `Recipient: ${request.destination}`;
+        details.push(recipient);
+        this.append(...details);
+
+        const link = document.createElement("a");
+        link.className = "feyo-pay-button__link";
+        link.href = this.settings.result.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = this.settings.text.openRequest;
+        link.addEventListener("click", () => this.startWatch());
+        this.append(link);
+      }
+      const status = document.createElement("p");
+      status.className = "feyo-pay-button__status";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.textContent = this.settings?.text[this.state === "ready" ? "ready" : this.state === "waiting" ? "waiting" : this.state === "possible_match_found" ? "possibleMatch" : "expired"] ?? "Checkout settings are invalid. Configure the button with the documented settings.";
+      this.append(status);
+
+      const caveat = document.createElement("p");
+      caveat.className = "feyo-pay-button__caveat";
+      caveat.textContent = "A possible match is not proof that this order was paid. Verify the exact transaction on your server before fulfilling an order.";
+      this.append(caveat);
+
+      if (this.errorText) {
+        const error = document.createElement("p");
+        error.className = "feyo-pay-button__error";
+        error.setAttribute("role", "alert");
+        error.textContent = this.errorText;
+        this.append(error);
+      } else if (!this.settings) {
+        const error = document.createElement("p");
+        error.className = "feyo-pay-button__error";
+        error.setAttribute("role", "alert");
+        error.textContent = "Checkout settings are invalid. Configure the button with the documented settings.";
+        this.append(error);
+      }
+    }
+
+    private startWatch(): void {
+      if (!this.settings || this.watchHandle) return;
+      this.errorText = null;
+      const settings = this.settings;
+      this.watchHandle = watchForPossiblePayments(settings.result.request, {
+        ...settings.watch,
+        onStatus: (status) => {
+          this.state = status;
+          if (status !== "waiting") this.watchHandle = null;
+          this.render();
+        },
+        onPossibleMatch: (payment) => {
+          try { settings.onPossibleMatch?.(payment); } catch { /* Consumer callbacks cannot alter watch state. */ }
+        },
+        onError: (message) => {
+          this.errorText = message;
+          this.render();
+          try { settings.onError?.(message); } catch { /* Consumer callbacks cannot alter watch state. */ }
+        },
+      });
+    }
+  }
+  customElements.define(tagName, CheckoutPayButton);
+}

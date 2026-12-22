@@ -1,0 +1,9 @@
+.invoice-print table { width: 100%; border-collapse: collapse; }
+.invoice-print th, .invoice-print td { padding: .5rem; border-bottom: 1px solid currentColor; text-align: left; overflow-wrap: anywhere; }
+.invoice-print p { overflow-wrap: anywhere; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .invoice-actions, .invoice-print ~ * { display: none !important; }
+  .invoice-print { width: 100%; max-width: none; margin: 0; padding: 0; color: #000; background: #fff; }
+  .invoice-print tr { break-inside: avoid; }
+}
