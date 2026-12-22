@@ -3,6 +3,10 @@
 **Owner:** Feyo-Protocol maintainers. **Last reviewed:** 2026-11-21.  
 **Important:** Drips rules and schedules change. Check [official maintainer guidance](https://docs.drips.network/wave/maintainers/faq/), [terms](https://docs.drips.network/wave/terms-and-rules/) and [Stellar Wave page](https://www.drips.network/wave/stellar) before acting. Nothing here establishes eligibility or guarantees recurring approval or rewards.
 
+## Maintainer CI policy — 2026-12-22
+
+CI is advisory for merges into `main`, by the maintainer's explicit instruction. Keep workflows running and report failures and pending checks honestly; a failed or unfinished check does not by itself block a maintainer-authorized merge. Preserve PR-based changes, contributor authorship, force-push/deletion protection and all payment/network/signing correctness rules. This does not install automatic merging of newly opened PRs. A maintainer may explicitly require particular validation for an individual change.
+
 ## Principles
 
 - Feyo is maintained **continuously as an independent project**: issues, reviews, security response, releases and developer support do not depend on Drips.
@@ -24,7 +28,7 @@
 
 1. Triage bug/security reports; prioritize blocking user journeys and safety over the next rewards cycle.
 2. Review outstanding PRs within a reasonable stated maintainer turnaround; preserve contributor authorship, explain rejections and request tests.
-3. Keep `main` protected with required CI. Verify Playwright, docs, TypeScript, build and actual browser/wallet checks as needed.
+3. Keep `main` protected through PRs, with CI reporting results under the advisory policy above. Verify Playwright, docs, TypeScript, build and actual browser/wallet checks as needed.
 4. Maintain `docs/PROJECT_HANDOFF.md`, documentation and release notes whenever behavior changes.
 5. Create a **small authentic backlog** from roadmap gaps, bugs and ecosystem feedback, with scoped deliverables and prerequisites. Do not invent work to hit a quota.
 6. Prepare test fixtures, reproduction steps and non-secret Testnet setup so external contributors can work without private credentials.
@@ -59,7 +63,7 @@
 
 ## PR acceptance and release safety
 
-**Required:** testable scope, accepted security boundaries, no unjustified dependencies, passing CI/docs/browser, appropriate wallet/Horizon smoke tests, review/maintainer approval, accurate status labels, and updates to handoff when substantive. Never merge a red required CI job just to make a Wave deadline; a Vercel fork preview authorization warning is distinct from failing tests, but review preview code before approving access.
+**Required:** testable scope, accepted security boundaries, no unjustified dependencies, honest CI/docs/browser and wallet/Horizon evidence, review/maintainer approval, accurate status labels, and handoff updates for substantive changes. CI is advisory under the maintainer's 2026-12-22 decision; explicitly record accepted failed/pending checks and unperformed smoke tests. A failed or pending advisory check can be accepted by the maintainer, with the exact result and deferral recorded honestly. A Vercel fork preview authorization warning is distinct from failing tests; review preview code before approving access.
 
 Maintain a clear progression: local experiment → PR/CI → reviewed merge → deployed preview/production → independently verified live behavior. Do not collapse these stages. Direct PR edits must preserve external contributor original authorship and avoid force-pushing their fork.
 

@@ -271,6 +271,10 @@ function Claim({ fragment }: { fragment: string }) {
           <dd>
             {amount} {expected.asset.code} ({expected.asset.type})
           </dd>
+          {Object.hasOwn(expected, "memo") && <>
+            <dt>Expected memo</dt>
+            <dd>{expected.memo === null ? "None" : expected.memo?.type === "text" ? `Text: ${expected.memo.value}` : `ID: ${expected.memo?.value}`}</dd>
+          </>}
           {expected.asset.type === "issued" && (
             <>
               <dt>Issuer</dt>

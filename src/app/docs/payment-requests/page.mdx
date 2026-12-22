@@ -4,14 +4,14 @@ export const metadata = { title: "Testnet payment requests" }
 
 PR #61 merged and deployed a [request creator](/app/requests) for native XLM on Stellar Testnet. A merchant or tester enters a public recipient address and exact amount, then shares the generated link. The payer sees the full address, asset, amount and network before choosing **Use request details** to copy them into the payment form. No wallet action happens when the link opens.
 
-This is a Testnet feature; test assets have no monetary value. Requests can name native XLM (version 1 links) or one exact issued asset by code and issuer (version 2 links). Creating trustlines, Mainnet and invoice tracking are outside this version. The production creator/review/import journey was checked on 2026-12-12 without wallet signing or submission. A funded real-wallet request-flow test remains outstanding.
+This is a Testnet feature; test assets have no monetary value. Requests can name native XLM (version 1 links), one exact issued asset by code and issuer (version 2 links), or either with an optional expiry date (version 3 links). Creating trustlines, Mainnet and invoice tracking are outside this version. The production creator/review/import journey was checked on 2026-12-12 without wallet signing or submission. A funded real-wallet request-flow test remains outstanding.
 
 ## Create and use a request
 
 1. Open **Request payment** from the workspace navigation, or visit `/app/requests`.
-2. Enter the recipient's public G-address, choose **XLM (native)** or **Issued asset**, and enter a positive amount with up to seven decimal places. For an issued asset, enter the exact, case-sensitive asset code and the full issuer G-address. Select **Create request link**. Editing any field removes the old link.
-3. Copy the link or open it to inspect the payer view. Anyone with it can read the recipient and amount.
-4. The payer confirms the recipient through a trusted channel, then selects **Use request details**. The form stays editable; changes create a payment with those edited details.
+2. Enter the recipient's public G-address, choose **XLM (native)** or **Issued asset**, and enter a positive amount with up to seven decimal places. For an issued asset, enter the exact, case-sensitive asset code and the full issuer G-address. Optionally choose an expiry preset or custom date and time. Select **Create request link**. Editing any field removes the old link.
+3. Copy the link or open it to inspect the payer view. Anyone with it can read the recipient, amount and expiry.
+4. The payer confirms the recipient through a trusted channel, checks any time remaining, and selects **Use request details**. If the request has expired according to the payer's device clock, **Use request details** is blocked so an expired request cannot fill in the payment form. The form stays editable; changes create a payment with those edited details.
    For an issued-asset request, the payer sees the code and the **full issuer** address. The asset is selected only when the connected wallet holds that exact code and issuer. Otherwise Feyo explains what is missing (no connected wallet, no trustline, or the same code from a different issuer) and refuses to create a draft with an asset the wallet does not hold. The check runs again whenever the wallet connects, disconnects or switches account, and Feyo never falls back to XLM.
 5. Connect the payer's Testnet wallet, create a local draft, build a preview, review the exact fields, and approve signing in the wallet. Submit the saved envelope separately and check its original hash. Existing account, memo, expiry, retry and verification checks apply.
 6. A receipt appears only after independent matching Testnet transaction evidence. The request link itself never proves that a payment happened.
@@ -26,7 +26,13 @@ To compare with a request, choose the asset (XLM, or an issued asset with its ex
 
 ## What the link means
 
-Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from being paid again, or provide order reconciliation. Before paying, confirm the address with the merchant and check your earlier transactions. A matching receipt is payment evidence, not proof that a unique invoice was fulfilled.
+Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Anyone can edit a link, so expiry is a reminder for honest payers, not protection. Feyo does not verify a merchant's identity, prevent a request from being paid again, or provide order reconciliation. Before paying, confirm the address with the merchant and check your earlier transactions. A matching receipt is payment evidence, not proof that a unique invoice was fulfilled.
+
+## Expiry and sent requests
+
+- **Expiry is a reminder only:** anyone can change or remove the `expires` field in a link, and the Stellar network does not enforce link expiry. Time remaining uses the viewer's device clock, which may be wrong.
+- **Live updates and far-future links:** an open request updates automatically when its expiry time passes while the page is open, and far-future expiry dates stay open without timer overflow.
+- **Sent requests list:** `/app/requests` stores created requests locally in browser storage (`open`, `expired`, or `closed` by the user). Closing a request only changes the local list and cannot cancel a link someone already has. You can copy the link again, display its QR code, or check Horizon for possible matching payments—including late payments that arrive after expiry. Damaged saved storage does not stop you from creating new requests.
 
 ## Link format
 
@@ -34,7 +40,12 @@ Version 1 (native XLM) accepts only `v`, `network`, `asset`, `to` and `amount` i
 
 Version 2 (issued asset) accepts only `v=2`, `network`, `code`, `issuer`, `to` and `amount`, with exactly one of each and no empty segments, for example `#v=2&network=testnet&code=USDC&issuer=G…&to=G…&amount=25.5`. The code is 1 to 12 ASCII letters or digits and is case-sensitive. An issued code of `XLM` is refused because it would look like the native asset. The issuer must be a valid G-address.
 
+Version 3 (expiring request) accepts either the version 1 native XLM fields or the version 2 issued-asset fields plus `expires`, where `expires` is a positive integer Unix timestamp in seconds within ECMAScript `Date` bounds, for example `#v=3&network=testnet&asset=XLM&to=G…&amount=25.5&expires=1798000000`. Requests without an expiry continue to produce version 1 or version 2 links.
+
 Links are untrusted input. Unknown versions, unknown, missing or duplicate fields, invalid codes or issuers, invalid amounts and links longer than 512 characters fail closed; Feyo never repairs a link. A code that matches a well-known token name says nothing about the issuer, and Feyo does not label any token as official. The fragment keeps the request payload out of the HTTP URL sent to the server, but browser history, clipboard access, screenshots and scripts running on the page can still reveal it. Never put secrets or customer information in a request.
+
+- **Sent requests:** see `/app/requests` to review requests you create.
+- **Split a bill:** open [`/app/split`](/app/split) to divide a Testnet XLM or issued-asset total equally or with custom amounts in exact stroops. Any equal-split remainder stroops go 1 stroop at a time to the first people in order and are shown on the split. Local names never enter the generated request links. Matching incoming payments from Horizon are labeled **Possible match** until you explicitly confirm or reject them, and one incoming payment can never count toward two shares.
 
 ## Manual smoke check
 

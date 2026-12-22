@@ -27,6 +27,7 @@ test("sitemap contains the landing and docs pages but not the workspace", () => 
   assert.deepEqual(entries.map((item) => new URL(item.url).pathname), [...PUBLIC_ROUTES]);
   assert.ok(entries.every((item) => item.url.startsWith(ORIGIN + "/")));
   assert.equal(entries.some((item) => new URL(item.url).pathname.startsWith("/app")), false);
+  assert.ok(entries.some((item) => new URL(item.url).pathname === "/learn/practice"));
 });
 
 test("robots disallows the workspace and unconfigured/preview sites", () => {

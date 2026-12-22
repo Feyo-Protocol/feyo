@@ -47,7 +47,7 @@ async function installMockFreighter(page, address = walletAddress) {
   }, { address, passphrase: testnetPassphrase });
 }
 
-async function mockHorizon(page, { recipientStatus = 200, threshold = 1, sourceBalances } = {}) {
+async function mockHorizon(page, { recipientStatus = 200, threshold = 1, sourceBalances, subentryCount = 0, numSponsoring = 0, numSponsored = 0, recipientMemoRequired = false } = {}) {
   const submissions = [];
   await page.route('https://horizon-testnet.stellar.org/**', async (route) => {
     const request = route.request();
@@ -61,6 +61,10 @@ async function mockHorizon(page, { recipientStatus = 200, threshold = 1, sourceB
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ last_ledger_base_fee: '100', fee_charged: { p70: '100' } }) });
       return;
     }
+    if (path === '/ledgers') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: '5000000' }] } }) });
+      return;
+    }
     const account = path.split('/').pop();
     if (account === recipientAddress && recipientStatus === 404) {
       await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
@@ -70,7 +74,7 @@ async function mockHorizon(page, { recipientStatus = 200, threshold = 1, sourceB
       status: 200,
       contentType: 'application/json',
       headers: { 'Latest-Ledger': '123456' },
-      body: JSON.stringify({ account_id: account, thresholds: { med_threshold: threshold }, signers: [{ key: account, type: "ed25519_public_key", weight: 1 }], sequence: '1000', balances: account === recipientAddress || !sourceBalances ? [{ asset_type: 'native', balance: '50.0000000' }] : sourceBalances }),
+      body: JSON.stringify({ account_id: account, thresholds: { med_threshold: threshold }, signers: [{ key: account, type: "ed25519_public_key", weight: 1 }], sequence: '1000', subentry_count: account === walletAddress ? subentryCount : 0, num_sponsoring: account === walletAddress ? numSponsoring : 0, num_sponsored: account === walletAddress ? numSponsored : 0, data: account === recipientAddress && recipientMemoRequired ? { "config.memo_required": "MQ==" } : {}, balances: (account === recipientAddress || !sourceBalances ? [{ asset_type: 'native', balance: '50.0000000', selling_liabilities: '0.0000000' }] : sourceBalances).map(line => line.asset_type === 'native' && line.selling_liabilities === undefined ? { ...line, selling_liabilities: '0.0000000' } : line) }),
     });
   });
   return submissions;
