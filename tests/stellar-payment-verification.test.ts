@@ -93,6 +93,7 @@ test("verifyTestnetPayment: returns opaque evidence for one exact successful nat
     ledger: 123456,
     ledgerClosedAt: "2026-11-20T10:00:00Z",
     operationId: "123456789",
+    operationType: "payment",
     source: SOURCE,
     destination: DESTINATION,
     amountStroops: "125000000",

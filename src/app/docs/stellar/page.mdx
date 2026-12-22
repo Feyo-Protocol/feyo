@@ -103,6 +103,18 @@ if (result.ok) {
 
 Unsigned XDR does not record which network it is for; the passphrase only becomes part of the hash at signing time. Testnet binding is enforced when building and immediately before signing. The signing adapter rechecks the active wallet account, exact passphrase and current source sequence, sends the Testnet passphrase explicitly to Freighter, and validates the returned envelope and source signature. The workspace saves the exact signed XDR in this browser before a separate submit click. It rechecks issued-asset accounts and the destination memo rule before broadcasting; ambiguous outcomes require exact-hash recovery and retry of only the same signed envelope. It never requests a private key. See [Issued assets](/docs/issued-assets) for the guided flow and current limits.
 
+## Federation addresses (SEP-2)
+
+The workspace accepts a readable address such as `alice*example.com`. **Resolve federation address** is an explicit button: Feyo never looks anything up while you type, because that would disclose who you are paying to the domain. `src/lib/stellar/federation.ts` reads `FEDERATION_SERVER` from `https://example.com/.well-known/stellar.toml`, then asks that server for `type=name`. Both reads are HTTPS-only, bounded by a deadline and a streamed response-size limit, and a redirect to plain HTTP or another host is refused.
+
+The result is typed: `resolved`, `not_found`, `invalid`, `no_server`, `unavailable`, `malformed`, `memo_required` or `cancelled`. Only a resolved, valid `G...` account is shown, and it is used in a draft **only after you choose Use this exact account**. The domain owner controls the answer, so compare the full `G...` address with the recipient. A record containing a memo is blocked with an explanation; Feyo does not silently drop memos, and ordinary `G...` or `M...` entry is unchanged.
+
+## Following a submitted payment
+
+After a deliberate submit click, **Track exact hash** may follow the original transaction hash with read-only checks and increasing delays. It calls the same exact-hash reconciliation, never sends or resends a transaction, and stops on a final ledger result, expiry, cancellation, unmount, account change or the fixed check limit. You can stop and resume it. Progress is deliberately not announced on every check by screen readers; the final result is announced once.
+
+A Horizon 400 that includes `extras.result_codes` is shown as a plain-language diagnostic (or the raw code) beside the pending state. A rejection is never treated as a failed or settled payment, never clears the saved attempt and never permits a replacement envelope: only the exact-hash ledger lookup decides. Timeouts, HTTP 504 and malformed bodies give no reason and leave the result uncertain.
+
 ## Read-only Testnet payment verification
 
 `verifyTestnetPayment()` is locked to the Stellar Testnet passphrase and uses the official Testnet Horizon URL by default. Its network client is injectable so CI can use deterministic evidence without funds or a live endpoint.

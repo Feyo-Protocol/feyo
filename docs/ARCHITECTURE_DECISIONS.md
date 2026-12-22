@@ -251,6 +251,26 @@ Keep separate provider observations while allowing the dedicated shared-account 
 Use the pinned OpenZeppelin WebAuthn signer constructor with the connected classic Testnet account as deployer and fee payer, rather than a raw secret or shared-deployer relayer. See [the reviewed decision and transaction shape](SMART_WALLET_APPROVAL_PROPOSAL.md). Recovery, spending, Mainnet and third-party fee sponsorship are excluded. Recorded fixture success is not a real deployment.
 
 
+## ADR-024 — Trustline changes use a separate reviewed signing boundary (2026-12-21; proposed in #77)
+
+**Context:** a `changeTrust` operation consumes the same account sequence as a payment but is not a payment. Reusing the payment signer would blur the authorization boundary and could let a crafted preview authorize the wrong operation type. A new trustline also raises the minimum XLM reserve, and removal must refuse a non-empty line.
+
+**Decision:** `src/lib/stellar/trustline.ts` builds one unsigned Testnet `changeTrust` from an exact code, full issuer and limit, then decodes and compares every field before review. `signReviewedTrustline` in the same module accepts only an in-session review created by `confirmTrustlineReview`; the payment signer refuses those reviews and the trustline signer refuses payment reviews. Signing requires explicit approval, active Testnet account/passphrase, current sequence before and after the wallet prompt, bounded expiry, identical hash and a valid source signature. Signing never submits. The signed envelope is persisted under the same per-source Web Lock and a new version-1 trustline key that participates in the existing cross-kind interlock, so a saved payment, claim, batch or path attempt blocks a trustline change and vice versa.
+
+Broadcast requires a separate click, re-reads account/sequence/reserve and current trustline state, persists the broadcast intent before one POST, and never rebuilds after an ambiguous response. Verification requires exact-hash successful `changeTrust` evidence plus a fresh account read confirming the expected trustline state. A 400 `extras.result_codes` value is diagnostic only and never changes the outcome. No asset is called safe or official; issuer authorization, pool shares, swaps, issuing and Mainnet remain out of scope.
+
+**Consequences:** two distinct authorization types now exist; neither can stand in for the other. Old payment attempt records remain readable. Fixture coverage is not a real wallet or funded Testnet result.
+
+**Validation expected before acceptance:** deterministic build/decode/refusal tests, a test that the payment signer refuses a trustline review, cross-attempt interlock, changed-state and rejection/uncertain-outcome browser flows, then exact-head CI and maintainer review.
+
+**Issue/PR links:** #77, draft PR #183.
+
 ### Freighter request correlation during passkey integration review (2026-12-19)
 
 The pinned bridge uses numeric timestamp/random request IDs. A fixture probe reproduced cross-type replies when concurrent starts reused an ID. The provider spaces request starts, keeps response promises independent so pending signing cannot block account/network checks, and rejects a stalled/backward clock. Exact hash/signature/network and independent ledger checks remain unchanged. Deterministic installed-bridge tests and a 1,000-read browser probe cover the correction. No wallet permission or dependency change and no live signing/transfer were performed.
+
+### 2026-12-22 — PR #183 review of federation connections and ledger-shaped evidence
+
+Only the two workspace entry routes (`/app`, `/app/requests`) permit arbitrary HTTPS connections for explicit SEP-2 lookups. All other pages keep their existing connection allowlist. Script nonces, frame/form restrictions and wallet boundaries stay in place. The resolver refuses redirects, credentials and URL fragments, uses no referrer or cache, sends the complete Stellar address and checks the echoed identity. A name resolves only after a deliberate click and enters a draft only after full-account acceptance; untrusted domain text never authorizes signing.
+
+Horizon reserves are exact uint32 integer stroops; account reserve arithmetic includes subentries, sponsorship and native selling liabilities. Trustline removal examines liabilities on the exact balance line. Verification uses `change_trust` JSON, exact source/code/issuer/limit, a successful hash and a fresh matching account. A local clock alone cannot establish expiry, and copied result flags cannot clear an attempt. Account-creation receipts remain distinct; the classic-payment-only v1 public link format is refused for them. New deterministic unit/browser coverage and fresh exact-head CI are required; no live-wallet or deployment claim is made.

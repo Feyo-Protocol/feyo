@@ -84,6 +84,8 @@ interface ExpectedTestnetPayment {
   transactionHash: string;
   source: string;
   destination: string;
+  /** Legacy callers expect a classic payment; account creation is explicit. */
+  operationType?: "payment" | "create_account";
   /** Exact positive amount in stroops; JavaScript numbers are not accepted. */
   amountStroops: bigint;
   asset: TestnetPaymentAsset;
@@ -262,6 +264,7 @@ interface VerifiedTestnetPaymentEvidence {
   readonly ledger: number;
   readonly ledgerClosedAt: string;
   readonly operationId: string;
+  readonly operationType: "payment" | "create_account";
   readonly source: string;
   readonly destination: string;
   /** Decimal string because evidence may be rendered or serialized without BigInt coercion. */

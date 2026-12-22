@@ -2,6 +2,12 @@
 
 **Purpose:** maintain factual, date-scoped records without changing Feyo's independent product roadmap. Source of truth for actual eligibility is the Drips maintainer dashboard, not this log. Refer to [MAINTAINER_PLAYBOOK.md](MAINTAINER_PLAYBOOK.md) and official rules before acting.
 
+## 2026-12-22 — Explicit maintainer acceptance for original PR #183
+
+The maintainer authorized making CI advisory and merging Abdulhamees125's original #183 with completion of #68, #69, #77 and #78 while full browser regressions remain pending. Implementation head `3a5e205519a073e0e1c3e8521543063fcfc1454a` passed 532 unit cases (1 live skip), package/types/build checks and [70/70 repeated submission-safety cases plus three caught mutations](https://github.com/Feyo-Protocol/feyo/actions/runs/50997666890). The full core browser result is not yet successful; the pre-existing optional CLI assertion remains failed. No live-wallet or funded-transfer evidence is claimed.
+
+Original contributor authorship and all four existing issue assignments are retained. At this documentation commit the merge, issue closure and bot point processing are still to be verified. No point award or payout is inferred from assignment or this CI-policy decision. The maintainer's explicit acceptance and precise validation limits are in [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+
 ## 2026-12-21 — #156 completed after approved manual deferral
 
 The maintainer expressly accepted the tested implementation with the genuine Testnet-order/public-hash check deferred. Original contributor [PR #182](https://github.com/Feyo-Protocol/feyo/pull/182) merged at `b3b8d6831201b1bf5fa523e362155bf66521ea49` after exact-head required CI passed. #156 closed as completed with Jiggyfavour001 retained as assignee. [The Drips bot confirms 200 points](https://github.com/Feyo-Protocol/feyo/issues/156#issuecomment-7904832536); no finalized payout is inferred. No live payment was performed or claimed, and unrelated Docker issue #158 was not closed by this PR.
