@@ -228,35 +228,29 @@ test('expiring request updates by itself while open and stops filling the paymen
 test('sent requests cover open, expired and closed states, QR, late matches and damaged storage', async ({ page }) => {
   const sender = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
   const lateTxHash = 'cc'.repeat(32);
-  // Context-wide, so the tab opened below is mocked too.
-  await page.context().route('https://horizon-testnet.stellar.org/**', async (route) => {
-    const pathname = new URL(route.request().url()).pathname;
-    if (pathname.endsWith('/payments')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          _embedded: {
-            records: [
-              {
-                id: '501',
-                paging_token: '501',
-                transaction_hash: lateTxHash,
-                transaction_successful: true,
-                type: 'payment',
-                from: sender,
-                to: recipient,
-                amount: '3.5000000',
-                asset_type: 'native',
-                created_at: '2099-01-01T00:00:00.000Z',
-              },
-            ],
-          },
-        }),
+  // Playwright does not intercept this lookup on WebKit, so answer Horizon inside the page in every engine.
+  await page.addInitScript((payment) => {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      if (url.hostname !== 'horizon-testnet.stellar.org') return realFetch(input, init);
+      const found = url.pathname.endsWith('/payments');
+      return new Response(JSON.stringify(found ? { _embedded: { records: [payment] } } : {}), {
+        status: found ? 200 : 404,
+        headers: { 'Content-Type': 'application/json' },
       });
-      return;
-    }
-    await route.fulfill({ status: 404, body: '{}' });
+    };
+  }, {
+    id: '501',
+    paging_token: '501',
+    transaction_hash: lateTxHash,
+    transaction_successful: true,
+    type: 'payment',
+    from: sender,
+    to: recipient,
+    amount: '3.5000000',
+    asset_type: 'native',
+    created_at: '2099-01-01T00:00:00.000Z',
   });
 
   await page.goto('/app/requests');
@@ -305,11 +299,9 @@ test('sent requests cover open, expired and closed states, QR, late matches and 
     });
     localStorage.setItem('feyo.testnet.sent-requests.v1', JSON.stringify(parsed));
   }, recipient);
-  // WebKit stops applying request mocks after a reload, so read the saved list in a fresh tab.
-  const reopened = await page.context().newPage();
-  await reopened.goto('/app/requests');
+  await page.reload();
 
-  const expiredItem = reopened.locator('[data-testid="sent-request-item"][data-status="expired"]');
+  const expiredItem = page.locator('[data-testid="sent-request-item"][data-status="expired"]');
   await expect(expiredItem).toHaveCount(1);
   await expect(expiredItem).toContainText('3.5 XLM');
   await expiredItem.getByRole('button', { name: 'Check matching payments' }).click();
