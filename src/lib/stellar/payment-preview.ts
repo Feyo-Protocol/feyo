@@ -4,13 +4,17 @@ import { paymentSignerError, signerLimit } from "./signers";
 import {
   Account,
   Asset,
+  Memo,
   Operation,
   Transaction,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
 import type { PaymentAsset, PaymentIntent } from "../payments/intent";
+import { parsePaymentMemo, type PaymentMemo } from "../payments/memo";
 import { parsePaymentAmount } from "../payments/money";
 import { assessIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
+import { fetchLatestTestnetBaseReserve } from "./account-balances";
+import { calculateSpendableXlm, formatStroopsAsXlm } from "./spendable-xlm";
 import { isValidStellarDestinationAddress, isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
 
@@ -52,6 +56,9 @@ export type UnsignedPaymentPreviewErrorCode =
   | "memo_required"
   | "unfunded_source"
   | "unfunded_destination"
+  | "destination_already_exists"
+  | "base_reserve_unavailable"
+  | "below_minimum_balance"
   | "insufficient_source_balance"
   | "issued_asset_not_ready"
   | "fee_unavailable"
@@ -64,13 +71,15 @@ export type UnsignedPaymentPreviewErrorCode =
 export interface UnsignedPaymentPreviewError {
   code: UnsignedPaymentPreviewErrorCode;
   message: string;
-  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation };
+  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation; baseReserve?: ReadObservation };
 }
 
 /** Facts decoded back out of the unsigned XDR, never copied from inputs. */
 export interface DecodedUnsignedTestnetPayment {
   network: "testnet";
   networkPassphrase: string;
+  /** Explicitly chosen by the caller; never inferred from destination state. */
+  operationType: "payment" | "create_account";
   source: string;
   destination: string;
   asset: PaymentAsset;
@@ -88,7 +97,7 @@ export interface DecodedUnsignedTestnetPayment {
   maxTime: string;
   operationCount: 1;
   signatureCount: 0;
-  memo: "none";
+  memo: "none" | PaymentMemo;
 }
 
 export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPayment {
@@ -99,10 +108,17 @@ export interface UnsignedTestnetPaymentPreview extends DecodedUnsignedTestnetPay
   /** Source account sequence reported by Horizon when the preview was built. */
   sourceAccountSequence: string;
   sourceNativeBalance: string;
+  /** Latest-ledger base reserve, present only for an explicit createAccount preview. */
+  baseReserveStroops?: string;
+  /** Two base reserves: the minimum starting balance for a newly created account. */
+  minimumBalanceStroops?: string;
+  minimumNativeReserve: string;
+  nativeSellingLiabilities: string;
+  spendableNativeBalance: string;
   observedAt: string;
   latestLedger?: number;
   rpcUsed?: boolean;
-  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation };
+  observations?: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation; baseReserve?: ReadObservation };
   signed: false;
   submitted: false;
 }
@@ -121,6 +137,8 @@ export interface BuildUnsignedTestnetPaymentPreviewOptions {
   validitySeconds?: number;
   /** Only the dedicated shared-account flow may set this. Regular signing still checks its own signer policy. */
   sharedAccount?: boolean;
+  /** Explicit operation choice. A missing payment never becomes a createAccount silently. */
+  operationType?: "payment" | "create_account";
   now?: () => Date;
 }
 
@@ -135,9 +153,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function decimalToStroops(value: string): bigint {
-  const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole) * BigInt(10_000_000) + BigInt(fraction.padEnd(7, "0"));
+function stroopsToXlm(stroops: bigint): string {
+  const value = stroops.toString().padStart(8, "0");
+  const whole = value.slice(0, -7).replace(/^0+(?=\d)/, "");
+  const fraction = value.slice(-7).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
 }
 
 class PreviewAbort extends Error {
@@ -172,6 +192,10 @@ async function getHorizonJson(path: string, fetchImpl: typeof fetch, signal: Abo
 interface SourceAccountContext {
   sequence: string;
   nativeBalance: string;
+  minimumReserve: string;
+  sellingLiabilities: string;
+  spendable: string;
+  spendableStroops: string;
 }
 
 export function samePaymentAsset(left: PaymentAsset, right: PaymentAsset): boolean {
@@ -179,7 +203,7 @@ export function samePaymentAsset(left: PaymentAsset, right: PaymentAsset): boole
     (left.type === "native" || (right.type === "issued" && left.issuer === right.issuer));
 }
 
-function parseSourceAccount(body: unknown, source: string): SourceAccountContext {
+function parseSourceAccount(body: unknown, source: string, baseReserveInStroops: string): SourceAccountContext {
   const malformed = (details: string) =>
     new PreviewAbort(failure("malformed_response", `Horizon source account response could not be used: ${details}`));
   if (!isRecord(body)) throw malformed("expected an account object.");
@@ -195,10 +219,27 @@ function parseSourceAccount(body: unknown, source: string): SourceAccountContext
   if (typeof balance !== "string" || !STELLAR_AMOUNT_PATTERN.test(balance)) {
     throw malformed("native balance was not an exact decimal string.");
   }
-  return { sequence: body.sequence, nativeBalance: balance };
+  const nativeEntry = nativeLines[0] as Record<string, unknown>;
+  const spendable = calculateSpendableXlm({
+    balance,
+    sellingLiabilities: nativeEntry.selling_liabilities,
+    subentryCount: body.subentry_count,
+    numSponsoring: body.num_sponsoring,
+    numSponsored: body.num_sponsored,
+    baseReserveInStroops,
+  });
+  if (!spendable) throw malformed("account reserve counters, native offer liabilities, or latest-ledger base reserve were invalid.");
+  return {
+    sequence: body.sequence,
+    nativeBalance: balance,
+    minimumReserve: formatStroopsAsXlm(spendable.minimumReserveStroops),
+    sellingLiabilities: formatStroopsAsXlm(spendable.sellingLiabilitiesStroops),
+    spendable: formatStroopsAsXlm(spendable.spendableStroops),
+    spendableStroops: spendable.spendableStroops.toString(),
+  };
 }
 
-function parseDestinationAccount(body: unknown, destination: string): void {
+function parseDestinationAccount(body: unknown, destination: string, memo?: PaymentMemo): void {
   if (!isRecord(body) || body.account_id !== destination) {
     throw new PreviewAbort(
       failure("malformed_response", "Horizon destination account response did not match the requested destination.")
@@ -211,8 +252,8 @@ function parseDestinationAccount(body: unknown, destination: string): void {
   if (memoRequired !== undefined && typeof memoRequired !== "string") {
     throw new PreviewAbort(failure("malformed_response", "Horizon destination memo requirement was malformed."));
   }
-  if (memoRequired === "MQ==") {
-    throw new PreviewAbort(failure("memo_required", "The destination requires a memo under SEP-29. Feyo does not support memos in this payment milestone, so no preview was built."));
+  if (memoRequired === "MQ==" && memo === undefined) {
+    throw new PreviewAbort(failure("memo_required", "The destination requires a memo under SEP-29. Add the exact memo supplied by the recipient before building a preview."));
   }
 }
 
@@ -245,8 +286,8 @@ function parseFeeStats(body: unknown): bigint {
 }
 
 /**
- * Decodes unsigned XDR and checks that it is exactly one native-XLM classic
- * payment with no signatures, bounded time and no memo. Anything else fails closed.
+ * Decodes unsigned XDR and checks that it is exactly one classic payment with
+ * no signatures, bounded time and a supported text or ID memo. Anything else fails closed.
  *
  * Unsigned envelope XDR does not carry a network passphrase: the passphrase
  * only enters the transaction hash that is signed. This decoder therefore
@@ -271,21 +312,49 @@ export function decodeUnsignedTestnetPaymentXdr(
   const tx = decoded;
 
   if (tx.signatures.length !== 0) return invalid("Transaction already carries signatures; a preview must be unsigned.");
-  if (tx.memo.type !== "none") return invalid("Memos are not supported in this preview.");
+  let memo: DecodedUnsignedTestnetPayment["memo"] = "none";
+  if (tx.memo.type === "text") {
+    let textValue: string;
+    try { textValue = typeof tx.memo.value === "string" ? tx.memo.value : tx.memo.value instanceof Uint8Array ? new TextDecoder("utf-8", { fatal: true }).decode(tx.memo.value) : (() => { throw new Error("missing memo"); })(); }
+    catch { return invalid("Text memo was not valid UTF-8."); }
+    const parsedMemo = parsePaymentMemo({ type: "text", value: textValue });
+    if (!parsedMemo || parsedMemo.type !== "text") return invalid("Text memo must fit within 28 UTF-8 bytes.");
+    memo = parsedMemo;
+  } else if (tx.memo.type === "id") {
+    const parsedMemo = parsePaymentMemo({ type: "id", value: String(tx.memo.value) });
+    if (!parsedMemo || parsedMemo.type !== "id") return invalid("Memo ID must fit within unsigned 64-bit range.");
+    memo = parsedMemo;
+  } else if (tx.memo.type !== "none") return invalid("Only text and ID memos are supported in this preview.");
   if (!isValidStellarPublicKey(tx.source)) return invalid("Transaction source must be a G... public key; muxed accounts are not supported.");
   if (tx.operations.length !== 1) return invalid("Preview transaction must contain exactly one operation.");
   const operation = tx.operations[0];
-  if (operation.type !== "payment") return invalid("Preview operation must be a classic payment.");
   if (operation.source !== undefined) return invalid("Operation-level source accounts are not supported.");
-  if (!isValidStellarDestinationAddress(operation.destination)) return invalid("Payment destination must be a valid G... or muxed M... address.");
-  const asset: PaymentAsset = operation.asset.isNative()
-    ? { type: "native", code: "XLM" }
-    : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" };
-  if (asset.type === "issued" && (!/^[A-Za-z0-9]{1,12}$/.test(asset.code) || !isValidStellarPublicKey(asset.issuer))) {
-    return invalid("The decoded issued asset has an invalid code or issuer.");
+  let operationType: "payment" | "create_account";
+  let destination: string;
+  let asset: PaymentAsset;
+  let amount;
+  if (operation.type === "payment") {
+    operationType = "payment";
+    if (!isValidStellarDestinationAddress(operation.destination)) return invalid("Payment destination must be a valid G... or muxed M... address.");
+    destination = operation.destination;
+    asset = operation.asset.isNative()
+      ? { type: "native", code: "XLM" }
+      : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" };
+    if (asset.type === "issued" && (!/^[A-Za-z0-9]{1,12}$/.test(asset.code) || !isValidStellarPublicKey(asset.issuer))) {
+      return invalid("The decoded issued asset has an invalid code or issuer.");
+    }
+    amount = parsePaymentAmount(operation.amount);
+  } else if (operation.type === "createAccount") {
+    operationType = "create_account";
+    if (memo !== "none") return invalid("Account creation with a memo is not supported by this attempt format.");
+    if (!isValidStellarPublicKey(operation.destination)) return invalid("Account creation destination must be a plain G... address; muxed accounts are not supported.");
+    destination = operation.destination;
+    asset = { type: "native", code: "XLM" };
+    amount = parsePaymentAmount(operation.startingBalance);
+  } else {
+    return invalid("Preview operation must be a classic payment or a create account operation.");
   }
-  const amount = parsePaymentAmount(operation.amount);
-  if (!amount.ok) return invalid(`Payment amount could not be read exactly: ${amount.error.message}`);
+  if (!amount.ok) return invalid(`Amount could not be read exactly: ${amount.error.message}`);
   if (!tx.timeBounds || !/^\d+$/.test(tx.timeBounds.minTime) || !/^[1-9]\d*$/.test(tx.timeBounds.maxTime)) {
     return invalid("Preview transaction must have a bounded maximum time.");
   }
@@ -301,8 +370,9 @@ export function decodeUnsignedTestnetPaymentXdr(
     value: {
       network: "testnet",
       networkPassphrase: tx.networkPassphrase,
+      operationType,
       source: tx.source,
-      destination: operation.destination,
+      destination,
       asset,
       amount: amount.value.value,
       amountStroops: amount.value.minorUnits.toString(),
@@ -312,7 +382,7 @@ export function decodeUnsignedTestnetPaymentXdr(
       maxTime: tx.timeBounds.maxTime,
       operationCount: 1,
       signatureCount: 0,
-      memo: "none",
+      memo,
     },
   };
 }
@@ -379,6 +449,19 @@ export async function buildUnsignedTestnetPaymentPreview(
       `Preview validity must be between ${MIN_PREVIEW_VALIDITY_SECONDS} and ${MAX_PREVIEW_VALIDITY_SECONDS} seconds. No Horizon request was made.`
     );
   }
+  const operationType = options.operationType ?? "payment";
+  if (operationType !== "payment" && operationType !== "create_account") {
+    return failure("invalid_request", "Operation must be a payment or an explicitly chosen create account. No Horizon request was made.");
+  }
+  if (operationType === "create_account") {
+    if (intent.memo !== undefined) return failure("invalid_request", "Text and ID memos are supported for classic payments only. Remove the memo before creating a new account.");
+    if (intent.asset.type !== "native") {
+      return failure("unsupported_asset", "Creating a new account funds it with native XLM only. Issued assets to new accounts are out of scope. No Horizon request was made.");
+    }
+    if (parsedDestination.muxedId !== undefined) {
+      return failure("invalid_destination", "A new account must be created for a plain G... address, not a muxed M... address. No Horizon request was made.");
+    }
+  }
   if (options.signal?.aborted) return failure("cancelled", "Preview was cancelled.");
 
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -401,48 +484,78 @@ export async function buildUnsignedTestnetPaymentPreview(
       // A confirmed missing account remains missing even if a different read failed.
       if (reads.some(read => read.status === "rejected")) {
         if (reads[0].status === "fulfilled" && reads[0].value.status === 404) return failure("unfunded_source", "The connected source account does not exist on Stellar Testnet.");
-        if (reads[1].status === "fulfilled" && reads[1].value.status === 404) return failure("unfunded_destination", "The destination account does not exist on Stellar Testnet.");
+        if (reads[1].status === "fulfilled" && reads[1].value.status === 404 && operationType === "payment") return failure("unfunded_destination", "The destination account does not exist on Stellar Testnet.");
+        if (reads[1].status === "fulfilled" && reads[1].value.status === 200 && operationType === "create_account") return failure("destination_already_exists", "The destination already exists. Build a fresh payment preview instead of creating the account again.");
       }
       const [sourceResponse, destinationResponse, feeResponse] = reads.map(read => {
         if (read.status === "rejected") throw read.reason;
         return read.value;
       });
 
-      const observations = { source: sourceResponse.observation, recipient: destinationResponse.observation, fee: feeResponse.observation };
+      const observations: { source: ReadObservation; recipient: ReadObservation; fee: ReadObservation; baseReserve?: ReadObservation } = {
+        source: sourceResponse.observation, recipient: destinationResponse.observation, fee: feeResponse.observation,
+      };
       function observedFailure(code: UnsignedPaymentPreviewErrorCode, message: string): BuildUnsignedTestnetPaymentPreviewResult {
         return { ok: false, error: { code, message, observations } };
       }
       if (sourceResponse.status === 404) {
         return observedFailure("unfunded_source", "The connected source account does not exist on Stellar Testnet. Fund it with Friendbot before preparing a payment.");
       }
-      if (destinationResponse.status === 404) {
+      if (operationType === "create_account") {
+        if (destinationResponse.status === 200) {
+          return observedFailure("destination_already_exists", "The destination already exists on Stellar Testnet. Build a fresh payment preview; no account creation was prepared.");
+        }
+        if (destinationResponse.status !== 404) {
+          return observedFailure("horizon_unavailable", "The destination account could not be checked. No account creation was prepared.");
+        }
+      } else if (destinationResponse.status === 404) {
         return observedFailure(
           "unfunded_destination",
-          "The destination account does not exist on Stellar Testnet. A classic payment cannot create it; account creation is out of scope for this preview."
+          "The destination account does not exist on Stellar Testnet. Choose the explicit create-account option to fund a brand-new wallet."
         );
       }
       if (feeResponse.status === 404) {
         return observedFailure("fee_unavailable", "Horizon fee statistics were not available. No preview was built.");
       }
 
-      const account = parseSourceAccount(sourceResponse.body, source);
+      const reserve = await fetchLatestTestnetBaseReserve({ fetchImpl, signal: controller.signal, timeoutMs });
+      if (!reserve.ok) {
+        return observedFailure(
+          reserve.error.code === "malformed_response" ? "malformed_response" : "horizon_unavailable",
+          `The latest Testnet ledger reserve could not be verified (${reserve.error.message}). No preview was built.`,
+        );
+      }
+
+      const account = parseSourceAccount(sourceResponse.body, source, reserve.value.baseReserveInStroops);
       const signerError = paymentSignerError(sourceResponse.body, source);
       if (signerError && !(options.sharedAccount && signerError === signerLimit)) return observedFailure(signerError === signerLimit ? "insufficient_signer_weight" : "malformed_response", signerError);
-      parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress);
+      if (operationType === "payment") parseDestinationAccount(destinationResponse.body, parsedDestination.baseAddress, intent.memo);
       const fee = parseFeeStats(feeResponse.body);
+
+      observations.baseReserve = { provider: "Horizon", ledger: reserve.value.ledger };
+      const baseReserveStroops = operationType === "create_account" ? reserve.value.baseReserveInStroops : undefined;
+      const minimumBalanceStroops = baseReserveStroops === undefined ? undefined : (BigInt(baseReserveStroops) * BigInt(2)).toString();
+      if (operationType === "create_account" && minimumBalanceStroops !== undefined && amount.value.minorUnits < BigInt(minimumBalanceStroops)) {
+        return observedFailure(
+          "below_minimum_balance",
+          `A new Stellar account needs at least ${stroopsToXlm(BigInt(minimumBalanceStroops))} XLM (two base reserves). No account creation was prepared.`
+        );
+      }
 
       if (intent.asset.type === "issued") {
         const readiness = assessIssuedAssetPaymentAccounts(
           sourceResponse.body, destinationResponse.body, source, parsedDestination.baseAddress,
           intent.asset, amount.value.minorUnits.toString(), fee.toString(),
+          reserve.value.baseReserveInStroops,
         );
         if (!readiness.ok) return observedFailure("issued_asset_not_ready", readiness.message);
       }
 
-      if ((intent.asset.type === "native" ? amount.value.minorUnits : BigInt(0)) + fee > decimalToStroops(account.nativeBalance)) {
+      const requiredXlm = (intent.asset.type === "native" ? amount.value.minorUnits : BigInt(0)) + fee;
+      if (requiredXlm > BigInt(account.spendableStroops)) {
         return observedFailure(
           "insufficient_source_balance",
-          `The source account reports ${account.nativeBalance} XLM, which is less than the amount plus fee. Minimum reserve requirements also apply.`
+          `The source has ${account.spendable} spendable XLM after ${account.minimumReserve} XLM reserved and ${account.sellingLiabilities} XLM committed to offers; ${formatStroopsAsXlm(requiredXlm)} XLM is required for this payment and fee.`
         );
       }
 
@@ -458,12 +571,15 @@ export async function buildUnsignedTestnetPaymentPreview(
           timebounds: { minTime, maxTime },
         })
           .addOperation(
-            Operation.payment({
-              destination: intent.destination,
-              asset: intent.asset.type === "native" ? Asset.native() : new Asset(intent.asset.code, intent.asset.issuer),
-              amount: amount.value.value,
-            })
+            operationType === "create_account"
+              ? Operation.createAccount({ destination: parsedDestination.address, startingBalance: amount.value.value })
+              : Operation.payment({
+                  destination: intent.destination,
+                  asset: intent.asset.type === "native" ? Asset.native() : new Asset(intent.asset.code, intent.asset.issuer),
+                  amount: amount.value.value,
+                })
           )
+          .addMemo(intent.memo === undefined ? Memo.none() : intent.memo.type === "text" ? Memo.text(intent.memo.value) : Memo.id(intent.memo.value))
           .build()
           .toXDR();
       } catch (error) {
@@ -475,10 +591,12 @@ export async function buildUnsignedTestnetPaymentPreview(
       const facts = decoded.value;
       const expectedSequence = (BigInt(account.sequence) + BigInt(1)).toString();
       if (
+        facts.operationType !== operationType ||
         facts.source !== source ||
-        facts.destination !== intent.destination ||
+        facts.destination !== parsedDestination.address ||
         !samePaymentAsset(facts.asset, intent.asset) ||
         facts.amountStroops !== amount.value.minorUnits.toString() ||
+        JSON.stringify(facts.memo) !== JSON.stringify(intent.memo ?? "none") ||
         facts.feeStroops !== fee.toString() ||
         facts.sequence !== expectedSequence ||
         facts.minTime !== String(minTime) ||
@@ -496,8 +614,12 @@ export async function buildUnsignedTestnetPaymentPreview(
           unsignedXdr,
           sourceAccountSequence: account.sequence,
           sourceNativeBalance: account.nativeBalance,
+          ...(baseReserveStroops === undefined ? {} : { baseReserveStroops, minimumBalanceStroops }),
+          minimumNativeReserve: account.minimumReserve,
+          nativeSellingLiabilities: account.sellingLiabilities,
+          spendableNativeBalance: account.spendable,
           observedAt: observedAt.toISOString(),
-          ...(sourceResponse.latestLedger === undefined ? {} : { latestLedger: sourceResponse.latestLedger }),
+          latestLedger: reserve.value.ledger,
           ...((sourceResponse.rpcUsed || destinationResponse.rpcUsed || feeResponse.rpcUsed) ? { rpcUsed: true } : {}),
           observations,
           signed: false as const,
@@ -566,8 +688,10 @@ export function confirmUnsignedPaymentReview(
   const decoded = decodeUnsignedTestnetPaymentXdr(preview?.unsignedXdr);
   if (
     !decoded.ok ||
+    decoded.value.operationType !== preview.operationType ||
     decoded.value.source !== preview.source ||
     decoded.value.destination !== preview.destination ||
+    JSON.stringify(decoded.value.memo) !== JSON.stringify(preview.memo) ||
     !samePaymentAsset(decoded.value.asset, preview.asset) ||
     decoded.value.amountStroops !== preview.amountStroops ||
     decoded.value.feeStroops !== preview.feeStroops ||

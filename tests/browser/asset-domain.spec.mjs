@@ -25,12 +25,16 @@ async function setup(page, { toml, domain = "testanchor.stellar.org" }) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (request.method() !== 'GET') { writes.push(path); await route.abort(); return; }
+    if (path === '/ledgers') {
+      await route.fulfill({ json: { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } } });
+      return;
+    }
     const account = path.split('/').pop();
     const body = account === walletAddress
-      ? { account_id: account, sequence: '1', balances: [
+      ? { account_id: account, sequence: '1', subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [
         { asset_type: 'credit_alphanum4', asset_code: 'USDC', asset_issuer: issuer, balance: '10.0000000' },
         { asset_type: 'credit_alphanum4', asset_code: 'EURT', asset_issuer: secondIssuer, balance: '10.0000000' },
-        { asset_type: 'native', balance: '50.0000000' }] }
+        { asset_type: 'native', balance: '50.0000000', selling_liabilities: '0' }] }
       : { account_id: account, sequence: '1', home_domain: domain, balances: [{ asset_type: 'native', balance: '1.0000000' }] };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });

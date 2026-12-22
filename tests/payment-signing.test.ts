@@ -20,13 +20,16 @@ function horizon(sequence = "10"): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) {
-      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence, balances: [{ asset_type: "native", balance: "100" }] }), { status: 200 });
+      return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence, subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }] }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) {
       return new Response(JSON.stringify({ account_id: destination, balances: [] }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/fee_stats`) {
       return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }), { status: 200 });
+    }
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) {
+      return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } }), { status: 200 });
     }
     throw new Error(`Unexpected Horizon URL ${url}`);
   }) as typeof fetch;
@@ -95,14 +98,15 @@ test("issued-asset signing retains the exact issuer through the wallet approval 
   assert.ok(intent.ok);
   const fetchImpl = (async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [
-      { asset_type: "native", balance: "100" },
+    if (url.endsWith(`/accounts/${source}`)) return new Response(JSON.stringify({ account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [
+      { asset_type: "native", balance: "100", selling_liabilities: "0" },
       { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "10", limit: "100", is_authorized: true },
     ] }));
     if (url.endsWith(`/accounts/${destination}`)) return new Response(JSON.stringify({ account_id: destination, balances: [
       { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "0", limit: "100", is_authorized: true },
     ] }));
     if (url.endsWith("/fee_stats")) return new Response(JSON.stringify({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } }));
+    if (url.endsWith("/ledgers?order=desc&limit=1")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 123, base_reserve_in_stroops: 5_000_000 }] } }));
     throw Error(`Unexpected URL ${url}`);
   }) as typeof fetch;
   const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, { fetchImpl, now: () => now });

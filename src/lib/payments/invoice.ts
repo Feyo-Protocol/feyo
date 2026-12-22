@@ -8,26 +8,26 @@ const text = (v: unknown, max: number): v is string => typeof v === "string" && 
 const quantity = (value: unknown): bigint => {
   if (typeof value !== "string" || value.length > 20 || !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value)) throw Error("Invalid quantity");
   const [whole, fraction = ""] = value.split(".");
-  const result = BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0"));
-  if (result <= 0n) throw Error("Quantity must be positive");
+  const result = BigInt(whole) * BigInt(10_000_000) + BigInt(fraction.padEnd(7, "0"));
+  if (result <= BigInt(0)) throw Error("Quantity must be positive");
   return result;
 };
 export function calculateInvoiceTotal(items: InvoiceItem[]): string {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) throw Error("Use between 1 and 20 line items");
-  let total = 0n;
+  let total = BigInt(0);
   for (const item of items) {
     if (!item || !text(item.description, 120)) throw Error("Invalid item description");
     const parsed = parsePaymentAmount(item.price);
     if (!parsed.ok) throw Error("Invalid unit price");
     const product = parsed.value.minorUnits * quantity(item.quantity);
     // Round each line to the nearest stroop, with half a stroop rounded up.
-    const amount = (product + 5_000_000n) / 10_000_000n;
-    if (amount <= 0n) throw Error("Line item rounds to zero");
+    const amount = (product + BigInt(5_000_000)) / BigInt(10_000_000);
+    if (amount <= BigInt(0)) throw Error("Line item rounds to zero");
     total += amount;
     if (total > MAX_STROOPS) throw Error("Invoice exceeds the Stellar amount limit");
   }
-  const fraction = (total % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return (total / 10_000_000n).toString() + (fraction ? "." + fraction : "");
+  const fraction = (total % BigInt(10_000_000)).toString().padStart(7, "0").replace(/0+$/, "");
+  return (total / BigInt(10_000_000)).toString() + (fraction ? "." + fraction : "");
 }
 function validate(value: unknown): Invoice {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Invalid invoice");

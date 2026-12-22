@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createTestnetPaymentRequest, parsePaymentRequestFragment, paymentRequestFragment } from "../src/lib/payments/request";
+import {
+  createTestnetPaymentRequest,
+  formatRequestTimeLeft,
+  isRequestExpired,
+  parsePaymentRequestFragment,
+  paymentRequestFragment,
+} from "../src/lib/payments/request";
 
 const destination = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
 const valid = `#v=1&network=testnet&asset=XLM&to=${destination}&amount=1.8700001`;
@@ -71,4 +77,62 @@ test("version 2 rejects unknown versions, missing, duplicate or extra fields, in
   }
   assert.equal(createTestnetPaymentRequest(destination, "1", { code: "USDC", issuer: "G" }).ok, false);
   assert.throws(() => paymentRequestFragment({ destination, amount: "1", network: "testnet", asset: { code: "", issuer } }));
+});
+
+test("version 3 links support optional expiry for native XLM and issued assets", () => {
+  const expiresAt = "2030-01-01T00:00:00.000Z";
+  const expiresSec = String(Math.floor(Date.parse(expiresAt) / 1000));
+  const native = createTestnetPaymentRequest(destination, "10.5", "XLM", { expiresAt });
+  assert.ok(native.ok);
+  assert.equal(native.request.expiresAt, expiresAt);
+  const nativeFrag = paymentRequestFragment(native.request);
+  assert.equal(nativeFrag, `#v=3&network=testnet&asset=XLM&to=${destination}&amount=10.5&expires=${expiresSec}`);
+  assert.deepEqual(parsePaymentRequestFragment(nativeFrag), native);
+
+  const issued = createTestnetPaymentRequest(destination, "25.5", { code: "USDC", issuer }, { expiresAt });
+  assert.ok(issued.ok);
+  const issuedFrag = paymentRequestFragment(issued.request);
+  assert.equal(issuedFrag, `#v=3&network=testnet&code=USDC&issuer=${issuer}&to=${destination}&amount=25.5&expires=${expiresSec}`);
+  assert.deepEqual(parsePaymentRequestFragment(issuedFrag), issued);
+});
+
+test("version 3 rejects missing, zero, negative, non-integer, out-of-range expiry or mixed fields", () => {
+  const baseV3 = `#v=3&network=testnet&asset=XLM&to=${destination}&amount=1&expires=1893456000`;
+  for (const invalid of [
+    baseV3.replace("&expires=1893456000", ""),
+    baseV3.replace("1893456000", "0"),
+    baseV3.replace("1893456000", "-5"),
+    baseV3.replace("1893456000", "1.5"),
+    baseV3.replace("1893456000", "01893456000"),
+    baseV3.replace("1893456000", "9999999999999"),
+    baseV3 + `&code=USDC&issuer=${issuer}`,
+    baseV3 + "&extra=1",
+    `#v=3&network=testnet&code=USDC&issuer=${issuer}&to=${destination}&amount=1`,
+    valid + "&expires=1893456000",
+    v2 + "&expires=1893456000",
+  ]) {
+    assert.equal(parsePaymentRequestFragment(invalid).ok, false, invalid);
+  }
+  assert.equal(createTestnetPaymentRequest(destination, "1", "XLM", { expiresAt: "not-a-date" }).ok, false);
+  assert.equal(createTestnetPaymentRequest(destination, "1", "XLM", { expiresAt: "1970-01-01T00:00:00.000Z" }).ok, false);
+});
+
+test("far-future expiry dates stay open and bound timer slices to avoid 32-bit overflow", () => {
+  const farFuture = "2500-01-01T00:00:00.000Z";
+  const created = createTestnetPaymentRequest(destination, "2", "XLM", { expiresAt: farFuture });
+  assert.ok(created.ok);
+  const parsed = parsePaymentRequestFragment(paymentRequestFragment(created.request));
+  assert.ok(parsed.ok);
+  assert.equal(parsed.request.expiresAt, farFuture);
+
+  const nowMs = Date.parse("2026-12-21T12:00:00.000Z");
+  assert.equal(isRequestExpired(parsed.request, nowMs), false);
+  const info = formatRequestTimeLeft(farFuture, nowMs);
+  assert.equal(info.expired, false);
+  assert.match(info.label, /years left/);
+  assert.ok(info.nextTickMs !== null && info.nextTickMs <= 60_000);
+
+  const expiredInfo = formatRequestTimeLeft("2026-12-21T11:59:59.000Z", nowMs);
+  assert.equal(expiredInfo.expired, true);
+  assert.equal(expiredInfo.nextTickMs, null);
 });

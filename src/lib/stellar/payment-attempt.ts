@@ -1,7 +1,9 @@
+import { limitedJson } from "../async/bounded";
 import { signerLimit } from "./signers";
 import { Keypair, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parsePaymentAmount } from "../payments/money";
 import type { PaymentAsset } from "../payments/intent";
+import { parsePaymentMemo, type PaymentMemo } from "../payments/memo";
 import { isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { recheckIssuedAssetPaymentAccounts } from "./issued-asset-readiness";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "./network";
@@ -19,6 +21,8 @@ import {
 } from "./payment-verification";
 
 import { hasOtherTestnetAttempt, paymentAttemptStorageKey } from "./attempt-keys";
+import { fetchTestnetAccountBalances } from "./account-balances";
+import { formatStroopsAsXlm } from "./spendable-xlm";
 export { paymentAttemptStorageKey } from "./attempt-keys";
 const HASH = /^[0-9a-f]{64}$/;
 const INTEGER = /^[1-9]\d*$/;
@@ -26,9 +30,13 @@ const SUBMISSION_TIMEOUT_MS = 12_000;
 
 /** The signed envelope is a bearer authorization until its time bound expires. */
 export interface StoredTestnetPaymentAttempt {
-  version: 1 | 2 | 3;
+  /** v4 binds classic memos; v6 is explicit account creation; v1-v3 stay readable. */
+  version: 1 | 2 | 3 | 4 | 6;
   /** Absent only in legacy v1 records, which always represent native XLM. */
   asset?: PaymentAsset;
+  /** Absent in legacy payment records, which always represent a classic payment. */
+  operationType?: "payment" | "create_account";
+  memo?: PaymentMemo;
   attemptId: string;
   intentId: string;
   idempotencyKey: string;
@@ -59,8 +67,54 @@ export type AttemptOutcome =
   | { status: "verified"; transactionHash: string; verification: Extract<TestnetPaymentVerificationResult, { status: "verified" }> }
   | { status: "failed" | "mismatched"; transactionHash: string; verification: Extract<TestnetPaymentVerificationResult, { status: "failed" | "mismatched" }> }
   | { status: "expired"; transactionHash: string; ledger: number; message: string }
-  | { status: "pending"; transactionHash: string; lookup: "not_found" | "unavailable"; message: string }
+  | {
+      status: "pending";
+      transactionHash: string;
+      lookup: "not_found" | "unavailable";
+      message: string;
+      /** Diagnostic only. Never changes the ledger-driven outcome status. */
+      rejectionReason?: string;
+      /** HTTP status of the last read, e.g. 429 for Horizon rate limiting. */
+      httpStatus?: number;
+    }
   | { status: "blocked"; message: string };
+
+/** Common Horizon/Stellar codes in plain language; anything else is shown raw. */
+const RESULT_CODE_SENTENCES: Record<string, string> = {
+  tx_bad_seq: "Horizon reported tx_bad_seq: the account sequence did not match. An earlier send of this same transaction may already have settled, so the exact hash on the ledger decides.",
+  tx_too_late: "Horizon reported tx_too_late: the signed envelope's validity window had ended.",
+  tx_insufficient_fee: "Horizon reported tx_insufficient_fee: the network required a higher fee than this envelope paid.",
+  tx_bad_auth: "Horizon reported tx_bad_auth: the signature was not accepted for this account.",
+  tx_bad_auth_extra: "Horizon reported tx_bad_auth_extra: the transaction carried an unexpected signature.",
+  tx_insufficient_weight: "Horizon reported tx_insufficient_weight: the signers did not meet the account threshold.",
+  tx_failed: "Horizon reported tx_failed: the transaction was built but one operation failed.",
+  tx_no_account: "Horizon reported tx_no_account: the source account was not found.",
+  op_no_destination: "Horizon reported op_no_destination: the destination account does not exist.",
+  op_no_trust: "Horizon reported op_no_trust: a required trustline was missing.",
+  op_low_reserve: "Horizon reported op_low_reserve: the account did not hold enough XLM for the reserve.",
+  op_exceeds_limit: "Horizon reported op_exceeds_limit: an issued-asset trustline limit would be exceeded.",
+};
+
+/**
+ * Strictly reads `extras.result_codes` from a Horizon error body. A malformed,
+ * missing or unrecognized body yields no reason and the attempt stays
+ * uncertain; a rejection is never treated as settled or failed evidence.
+ */
+export function describeHorizonResultCodes(body: unknown): string | undefined {
+  if (!isRecord(body) || !isRecord(body.extras) || !isRecord(body.extras.result_codes)) return undefined;
+  const codes = body.extras.result_codes;
+  const transaction = codes.transaction;
+  const codePattern = /^[a-z][a-z0-9_]{1,63}$/;
+  if (typeof transaction !== "string" || !codePattern.test(transaction)) return undefined;
+  if (codes.operations !== undefined) {
+    if (!Array.isArray(codes.operations) || codes.operations.some((item) => typeof item !== "string" || !codePattern.test(item))) {
+      return undefined;
+    }
+  }
+  const code = RESULT_CODE_SENTENCES[transaction] ?? `Horizon reported the result code ${transaction}; no ledger result was established.`;
+  const operations = Array.isArray(codes.operations) ? codes.operations : [];
+  return operations.length > 0 ? `${code} Operation codes: ${operations.join(", ")}.` : code;
+}
 
 
 function hashHex(hash: Uint8Array): string {
@@ -73,7 +127,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function attemptAsset(attempt: StoredTestnetPaymentAttempt): PaymentAsset | null {
   if (attempt.version === 1) return attempt.asset === undefined ? { type: "native", code: "XLM" } : null;
-  if ((attempt.version !== 2 && attempt.version !== 3) || !isRecord(attempt.asset)) return null;
+  if (attempt.version === 6) {
+    return attempt.operationType === "create_account" && isRecord(attempt.asset) &&
+      attempt.asset.type === "native" && attempt.asset.code === "XLM"
+      ? { type: "native", code: "XLM" } : null;
+  }
+  if ((attempt.version !== 2 && attempt.version !== 3 && attempt.version !== 4) || !isRecord(attempt.asset)) return null;
   if (attempt.asset.type === "native" && attempt.asset.code === "XLM") return { type: "native", code: "XLM" };
   if (attempt.asset.type === "issued" && typeof attempt.asset.code === "string" &&
     /^[A-Za-z0-9]{1,12}$/.test(attempt.asset.code) && isValidStellarPublicKey(attempt.asset.issuer)) {
@@ -86,6 +145,8 @@ function fingerprint(attempt: StoredTestnetPaymentAttempt, asset: PaymentAsset):
   const fields = [attempt.intentId, attempt.idempotencyKey, attempt.source, attempt.destination, attempt.amountStroops,
     attempt.feeStroops, attempt.sequence, attempt.minTime, attempt.maxTime, attempt.transactionHash];
   if (attempt.version >= 2) fields.push(asset.type, asset.code, asset.type === "issued" ? asset.issuer : "");
+  if (attempt.version === 6) fields.push(attempt.operationType ?? "");
+  if (attempt.version === 4) fields.push(attempt.memo?.type ?? "none", attempt.memo?.value ?? "");
   return fields.join("|");
 }
 
@@ -93,7 +154,15 @@ function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
   try {
     const asset = attemptAsset(attempt);
     const destination = parseStellarDestination(attempt.destination);
-    if (!asset || !destination || (attempt.version === 3) !== (destination.muxedId !== undefined) || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
+    const memo = parsePaymentMemo(attempt.memo);
+    const memoVersionValid = attempt.version === 4 ? memo !== undefined && memo !== null : attempt.memo === undefined;
+    const destinationVersionValid = !!destination && (attempt.version === 3
+      ? destination.muxedId !== undefined
+      : attempt.version === 4 || destination.muxedId === undefined);
+    const operationVersionValid = attempt.version === 6
+      ? attempt.operationType === "create_account"
+      : attempt.operationType === undefined || attempt.operationType === "payment";
+    if (!asset || !destination || !memoVersionValid || !destinationVersionValid || !operationVersionValid || !attempt.attemptId || !attempt.intentId || !attempt.idempotencyKey ||
       !HASH.test(attempt.transactionHash) || !INTEGER.test(attempt.amountStroops) ||
       !INTEGER.test(attempt.feeStroops) || BigInt(attempt.feeStroops) < BigInt(100) || BigInt(attempt.feeStroops) > MAX_PREVIEW_FEE_STROOPS ||
       !INTEGER.test(attempt.sequence) || !/^\d+$/.test(attempt.minTime) || !INTEGER.test(attempt.maxTime) ||
@@ -102,16 +171,26 @@ function matchesEnvelope(attempt: StoredTestnetPaymentAttempt): boolean {
     if (!(tx instanceof Transaction) || tx.source !== attempt.source || tx.sequence !== attempt.sequence ||
       tx.fee !== attempt.feeStroops || !tx.timeBounds || tx.timeBounds.minTime !== attempt.minTime ||
       tx.timeBounds.maxTime !== attempt.maxTime || BigInt(attempt.maxTime) <= BigInt(attempt.minTime) ||
-      tx.memo.type !== "none" || tx.operations.length !== 1 || tx.signatures.length !== 1 ||
+      tx.operations.length !== 1 || tx.signatures.length !== 1 ||
       hashHex(tx.hash()) !== attempt.transactionHash) return false;
+    const decodedMemo = tx.memo.type === "none" ? undefined : tx.memo.type === "text" ? parsePaymentMemo({ type: "text", value: typeof tx.memo.value === "string" ? tx.memo.value : tx.memo.value instanceof Uint8Array ? new TextDecoder("utf-8", { fatal: true }).decode(tx.memo.value) : "" }) : tx.memo.type === "id" ? parsePaymentMemo({ type: "id", value: String(tx.memo.value) }) : null;
+    if (decodedMemo === null || JSON.stringify(decodedMemo ?? null) !== JSON.stringify(attempt.memo ?? null)) return false;
     const operation = tx.operations[0];
-    if (operation.type !== "payment" || operation.source !== undefined ||
-      operation.destination !== attempt.destination ||
-      !samePaymentAsset(operation.asset.isNative()
-        ? { type: "native", code: "XLM" }
-        : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" }, asset)) return false;
-    const amount = parsePaymentAmount(operation.amount);
-    if (!amount.ok || amount.value.minorUnits.toString() !== attempt.amountStroops) return false;
+    if (operation.source !== undefined) return false;
+    if (attempt.version === 6) {
+      if (operation.type !== "createAccount" || !("destination" in operation) || !("startingBalance" in operation) ||
+        operation.destination !== attempt.destination) return false;
+      const startingBalance = parsePaymentAmount(operation.startingBalance);
+      if (!startingBalance.ok || startingBalance.value.minorUnits.toString() !== attempt.amountStroops) return false;
+    } else {
+      if (operation.type !== "payment" || !("destination" in operation) || !("asset" in operation) || !("amount" in operation) ||
+        operation.destination !== attempt.destination ||
+        !samePaymentAsset(operation.asset.isNative()
+          ? { type: "native", code: "XLM" }
+          : { type: "issued", code: operation.asset.getCode(), issuer: operation.asset.getIssuer() ?? "" }, asset)) return false;
+      const amount = parsePaymentAmount(operation.amount);
+      if (!amount.ok || amount.value.minorUnits.toString() !== attempt.amountStroops) return false;
+    }
     if (!Keypair.fromPublicKey(attempt.source).verify(tx.hash(), tx.signatures[0].signature)) return false;
     return attempt.intentFingerprint === fingerprint(attempt, asset);
   } catch {
@@ -170,9 +249,19 @@ function persistUnderLock(
       hashHex(unsigned.hash()) !== hashHex(signed.hash()) || unsigned.signatures.length !== 0 ||
       signed.signatures.length !== 1) throw new Error("Changed envelope");
     const transactionHash = hashHex(signed.hash());
+    if (preview.operationType === "create_account") {
+      if (preview.memo !== "none" || preview.asset.type !== "native" || parseStellarDestination(preview.destination)?.muxedId !== undefined ||
+        preview.minimumBalanceStroops === undefined || BigInt(preview.amountStroops) < BigInt(preview.minimumBalanceStroops)) {
+        throw new Error("Invalid account-creation preview");
+      }
+    }
     const attempt: StoredTestnetPaymentAttempt = {
-      version: parseStellarDestination(preview.destination)?.muxedId === undefined ? 2 : 3,
+      version: preview.operationType === "create_account" ? 6
+        : preview.memo !== "none" ? 4
+        : parseStellarDestination(preview.destination)?.muxedId === undefined ? 2 : 3,
+      operationType: preview.operationType,
       asset: preview.asset,
+      ...(preview.memo === "none" ? {} : { memo: preview.memo }),
       attemptId: crypto.randomUUID(),
       intentId: preview.intentId,
       idempotencyKey: preview.idempotencyKey,
@@ -239,12 +328,29 @@ function expected(attempt: StoredTestnetPaymentAttempt) {
     destination: attempt.destination,
     amountStroops: BigInt(attempt.amountStroops),
     asset,
+    ...(attempt.operationType ? { operationType: attempt.operationType } : {}),
+    memo: attempt.memo ?? null,
   };
 }
 
+const resolvedAttemptOutcomes = new WeakMap<object, string>();
+function outcomeAttemptIdentity(attempt: StoredTestnetPaymentAttempt): string {
+  return JSON.stringify([attempt.attemptId, attempt.intentFingerprint, attempt.transactionHash, attempt.signedXdr]);
+}
+function rememberResolvedOutcome(attempt: StoredTestnetPaymentAttempt, outcome: AttemptOutcome): AttemptOutcome {
+  if (outcome.status === "verified" || outcome.status === "failed" || outcome.status === "expired") {
+    resolvedAttemptOutcomes.set(outcome, outcomeAttemptIdentity(attempt));
+  }
+  return outcome;
+}
+/** Only an in-process ledger result for the same validated envelope authorizes archival and clearing. */
+export function isResolvedTestnetPaymentAttemptOutcome(attempt: StoredTestnetPaymentAttempt, outcome: unknown): outcome is AttemptOutcome {
+  return typeof outcome === "object" && outcome !== null && resolvedAttemptOutcomes.get(outcome) === outcomeAttemptIdentity(attempt);
+}
+
 function fromVerification(attempt: StoredTestnetPaymentAttempt, verification: TestnetPaymentVerificationResult): AttemptOutcome | null {
-  if (verification.status === "verified") return { status: "verified", transactionHash: attempt.transactionHash, verification };
-  if (verification.status === "failed" || verification.status === "mismatched") return { status: verification.status, transactionHash: attempt.transactionHash, verification };
+  if (verification.status === "verified") return rememberResolvedOutcome(attempt, { status: "verified", transactionHash: attempt.transactionHash, verification });
+  if (verification.status === "failed" || verification.status === "mismatched") return rememberResolvedOutcome(attempt, { status: verification.status, transactionHash: attempt.transactionHash, verification });
   return null;
 }
 
@@ -297,6 +403,7 @@ export async function destinationAllowsNoMemo(
   destination: string,
   fetchImpl: typeof fetch,
   signal?: AbortSignal,
+  memo?: PaymentMemo,
 ): Promise<boolean> {
   const parsedDestination = parseStellarDestination(destination);
   if (!parsedDestination) return false;
@@ -314,7 +421,8 @@ export async function destinationAllowsNoMemo(
       if (!isRecord(body) || body.account_id !== accountAddress) return false;
       if (body.data !== undefined && !isRecord(body.data)) return false;
       const memoRequired = isRecord(body.data) ? body.data["config.memo_required"] : undefined;
-      return memoRequired === undefined || (typeof memoRequired === "string" && memoRequired !== "MQ==");
+      if (memoRequired !== undefined && typeof memoRequired !== "string") return false;
+      return memoRequired !== "MQ==" || memo !== undefined;
     }).catch(() => false);
     const deadline = new Promise<false>((resolve) => {
       timer = setTimeout(() => { abort(); resolve(false); }, 5_000);
@@ -322,6 +430,37 @@ export async function destinationAllowsNoMemo(
     return await Promise.race([work, deadline]);
   } catch {
     return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** Missing (false), present (true), or unknown (null) destination account. */
+export async function testnetAccountExists(
+  destination: string,
+  fetchImpl: typeof fetch,
+  signal?: AbortSignal,
+): Promise<boolean | null> {
+  const parsed = parseStellarDestination(destination);
+  if (!parsed || parsed.muxedId !== undefined) return null;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const work = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/accounts/${encodeURIComponent(parsed.baseAddress)}`, {
+      method: "GET", headers: { Accept: "application/json" }, signal: controller.signal,
+    }).then(async (response) => {
+      if (response.status === 404) return false;
+      if (!response.ok) return null;
+      const body: unknown = await response.json();
+      return isRecord(body) && body.account_id === parsed.baseAddress ? true : null;
+    }).catch(() => null);
+    const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => { abort(); resolve(null); }, 5_000); });
+    return await Promise.race([work, deadline]);
+  } catch {
+    return null;
   } finally {
     if (timer) clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
@@ -344,7 +483,7 @@ export async function reconcileTestnetPaymentAttempt(
       const found = fromVerification(attempt, finalCheck);
       if (found) return found;
       if (finalCheck.status === "not_found") {
-        return { status: "expired", transactionHash: attempt.transactionHash, ledger, message: "A Testnet ledger closed after this envelope expired, and the exact hash is still absent. This signed attempt can no longer settle." };
+        return rememberResolvedOutcome(attempt, { status: "expired", transactionHash: attempt.transactionHash, ledger, message: "A Testnet ledger closed after this envelope expired, and the exact hash is still absent. This signed attempt can no longer settle." });
       }
     }
   }
@@ -355,6 +494,9 @@ export async function reconcileTestnetPaymentAttempt(
     message: verification.status === "not_found"
       ? "No ledger record yet. This payment may still settle; check this exact hash again."
       : "Could not establish the ledger result. Keep this attempt and check its exact hash again.",
+    ...(verification.status === "unavailable" && verification.httpStatus !== undefined
+      ? { httpStatus: verification.httpStatus }
+      : {}),
   };
 }
 
@@ -391,8 +533,13 @@ async function submitUnderLock(
   if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) {
     return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
   }
-  if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal))) {
-    return { status: "blocked", message: "The destination may require a memo or could not be checked. Feyo cannot send a memo in this milestone, so nothing was submitted." };
+  if (attempt.operationType === "create_account") {
+    const exists = await testnetAccountExists(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal);
+    if (exists !== false) {
+      return { status: "blocked", message: "The destination now exists or could not be checked. No POST was sent. Build a fresh payment preview instead of creating this account." };
+    }
+  } else if (!(await destinationAllowsNoMemo(attempt.destination, options.fetchImpl ?? globalThis.fetch, options.signal, attempt.memo))) {
+    return { status: "blocked", message: "The destination memo requirement could not be satisfied or checked. Nothing was submitted." };
   }
   const asset = attemptAsset(attempt);
   if (!asset) return { status: "blocked", message: "The saved asset identity is invalid. Nothing was submitted." };
@@ -402,6 +549,20 @@ async function submitUnderLock(
       options.fetchImpl ?? globalThis.fetch, options.signal,
     );
     if (!readiness.ok) return { status: "blocked", message: `${readiness.message} Nothing was submitted.` };
+  } else {
+    const freshBalances = await fetchTestnetAccountBalances(attempt.source, {
+      fetchImpl: options.fetchImpl,
+      signal: options.signal,
+      timeoutMs: 5_000,
+    });
+    if (!freshBalances.ok) return { status: "blocked", message: `Could not verify current spendable XLM before broadcast (${freshBalances.error.message}). Nothing was submitted.` };
+    const native = freshBalances.value.balances.find((balance) => balance.kind === "native");
+    if (!native?.spendableStroops) return { status: "blocked", message: "Current reserve and offer-liability data is unavailable. Nothing was submitted." };
+    const required = BigInt(attempt.amountStroops) + BigInt(attempt.feeStroops);
+    const spendable = BigInt(native.spendableStroops);
+    if (required > spendable) {
+      return { status: "blocked", message: `Only ${formatStroopsAsXlm(spendable)} XLM is spendable after reserve and offer liabilities; this payment needs ${formatStroopsAsXlm(required)} XLM including its fee. Nothing was submitted.` };
+    }
   }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed before broadcast." };
   const reloaded = readTestnetPaymentAttempt(options.storage, attempt.source);
@@ -420,6 +581,8 @@ async function submitUnderLock(
   const abort = () => controller.abort();
   options.signal?.addEventListener("abort", abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  type PostResult = { ok: boolean; rejectionReason?: string; httpStatus?: number };
+  let postResult: PostResult = { ok: false };
   try {
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     const posting = fetchImpl(`${STELLAR_TESTNET_HORIZON_URL}/transactions`, {
@@ -427,19 +590,33 @@ async function submitUnderLock(
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ tx: marked.signedXdr }),
       signal: controller.signal,
-    }).then(async (response) => {
-      if (!response.ok) return { ok: false as const };
+    }).then(async (response): Promise<PostResult> => {
+      if (!response.ok) {
+        // Only a well-formed 400 error body can carry a rejection code. A
+        // timeout, 504 or malformed body gives no diagnostic reason.
+        if (response.status !== 400) return { ok: false, httpStatus: response.status };
+        try {
+          const body: unknown = await limitedJson(response, controller.signal, 32_000);
+          return { ok: false, httpStatus: response.status, rejectionReason: describeHorizonResultCodes(body) };
+        } catch {
+          return { ok: false, httpStatus: response.status };
+        }
+      }
       const body: unknown = await response.json();
       return { ok: typeof body === "object" && body !== null && "hash" in body && body.hash === attempt.transactionHash };
-    }).catch(() => ({ ok: false as const }));
-    const deadline = new Promise<{ ok: false }>((resolve) => {
+    }).catch((): PostResult => ({ ok: false }));
+    const deadline = new Promise<PostResult>((resolve) => {
       timer = setTimeout(() => { abort(); resolve({ ok: false }); }, timeoutMs);
     });
-    const response = await Promise.race([posting, deadline]);
-    if (!response.ok) {
+    postResult = await Promise.race([posting, deadline]);
+    if (!postResult.ok) {
       if (!controller.signal.aborted) abort();
       if (options.signal?.aborted) {
-        return { status: "pending", transactionHash: attempt.transactionHash, lookup: "unavailable", message: "The submission result is unknown. Check the exact hash before any retry." };
+        return {
+          status: "pending", transactionHash: attempt.transactionHash, lookup: "unavailable",
+          message: "The submission result is unknown. Check the exact hash before any retry.",
+          ...(postResult.rejectionReason ? { rejectionReason: postResult.rejectionReason } : {}),
+        };
       }
     }
   } catch {
@@ -449,7 +626,15 @@ async function submitUnderLock(
     if (timer) clearTimeout(timer);
     options.signal?.removeEventListener("abort", abort);
   }
-  return reconcileTestnetPaymentAttempt(attempt, { fetchImpl: options.fetchImpl });
+  const outcome = await reconcileTestnetPaymentAttempt(attempt, { fetchImpl: options.fetchImpl });
+  if (outcome.status === "pending" && (postResult.rejectionReason || postResult.httpStatus !== undefined)) {
+    return {
+      ...outcome,
+      ...(postResult.rejectionReason ? { rejectionReason: postResult.rejectionReason } : {}),
+      ...(postResult.httpStatus !== undefined ? { httpStatus: postResult.httpStatus } : {}),
+    };
+  }
+  return outcome;
 }
 
 /** One deliberate POST of the persisted envelope. No automatic retry or new sequence. */

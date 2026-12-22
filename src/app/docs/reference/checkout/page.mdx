@@ -167,5 +167,7 @@ interface TestnetPaymentRequest {
   readonly network: "testnet";
   /** `"XLM"` for native lumens (version 1 links), or an exact issued asset (version 2 links). */
   readonly asset: "XLM" | RequestIssuedAsset;
+  /** Optional UTC expiry timestamp (ISO-8601, version 3 links). Reminder only; anyone can edit a link. */
+  readonly expiresAt?: string;
 }
 ```

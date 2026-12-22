@@ -30,15 +30,19 @@ function requestPreview(value) {
   const fragment = url.hash.slice(1);
   if (/%(?![0-9a-f]{2})/i.test(fragment)) throw Error("Invalid or changed Feyo request link.");
   const p = new URLSearchParams(fragment), v = p.get("v");
-  const keys = v === "1" ? ["v", "network", "asset", "to", "amount"] : v === "2" ? ["v", "network", "code", "issuer", "to", "amount"] : [];
+  const keys = v === "1" ? ["v", "network", "asset", "to", "amount"] : v === "2" ? ["v", "network", "code", "issuer", "to", "amount"] :
+    v === "3" ? (p.has("asset") ? ["v", "network", "asset", "to", "amount", "expires"] : ["v", "network", "code", "issuer", "to", "amount", "expires"]) : [];
   if (!keys.length || [...p.keys()].length !== keys.length || keys.some(k => p.getAll(k).length !== 1) ||
       p.get("network") !== "testnet" || !keyValid(p.get("to") || "") ||
       !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(p.get("amount") || "") || !/[1-9]/.test(p.get("amount") || "")) throw Error("Invalid or changed Feyo request link.");
+  // Version 3 adds an expiry (Unix seconds) to either request form; see src/lib/payments/request.ts.
+  const expires = v === "3" ? Number(p.get("expires")) : null;
+  if (expires !== null && (!/^[1-9]\d{0,12}$/.test(p.get("expires") || "") || expires > 8640000000000)) throw Error("Invalid or changed Feyo request link.");
   let asset;
-  if (v === "1" && p.get("asset") === "XLM") asset = "XLM (native)";
-  else if (v === "2" && /^[A-Za-z0-9]{1,12}$/.test(p.get("code") || "") && (p.get("code") || "").toUpperCase() !== "XLM" && keyValid(p.get("issuer") || "")) asset = (p.get("code") || "") + "\nIssuer: " + p.get("issuer");
+  if (p.has("asset") && p.get("asset") === "XLM") asset = "XLM (native)";
+  else if (p.has("code") && /^[A-Za-z0-9]{1,12}$/.test(p.get("code") || "") && (p.get("code") || "").toUpperCase() !== "XLM" && keyValid(p.get("issuer") || "")) asset = (p.get("code") || "") + "\nIssuer: " + p.get("issuer");
   else throw Error("Invalid or changed Feyo request link.");
-  return "Recipient: " + p.get("to") + "\nAmount: " + p.get("amount") + "\nAsset: " + asset + "\n\nAnyone can create or change a request. Confirm the full address and amount independently; this link is not authenticated.";
+  return "Recipient: " + p.get("to") + "\nAmount: " + p.get("amount") + "\nAsset: " + asset + (expires === null ? "" : "\nExpires: " + new Date(expires * 1000).toISOString() + (Date.now() >= expires * 1000 ? " (expired)" : "")) + "\n\nAnyone can create or change a request. Confirm the full address and amount independently; this link is not authenticated.";
 }
 async function inspect() {
   const item = (await chrome.storage.session.get("inspected")).inspected;

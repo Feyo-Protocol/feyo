@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { encodeQr } from "@/lib/payments/qr";
+import { encodeQr } from "../../lib/payments/qr";
 
 /** Offline QR: quiet zone included; svg never fetches an image or stores its payload. */
 export function PaymentQr({ value, label }: { value: string; label: string }) {

@@ -4,8 +4,10 @@ import {
   STELLAR_TESTNET_HORIZON_URL,
   LatestBalanceRequest,
   fetchTestnetAccountBalances,
+  fetchLatestTestnetBaseReserve,
   parseTestnetAccountBalances,
 } from "../src/lib/stellar/account-balances";
+import { calculateSpendableXlm, formatStroopsAsXlm } from "../src/lib/stellar/spendable-xlm";
 
 // Synthetic Testnet public keys for unit assertions; never secret keys.
 const ADDRESS = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -14,8 +16,11 @@ const OTHER_ADDRESS = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ"
 
 const ACCOUNT_FIXTURE = {
   account_id: ADDRESS,
+  subentry_count: 0,
+  num_sponsoring: 0,
+  num_sponsored: 0,
   balances: [
-    { balance: "100.0000000", asset_type: "native" },
+    { balance: "100.0000000", asset_type: "native", selling_liabilities: "0.0000000" },
     {
       balance: "12.3456789",
       asset_type: "credit_alphanum4",
@@ -38,6 +43,52 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+const LATEST_LEDGER = { _embedded: { records: [{ sequence: 654321, base_reserve_in_stroops: 5_000_000 }] } };
+
+test("calculateSpendableXlm: subtracts selling liabilities and the live minimum reserve exactly", () => {
+  const result = calculateSpendableXlm({
+    balance: "100", sellingLiabilities: "50", subentryCount: 4,
+    numSponsoring: 0, numSponsored: 0, baseReserveInStroops: "5000000",
+  });
+  assert.ok(result);
+  assert.equal(result.totalStroops, BigInt(1_000_000_000));
+  assert.equal(result.sellingLiabilitiesStroops, BigInt(500_000_000));
+  assert.equal(result.minimumReserveStroops, BigInt(30_000_000));
+  assert.equal(result.spendableStroops, BigInt(470_000_000));
+  assert.equal(formatStroopsAsXlm(result.spendableStroops), "47");
+});
+
+test("calculateSpendableXlm: includes sponsorship and clamps negative spendable funds to zero", () => {
+  const result = calculateSpendableXlm({
+    balance: "1", sellingLiabilities: "0.5", subentryCount: 1,
+    numSponsoring: 2, numSponsored: 1, baseReserveInStroops: 5_000_000,
+  });
+  assert.ok(result);
+  assert.equal(result.minimumReserveStroops, BigInt(20_000_000));
+  assert.equal(result.spendableStroops, BigInt(0));
+  assert.equal(calculateSpendableXlm({ balance: "1", sellingLiabilities: "0", subentryCount: 0, numSponsoring: 0, numSponsored: 0, baseReserveInStroops: "bad" }), null);
+});
+
+test("fetchLatestTestnetBaseReserve: reads the latest Testnet ledger reserve", async () => {
+  const result = await fetchLatestTestnetBaseReserve({ fetchImpl: async () => jsonResponse(LATEST_LEDGER) as Response });
+  assert.ok(result.ok);
+  assert.deepEqual(result.value, { baseReserveInStroops: "5000000", ledger: 654321 });
+});
+
+test("parseTestnetAccountBalances: exposes native total, reserve, liabilities and spendable values", () => {
+  const payload = {
+    ...ACCOUNT_FIXTURE,
+    subentry_count: 4,
+    balances: [{ asset_type: "native", balance: "100", selling_liabilities: "50" }],
+  };
+  const result = parseTestnetAccountBalances(payload, ADDRESS, "5000000");
+  assert.ok(result.ok);
+  assert.deepEqual(result.value.balances[0], {
+    kind: "native", assetType: "native", code: "XLM", balance: "100",
+    minimumReserve: "3", sellingLiabilities: "50", spendable: "47", spendableStroops: "470000000",
+  });
+});
 
 test("parseTestnetAccountBalances: normalizes native and issued balances without assuming USDC", () => {
   const result = parseTestnetAccountBalances(ACCOUNT_FIXTURE, ADDRESS);
@@ -175,7 +226,9 @@ test("fetchTestnetAccountBalances: uses Testnet Horizon by default and returns n
   let requestedUrl = "";
   const fetchImpl: typeof fetch = async (input) => {
     requestedUrl = String(input);
-    return jsonResponse(ACCOUNT_FIXTURE);
+    return requestedUrl.endsWith("/ledgers?order=desc&limit=1")
+      ? jsonResponse(LATEST_LEDGER)
+      : jsonResponse(ACCOUNT_FIXTURE);
   };
 
   const result = await fetchTestnetAccountBalances(ADDRESS, { fetchImpl });
@@ -183,8 +236,9 @@ test("fetchTestnetAccountBalances: uses Testnet Horizon by default and returns n
   assert.equal(result.ok, true);
   assert.equal(
     requestedUrl,
-    `${STELLAR_TESTNET_HORIZON_URL}/accounts/${ADDRESS}`
+    `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`
   );
+  assert.equal(result.ok && result.value.balances.find((balance) => balance.kind === "native")?.spendable, "99");
 });
 
 test("fetchTestnetAccountBalances: rejects a non-JSON response body as malformed", async () => {
@@ -199,8 +253,9 @@ test("fetchTestnetAccountBalances: rejects a non-JSON response body as malformed
 });
 
 test("fetchTestnetAccountBalances: rejects a payload for a different account", async () => {
-  const fetchImpl: typeof fetch = async () =>
-    jsonResponse({ ...ACCOUNT_FIXTURE, account_id: ISSUER });
+  const fetchImpl: typeof fetch = async (input) => String(input).endsWith("/ledgers?order=desc&limit=1")
+    ? jsonResponse(LATEST_LEDGER)
+    : jsonResponse({ ...ACCOUNT_FIXTURE, account_id: ISSUER });
 
   const result = await fetchTestnetAccountBalances(ADDRESS, { fetchImpl });
 

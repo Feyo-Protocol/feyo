@@ -20,6 +20,10 @@ test("unpacked extension previews only the chosen Testnet request", async () => 
     await page.goto("chrome-extension://" + id + "/popup.html");
     await expect(page.locator("#result")).toContainText(address);
     await expect(page.locator("#result")).toContainText("not authenticated");
+    const expiring = target.replace("v=1", "v=3") + "&expires=1700000000";
+    await worker.evaluate(value => chrome.storage.session.set({ inspected: { text: value, source: "link", unsafe: false } }), expiring);
+    await page.reload();
+    await expect(page.locator("#result")).toContainText("Expires: 2023-11-14T22:13:20.000Z (expired)");
     await worker.evaluate(() => chrome.storage.session.set({ inspected: { text: "https://feyo-silk.vercel.app.evil.example/app/requests#v=1", source: "link", unsafe: false } }));
     await page.reload();
     await expect(page.locator("#status")).toContainText("does not point to the official");

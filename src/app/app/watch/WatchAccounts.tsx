@@ -48,7 +48,15 @@ export default function WatchAccounts() {
   const [storageError, setStorageError] = useState(false);
   const seq = useRef(0);
   const storedVersion = useRef<string | null>(null);
-  useEffect(() => { try { storedVersion.current = localStorage.getItem(watchedAccountsKey); setAccounts(readList()); } catch (e) { setStorageError(true); setMessage((e as Error).message); } return () => { seq.current++; }; }, []);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try { storedVersion.current = localStorage.getItem(watchedAccountsKey); setAccounts(readList()); }
+      catch (e) { setStorageError(true); setMessage((e as Error).message); }
+    });
+    return () => { active = false; seq.current++; };
+  }, []);
   function save(next: WatchedAccount[]) {
     if (storageError) { setMessage("Restore or repair the saved list before making changes."); return; }
     const raw = JSON.stringify(next);

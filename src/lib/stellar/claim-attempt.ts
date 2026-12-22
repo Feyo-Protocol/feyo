@@ -6,6 +6,7 @@ import { paymentSignerError } from "./signers";
 import { amountToStroops } from "./statement";
 import { hasOtherTestnetAttempt, claimAttemptStorageKey } from "./attempt-keys";
 import type { WalletProvider } from "../../wallet/types";
+import { calculateSpendableXlm, formatStroopsAsXlm } from "./spendable-xlm";
 
 type ReadOptions = { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => Date };
 type StorageAccess = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -64,16 +65,16 @@ async function preflight(source: string, balance: ClaimableBalance, options: Rea
   if (evaluateClaimCondition(current.condition, current.createdAt, clock(options)).state !== "can_claim_now") throw Error("This claim condition is not currently satisfied.");
   if (!isRecord(account.body) || account.body.account_id !== source || !Array.isArray(account.body.balances) || paymentSignerError(account.body, source)) throw Error("Unable to verify account and single-key signing authority.");
   const a = account.body;
-  if (!isRecord(fees.body) || !isRecord(fees.body.fee_charged) || !isRecord(ledgers.body) || !isRecord(ledgers.body._embedded) || !Array.isArray(ledgers.body._embedded.records) || !isRecord(ledgers.body._embedded.records[0])) throw Error("Could not determine Testnet fee and reserve.");
+  if (!isRecord(fees.body) || !isRecord(fees.body.fee_charged) || !isRecord(ledgers.body) || !isRecord(ledgers.body._embedded) || !Array.isArray(ledgers.body._embedded.records) || ledgers.body._embedded.records.length !== 1 || !isRecord(ledgers.body._embedded.records[0])) throw Error("Could not determine Testnet fee and reserve.");
   const fee = [BigInt(100), integer(fees.body.last_ledger_base_fee), integer(fees.body.fee_charged.p70)].reduce((x, y) => x > y ? x : y);
   if (fee > BigInt(100000) || (feeBid !== undefined && fee > feeBid)) throw Error("The current fee exceeds the reviewed fee ceiling. Nothing was submitted.");
   const bid = feeBid ?? fee;
-  const reserve = integer(ledgers.body._embedded.records[0].base_reserve_in_stroops);
-  if (reserve <= BigInt(0)) throw Error("Invalid reserve.");
-  const entries = BigInt(2) + integer(a.subentry_count) + integer(a.num_sponsoring) - integer(a.num_sponsored);
-  if (entries < BigInt(0)) throw Error("Malformed account reserve.");
   const native = (a.balances as unknown[]).filter(x => isRecord(x) && x.asset_type === "native");
-  if (native.length !== 1 || !isRecord(native[0]) || units(native[0].balance) - units(native[0].selling_liabilities) - reserve * entries < bid) throw Error("Not enough available XLM for reserve and fee.");
+  if (native.length !== 1 || !isRecord(native[0])) throw Error("Native XLM balance is missing.");
+  const spendable = calculateSpendableXlm({ balance: native[0].balance, sellingLiabilities: native[0].selling_liabilities,
+    subentryCount: a.subentry_count, numSponsoring: a.num_sponsoring, numSponsored: a.num_sponsored,
+    baseReserveInStroops: ledgers.body._embedded.records[0].base_reserve_in_stroops });
+  if (!spendable || spendable.spendableStroops < bid) throw Error(`Not enough available XLM for reserve and fee; ${spendable ? formatStroopsAsXlm(spendable.spendableStroops) : "unknown"} XLM is spendable.`);
   if (current.asset.type === "issued") {
     const lines = (a.balances as unknown[]).filter(x => isRecord(x) && x.asset_code === current.asset.code && x.asset_issuer === current.asset.issuer && x.asset_type === (current.asset.code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12"));
     if (lines.length !== 1 || !isRecord(lines[0]) || lines[0].is_authorized !== true) throw Error("No fully authorized trustline for this exact asset. Unknown issued assets may be spam; do not add trustlines just to claim them.");

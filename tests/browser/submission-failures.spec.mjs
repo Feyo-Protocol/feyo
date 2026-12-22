@@ -18,7 +18,7 @@ async function sign(page, source) {
   await createDraft(page, source);
   const preview = page.locator('.unsigned-preview');
   await preview.getByRole('button', { name: 'Build unsigned preview' }).click();
-  await preview.getByLabel('I reviewed the destination, exact amount, fee and expiry.').check();
+  await preview.getByLabel('I reviewed the destination, exact amount, memo, fee and expiry.').check();
   await preview.getByRole('button', { name: 'Confirm review' }).click();
   await page.evaluate(() => { window.__feyoMockWallet.signing = 'approve'; });
   await preview.getByRole('button', { name: 'Sign in Freighter' }).click();
@@ -133,7 +133,7 @@ test('expired attempt clears only after a later ledger and two absent exact-hash
   await ledger(page, source, state);
   let latest = new Date(0).toISOString();
   await page.route('https://horizon-testnet.stellar.org/ledgers?**', route => route.fulfill({
-    json: { _embedded: { records: [{ sequence: 123457, closed_at: latest }] } },
+    json: { _embedded: { records: [{ sequence: 123457, base_reserve_in_stroops: 5000000, closed_at: latest }] } },
   }));
   const view = await sign(page, source);
   const saved = await page.evaluate(source => JSON.parse(localStorage.getItem('feyo.testnet.payment-attempt.v1.' + source)), source);
@@ -141,14 +141,17 @@ test('expired attempt clears only after a later ledger and two absent exact-hash
   await page.clock.setFixedTime(later);
   await view.getByRole('button', { name: 'Check exact hash' }).click();
   await expect(view).toContainText('No ledger record yet');
-  await expect(view.getByRole('button', { name: 'Clear resolved local attempt' })).toHaveCount(0);
+  await expect(view.getByRole('button', { name: 'Save to history and clear signed attempt' })).toHaveCount(0);
   state.lookups.length = 0;
   latest = later.toISOString();
   await view.getByRole('button', { name: 'Check exact hash' }).click();
   await expect(view).toContainText('Signed attempt expired without settlement');
   expect(state.lookups).toEqual(Array(2).fill('/transactions/' + saved.transactionHash));
-  await view.getByRole('button', { name: 'Clear resolved local attempt' }).click();
-  await expect(view).not.toContainText(saved.transactionHash);
+  await view.getByRole('button', { name: 'Save to history and clear signed attempt' }).click();
+  await expect(view).toContainText('Resolved payment facts were saved to this browser');
+  await expect(view.getByRole('button', { name: 'Save to history and clear signed attempt' })).toHaveCount(0);
+  await expect(view.getByRole('region', { name: 'Finished payments' })).toContainText(saved.transactionHash);
+  expect(await page.evaluate(source => localStorage.getItem('feyo.testnet.payment-attempt.v1.' + source), source)).toBe(null);
   expect(state.posts).toEqual([]);
 });
 

@@ -84,9 +84,13 @@ interface ExpectedTestnetPayment {
   transactionHash: string;
   source: string;
   destination: string;
+  /** Legacy callers expect a classic payment; account creation is explicit. */
+  operationType?: "payment" | "create_account";
   /** Exact positive amount in stroops; JavaScript numbers are not accepted. */
   amountStroops: bigint;
   asset: TestnetPaymentAsset;
+  /** undefined means unconstrained; null explicitly requires no memo. */
+  memo?: PaymentMemo | null;
 }
 ```
 
@@ -100,7 +104,8 @@ type PaymentMismatchField =
   | "destination"
   | "amount"
   | "asset"
-  | "operation_type";
+  | "operation_type"
+  | "memo";
 ```
 
 ### `PreparedTestnetPaymentVerification`
@@ -149,6 +154,7 @@ interface TestnetPaymentVerificationFormInput {
   assetType: "native" | "issued";
   assetCode: string;
   issuer: string;
+  memo?: PaymentMemo | null;
 }
 ```
 
@@ -227,7 +233,8 @@ type VerificationInputField =
   | "destination"
   | "amount"
   | "assetCode"
-  | "issuer";
+  | "issuer"
+  | "memo";
 ```
 
 ### `VerificationInputIssue`
@@ -262,11 +269,13 @@ interface VerifiedTestnetPaymentEvidence {
   readonly ledger: number;
   readonly ledgerClosedAt: string;
   readonly operationId: string;
+  readonly operationType: "payment" | "create_account";
   readonly source: string;
   readonly destination: string;
   /** Decimal string because evidence may be rendered or serialized without BigInt coercion. */
   readonly amountStroops: string;
   readonly asset: TestnetPaymentAsset;
+  readonly memo: PaymentMemo | null;
   readonly verifiedAt: string;
 }
 ```

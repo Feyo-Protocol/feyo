@@ -43,7 +43,7 @@ export async function donationProgress(donation: Donation, signal?: AbortSignal)
   const payload = await response.json();
   const records: unknown = payload?._embedded?.records;
   if (!Array.isArray(records) || records.length > 200) throw Error("Unexpected Testnet response");
-  let total = 0n, incomplete = records.length === 200;
+  let total = BigInt(0), incomplete = records.length === 200;
   for (const value of records) {
     if (!value || typeof value !== "object") { incomplete = true; continue; }
     const p = value as Record<string, unknown>;
@@ -60,6 +60,6 @@ export async function donationProgress(donation: Donation, signal?: AbortSignal)
     if (!amount.ok) { incomplete = true; continue; }
     total += amount.value.minorUnits;
   }
-  const frac = (total % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
-  return { amount: (total / 10_000_000n).toString() + (frac ? "." + frac : ""), incomplete };
+  const frac = (total % BigInt(10_000_000)).toString().padStart(7, "0").replace(/0+$/, "");
+  return { amount: (total / BigInt(10_000_000)).toString() + (frac ? "." + frac : ""), incomplete };
 }

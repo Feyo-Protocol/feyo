@@ -29,3 +29,12 @@ test('production pages hydrate under a fresh CSP and reject unlisted connections
   await expect.poll(() => page.evaluate(() => window.violations)).toEqual(['connect-src']);
   expect(sent).toBe(false);
 });
+
+test('arbitrary HTTPS federation reads are confined to the explicit workspace entry routes', async ({ request }) => {
+  for (const path of ['/', '/docs/stellar', '/app', '/app/requests']) {
+    const response = await request.get(path);
+    const connect = response.headers()['content-security-policy'].split(';').find(part => part.trim().startsWith('connect-src'));
+    expect(connect.split(/\s+/).includes('https:')).toBe(path === '/app' || path === '/app/requests');
+    expect(connect).not.toContain('http:');
+  }
+});

@@ -97,4 +97,9 @@ export interface WalletAdapter {
     review: import("../lib/payments/batch").ReviewedUnsignedTestnetPaymentBatch,
     options: import("./payment-signing").SigningOptions
   ): Promise<import("./payment-signing").SigningResult>;
+  /** Separate trustline signer; the payment signer refuses changeTrust reviews. */
+  signReviewedTrustline?(
+    review: import("../lib/stellar/trustline").ReviewedTrustline,
+    options: import("./payment-signing").SigningOptions & { fetchImpl?: typeof fetch }
+  ): Promise<{ ok: true; signedXdr: string } | { ok: false; code: string; message: string }>;
 }

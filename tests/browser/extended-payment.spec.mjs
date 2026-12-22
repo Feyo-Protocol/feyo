@@ -80,6 +80,7 @@ test('two independent wallets review the same package, enforce current 2-of-3 po
   async function horizon(route) {
     const request = route.request(), path = new URL(request.url()).pathname;
     if (path === '/fee_stats') return reply(route, { last_ledger_base_fee: '100', fee_charged: { p70: '100' } });
+    if (path === '/ledgers') return reply(route, { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } });
     if (request.method() === 'POST') {
       posts++;
       const tx = TransactionBuilder.fromXDR(new URLSearchParams(request.postData()).get('tx'), testnetPassphrase);
@@ -93,7 +94,7 @@ test('two independent wallets review the same package, enforce current 2-of-3 po
       return reply(route, { hash, ledger: 100, successful: true, created_at: new Date().toISOString(), source_account: source, operation_count: 1 });
     }
     const address = path.split('/').pop();
-    return reply(route, { account_id: address, sequence: '10', thresholds: { med_threshold: address === source ? 2 : 1 }, signers: address === source ? (removed ? [signers[0], signers[2]] : signers) : [{ key: address, weight: 1, type: 'ed25519_public_key' }], data: {}, balances: [{ asset_type: 'native', balance: '50.0000000' }] });
+    return reply(route, { account_id: address, sequence: '10', subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, thresholds: { med_threshold: address === source ? 2 : 1 }, signers: address === source ? (removed ? [signers[0], signers[2]] : signers) : [{ key: address, weight: 1, type: 'ed25519_public_key' }], data: {}, balances: [{ asset_type: 'native', balance: '50.0000000', selling_liabilities: '0' }] });
   }
   const other = await browser.newPage();
   try {
@@ -209,8 +210,9 @@ for (const interrupt of ['cancel', 'storage']) test(`pending extended signature 
     const path = new URL(route.request().url()).pathname;
     if (route.request().method() === 'POST') { posts++; return reply(route, {}); }
     if (path === '/fee_stats') return reply(route, { last_ledger_base_fee: '100', fee_charged: { p70: '100' } });
+    if (path === '/ledgers') return reply(route, { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } });
     const address = path.split('/').pop();
-    return reply(route, { account_id: address, sequence: '10', thresholds: { med_threshold: address === source ? 2 : 1 }, signers: (address === source ? keys : [keys[2]]).map(key => ({ key: key.publicKey(), weight: 1, type: 'ed25519_public_key' })), data: {}, balances: [{ asset_type: 'native', balance: '50.0000000' }] });
+    return reply(route, { account_id: address, sequence: '10', subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, thresholds: { med_threshold: address === source ? 2 : 1 }, signers: (address === source ? keys : [keys[2]]).map(key => ({ key: key.publicKey(), weight: 1, type: 'ed25519_public_key' })), data: {}, balances: [{ asset_type: 'native', balance: '50.0000000', selling_liabilities: '0' }] });
   });
   await draft(page, destination);
   const panel = panelFor(page);

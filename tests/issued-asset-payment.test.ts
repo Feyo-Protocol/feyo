@@ -16,8 +16,8 @@ const asset = { type: "issued" as const, code: "TUSD", issuer };
 const now = new Date("2026-12-05T10:00:00Z");
 
 const sourceAccount = (overrides: Record<string, unknown> = {}) => ({
-  account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", balances: [
-    { asset_type: "native", balance: "100" },
+  account_id: source, thresholds: { med_threshold: 1 }, signers: [{ key: source, type: "ed25519_public_key", weight: 1 }], sequence: "10", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [
+    { asset_type: "native", balance: "100", selling_liabilities: "0" },
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true, selling_liabilities: "1" },
   ], ...overrides,
 });
@@ -39,10 +39,10 @@ function storage() {
 
 test("issued asset preflight requires exact authorized trustlines, available balance and destination capacity", () => {
   const check = (sourceBody: unknown, destinationBody: unknown) =>
-    assessIssuedAssetPaymentAccounts(sourceBody, destinationBody, source, destination, asset, "10000000", "100");
+    assessIssuedAssetPaymentAccounts(sourceBody, destinationBody, source, destination, asset, "10000000", "100", "5000000");
   assert.equal(check(sourceAccount(), destinationAccount()).ok, true);
   assert.equal(check(sourceAccount({ balances: [
-    { asset_type: "native", balance: "100" },
+    { asset_type: "native", balance: "100", selling_liabilities: "0" },
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: wrongIssuer, balance: "20", limit: "100", is_authorized: true },
   ] }), destinationAccount()).ok, false);
   assert.equal(check(sourceAccount(), destinationAccount({ balances: [] })).ok, false);
@@ -50,26 +50,36 @@ test("issued asset preflight requires exact authorized trustlines, available bal
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "5", limit: "100", is_authorized: false },
   ] })).ok, false);
   assert.equal(check(sourceAccount({ balances: [
-    { asset_type: "native", balance: "100" },
+    { asset_type: "native", balance: "100", selling_liabilities: "0" },
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "10", limit: "100", is_authorized: true, selling_liabilities: "10" },
   ] }), destinationAccount()).ok, false);
   assert.equal(check(sourceAccount(), destinationAccount({ balances: [
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "99.0000001", limit: "100", is_authorized: true },
   ] })).ok, false);
   assert.equal(check(sourceAccount({ balances: [
-    { asset_type: "native", balance: "0.0000001" },
+    { asset_type: "native", balance: "0.0000001", selling_liabilities: "0" },
     { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true },
   ] }), destinationAccount()).ok, false);
-  assert.equal(assessIssuedAssetPaymentAccounts(sourceAccount(), destinationAccount(), source, destination, { ...asset, issuer: source }, "10000000", "100").ok, false);
+  assert.equal(assessIssuedAssetPaymentAccounts(sourceAccount(), destinationAccount(), source, destination, { ...asset, issuer: source }, "10000000", "100", "5000000").ok, false);
+  const exactNativeFee = sourceAccount({ balances: [
+    { asset_type: "native", balance: "1.0000100", selling_liabilities: "0" },
+    { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true },
+  ] });
+  const oneStroopShort = sourceAccount({ balances: [
+    { asset_type: "native", balance: "1.0000099", selling_liabilities: "0" },
+    { asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: issuer, balance: "20", limit: "100", is_authorized: true },
+  ] });
+  assert.equal(assessIssuedAssetPaymentAccounts(exactNativeFee, destinationAccount(), source, destination, asset, "10000000", "100", "5000000").ok, true);
+  assert.equal(assessIssuedAssetPaymentAccounts(oneStroopShort, destinationAccount(), source, destination, asset, "10000000", "100", "5000000").ok, false);
 });
 
 test("five-character issued asset keeps its code and issuer in the Testnet preview XDR", async () => {
   const fiveCharacterAsset = { type: "issued" as const, code: "FEYOT", issuer };
   const trustline = { asset_type: "credit_alphanum12", asset_code: "FEYOT", asset_issuer: issuer,
     balance: "10", limit: "100", is_authorized: true, selling_liabilities: "0", buying_liabilities: "0" };
-  const sender = sourceAccount({ balances: [{ asset_type: "native", balance: "100" }, trustline] });
+  const sender = sourceAccount({ balances: [{ asset_type: "native", balance: "100", selling_liabilities: "0" }, trustline] });
   const receiver = destinationAccount({ balances: [{ ...trustline, balance: "0" }] });
-  assert.equal(assessIssuedAssetPaymentAccounts(sender, receiver, source, destination, fiveCharacterAsset, "10000000", "100").ok, true);
+  assert.equal(assessIssuedAssetPaymentAccounts(sender, receiver, source, destination, fiveCharacterAsset, "10000000", "100", "5000000").ok, true);
   const intent = createPaymentIntent({ intentId: "pi_fivechar01", idempotencyKey: "five-character-asset",
     createdAt: now.toISOString(), destination, amount: "1", asset: fiveCharacterAsset, network: "testnet" });
   assert.ok(intent.ok);
@@ -78,6 +88,7 @@ test("five-character issued asset keeps its code and issuer in the Testnet previ
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return response(sender);
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) return response(receiver);
     if (url.endsWith("/fee_stats")) return response({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } });
+    if (url.endsWith("/ledgers?order=desc&limit=1")) return response({ _embedded: { records: [{ sequence: 654321, base_reserve_in_stroops: 5_000_000 }] } });
     throw Error(`Unexpected URL: ${url}`);
   }) as typeof fetch;
   const built = await buildUnsignedTestnetPaymentPreview(source, intent.intent, { fetchImpl, now: () => now });
@@ -101,6 +112,7 @@ test("issued asset flow keeps issuer identity through review, saved attempt, sub
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return response(sourceAccount());
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${destination}`) return response(recipient);
     if (url.endsWith("/fee_stats")) return response({ last_ledger_base_fee: "100", fee_charged: { p70: "100" } });
+    if (url.endsWith("/ledgers?order=desc&limit=1")) return response({ _embedded: { records: [{ sequence: 654321, base_reserve_in_stroops: 5_000_000 }] } });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${hash}`) return posts.length ? response({ hash, ledger: 123, successful: true, created_at: now.toISOString(), source_account: source, operation_count: 1 }) : new Response(null, { status: 404 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${hash}/operations?limit=200&order=asc`) return response({ _embedded: { records: [{ id: "456", transaction_hash: hash, transaction_successful: true, type: "payment", source_account: source, from: source, to: destination, amount: "1.0000000", asset_type: "credit_alphanum4", asset_code: "TUSD", asset_issuer: operationIssuer }] } });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions` && init?.method === "POST") { posts.push(String(init.body)); return response({ hash }); }
