@@ -279,7 +279,13 @@
     "href": "/docs/payment-requests#what-the-link-means",
     "title": "Testnet payment requests",
     "section": "What the link means",
-    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from bein"
+    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Anyone can edit a link, so expiry is a reminder for honest payers, not "
+  },
+  {
+    "href": "/docs/payment-requests#expiry-and-sent-requests",
+    "title": "Testnet payment requests",
+    "section": "Expiry and sent requests",
+    "summary": "Expiry is a reminder only: anyone can change or remove the expires field in a link, and the Stellar network does not enforce link expiry. Time remaining uses the viewer's devic"
   },
   {
     "href": "/docs/payment-requests#link-format",

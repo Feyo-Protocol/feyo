@@ -37,7 +37,7 @@ import { ScopulyAdapter } from "@/wallet/scopuly-adapter";
 import type { WalletName, WalletState } from "@/wallet/types";
 import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
-import { isIssuedRequestAsset, type TestnetPaymentRequest } from "@/lib/payments/request";
+import { formatRequestTimeLeft, isIssuedRequestAsset, isRequestExpired, type TestnetPaymentRequest } from "@/lib/payments/request";
 import { SecurityCheckup } from "@/components/security/SecurityCheckup";
 import { ContractTokenPanel } from "@/components/tokens/ContractTokenPanel";
 import { PaymentTemplatesPanel } from "@/components/payment/PaymentTemplatesPanel";
@@ -95,6 +95,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   // Session-only drafts (#24): memory only, bound to the wallet scope below.
   const [draftList, setDraftList] = useState(() => emptyDraftList(draftScopeKey({ status: "idle" })));
   const [draftFeedback, setDraftFeedback] = useState("");
+  const [requestNowMs, setRequestNowMs] = useState(() => Date.now());
   // Details copied from a listed incoming payment into Verify; the user still runs the check.
   const [verifyPrefill, setVerifyPrefill] = useState<{ id: number; form: TestnetPaymentVerificationFormInput } | null>(null);
 
@@ -194,7 +195,27 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
     setWallet(state);
   }, [wallet.account?.network.networkPassphrase, draftScope, requestedAssetKey]);
 
+  useEffect(() => {
+    if (!paymentRequest?.expiresAt) return;
+    const sync = () => setRequestNowMs(Date.now());
+    const info = formatRequestTimeLeft(paymentRequest.expiresAt, Date.now());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!info.expired && info.nextTickMs !== null) {
+      timer = setTimeout(sync, info.nextTickMs);
+    }
+    const onVisible = () => { if (!document.hidden) sync(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", sync);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", sync);
+    };
+  }, [paymentRequest?.expiresAt, requestNowMs]);
+
   const requestDestination = paymentRequest ? parseStellarDestination(paymentRequest.destination) : null;
+  const requestTimeLeft = paymentRequest?.expiresAt ? formatRequestTimeLeft(paymentRequest.expiresAt, requestNowMs) : null;
+  const requestExpired = paymentRequest ? isRequestExpired(paymentRequest, requestNowMs) : false;
   const requestAsset = paymentRequest && isIssuedRequestAsset(paymentRequest.asset) ? paymentRequest.asset : null;
   const requestAssetKey = requestAsset ? assetKeyOf({ type: "issued", ...requestAsset }) : null;
   const heldRequestAsset = !!requestAssetKey && assets.some((asset) => assetKeyOf(asset) === requestAssetKey);
@@ -313,12 +334,14 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
         {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}
-        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}</dl>
+        <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}{paymentRequest.expiresAt && <><dt>Expires (UTC)</dt><dd><time dateTime={paymentRequest.expiresAt}>{paymentRequest.expiresAt}</time>{requestTimeLeft && <span className={requestExpired ? "request-expiry-badge expired" : "request-expiry-badge"} data-testid="request-time-left">{requestExpired ? " · Expired" : ` · ${requestTimeLeft.label}`}</span>}</dd></>}</dl>
+        {requestExpired && <p className="request-expiry-alert" role="alert">This payment request has expired and cannot fill in the payment form. Ask the sender for a new request link.</p>}
+        {!requestExpired && paymentRequest.expiresAt && <p className="field-help">Time left is based on your device clock. Anyone can edit a link, so expiry is a reminder for honest payers, not protection.</p>}
         <RecipientWarning address={paymentRequest.destination} />
         {requestAsset && <p className="request-asset-status" role="status">{requestAssetMessage}</p>}
         {requestAsset && <p>The same code from another issuer is a different asset. Compare the full issuer with the sender; Feyo does not say whether an issuer is trustworthy.</p>}
         <p>Confirm this address with the sender. This link does not prove merchant identity or payment. It is reusable; check your earlier payments before paying again.</p>
-        <button type="button" className="refresh-button" onClick={() => { updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
+        <button type="button" className="refresh-button" disabled={requestExpired} onClick={() => { if (isRequestExpired(paymentRequest)) { setRequestNowMs(Date.now()); return; } updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
       <PanelBoundary title="Test anchor"><DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} /></PanelBoundary>
