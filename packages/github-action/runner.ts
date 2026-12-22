@@ -38,7 +38,9 @@ export async function check(input: Inputs, fetchImpl?: typeof fetch): Promise<St
   if (!prepared.ok) return "invalid";
   const deadline = Date.now() + seconds * 1000;
   for (;;) {
-    const result = await verifyTestnetPaymentWithTimeout(prepared.expected, { timeoutMs: 10_000, client: createTestnetHorizonVerificationClient({ fetchImpl }) });
+    // A nonzero wait is a total deadline, including each network lookup.
+    const timeoutMs = seconds === 0 ? 10_000 : Math.max(1, Math.min(10_000, deadline - Date.now()));
+    const result = await verifyTestnetPaymentWithTimeout(prepared.expected, { timeoutMs, client: createTestnetHorizonVerificationClient({ fetchImpl }) });
     if (result.status === "verified") return "verified";
     if (result.status === "mismatched" || result.status === "failed") return "mismatched";
     if (result.status === "invalid_request") return "invalid";

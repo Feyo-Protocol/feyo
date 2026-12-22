@@ -5,7 +5,7 @@ on:
     paths:
       - "packages/github-action/**"
       - "tests/github-action.test.ts"
-      - "tests/fixtures/action-fake-*.cjs"
+      - "tests/fixtures/action-*.cjs"
       - ".github/workflows/github-action-fixture.yml"
 permissions:
   contents: read
@@ -51,5 +51,7 @@ jobs:
           PAYMENT_STATUS: ${{ steps.payment.outputs.status }}
           BALANCE_STATUS: ${{ steps.balance.outputs.status }}
         run: test "$PAYMENT_STATUS" = verified && test "$BALANCE_STATUS" = verified
+      - name: Check failure statuses and log safety
+        run: node tests/fixtures/action-cli-fixture.cjs
       - run: ./node_modules/.bin/tsc -p tsconfig.test.json
       - run: node --test .test-build/tests/github-action.test.js
