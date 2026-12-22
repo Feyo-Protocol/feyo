@@ -9,9 +9,11 @@
 **In PR #143 (2026-12-19):** read-only self-hosted Telegram checking, connected-account Testnet funding, an evidence-driven first-payment checklist, a plain-address receive page, opt-in live incoming alerts with polling and tab handover, cross-engine checks and measured first-load JavaScript budgets. These are local reviewed implementations pending final checks/merge; the real Telegram chat remains expressly deferred/unperformed. Page-weight measurements and limits are in [PAGE_WEIGHT.md](PAGE_WEIGHT.md). No custody, automatic payment or Mainnet scope is added.
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
-**Last reviewed:** 2026-12-12.<br />
+**Last reviewed:** 2026-12-22.<br />
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
+
+**In PR #212 (2026-12-22; not yet merged or deployed):** Issue #205 adds an offline practice route with a pretend wallet/ledger and four short lessons; #202 adds independent multi-account webhook polling with a durable failed-message queue and manual replay; #195 and #194 add read-only Testnet verifiers for Go and PHP. Each verifier and simulation preserves the distinction between an uncertain submission and independently verified settlement. See the handoff for actual validation and blockers.
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 

@@ -31,6 +31,8 @@ Requests are reusable and do not authenticate a merchant or track a unique invoi
 - Resume a saved attempt after reload, check its original transaction hash, and retry only the identical signed envelope when still valid. Verified status requires independently retrieved matching transaction and operation evidence.
 - View a local Testnet receipt only after independent payment verification. Copy a shareable text version with shortened displayed wallet addresses and an explicit warning that its full transaction hash remains linkable on-chain.
 - Browse responsive MDX documentation with navigation and search.
+- Walk through a clearly labeled, offline `/learn/practice` simulation. Its pretend wallet and ledger never access a real wallet, network, or browser storage.
+- Use standalone read-only [Go](packages/verifier-go/README.md) and [PHP](packages/verifier-php/README.md) Testnet payment verifiers, or run the [multi-account webhook watcher](packages/webhook-watcher/README.md). These repository packages do not sign or submit payments.
 
 Wallet session state and drafts stay in memory and clear on page reload. A signed payment attempt is stored in this browser until its ledger result is resolved and you clear it. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
 
