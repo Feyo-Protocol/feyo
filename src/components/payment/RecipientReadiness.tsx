@@ -1,6 +1,7 @@
 "use client";
 
 import { StatusLink } from "../reliability/StatusLink";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useState } from "react";
 import type { PaymentAsset } from "@/lib/payments/intent";
@@ -118,7 +119,7 @@ export function RecipientReadiness({
       ) : state.status === "funded_destination" ? (
         <div className="recipient-readiness__result" data-tone="positive" role="status">
           <strong>Funded destination observed</strong>
-          <p>{state.rpcUsed ? "Data from Stellar RPC: native balance" : "Horizon reports a native balance"} of {state.nativeBalance} XLM for this Testnet account.</p>
+          <p>{state.rpcUsed ? "Data from Stellar RPC: native balance" : "Horizon reports a native balance"} of <SensitiveAmount value={state.nativeBalance} unit="XLM" /> for this Testnet account.</p>
         </div>
       ) : state.status === "unfunded_destination" ? (
         <div className="recipient-readiness__result" data-tone="warning" role="status">
@@ -141,11 +142,11 @@ export function RecipientReadiness({
           <p>{authorizationLabel(state.trustline.authorization)}.</p>
           <dl className="recipient-readiness__details">
             <div><dt>Issuer</dt><dd><code title={state.asset.issuer}>{state.asset.issuer}</code></dd></div>
-            <div><dt>Current balance</dt><dd>{state.trustline.balance} {state.asset.code}</dd></div>
-            <div><dt>Reported limit</dt><dd>{state.trustline.limit} {state.asset.code}</dd></div>
+            <div><dt>Current balance</dt><dd><SensitiveAmount value={state.trustline.balance} unit={state.asset.code} /></dd></div>
+            <div><dt>Reported limit</dt><dd><SensitiveAmount value={state.trustline.limit} unit={state.asset.code} /></dd></div>
             <div><dt>Balance vs. limit</dt><dd>{state.trustline.balanceVsLimit === "at_or_above_reported_limit" ? "At or above reported limit" : state.trustline.balanceVsLimit === "below_reported_limit" ? "Below reported limit" : "Unknown"}</dd></div>
-            {state.trustline.buyingLiabilities !== undefined && <div><dt>Buying liabilities</dt><dd>{state.trustline.buyingLiabilities} {state.asset.code}</dd></div>}
-            {state.trustline.sellingLiabilities !== undefined && <div><dt>Selling liabilities</dt><dd>{state.trustline.sellingLiabilities} {state.asset.code}</dd></div>}
+            {state.trustline.buyingLiabilities !== undefined && <div><dt>Buying liabilities</dt><dd><SensitiveAmount value={state.trustline.buyingLiabilities} unit={state.asset.code} /></dd></div>}
+            {state.trustline.sellingLiabilities !== undefined && <div><dt>Selling liabilities</dt><dd><SensitiveAmount value={state.trustline.sellingLiabilities} unit={state.asset.code} /></dd></div>}
 
           </dl>
           {state.trustline.clawbackEnabled && <p>Issuer clawback is enabled for this trustline.</p>}

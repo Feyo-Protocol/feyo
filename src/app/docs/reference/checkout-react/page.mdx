@@ -1,0 +1,36 @@
+export const metadata = { title: "React checkout API reference" }
+
+{/* Generated from the package types and comments. Run `npm run docs:api:generate`; do not edit. */}
+
+# React checkout API reference
+
+An optional typed React wrapper around the framework-free Feyo Testnet pay button. It does not sign, submit or verify payments.
+
+Package: `@feyo/testnet-checkout-kit/react`. Stellar Testnet only, and not published to npm.
+
+## Functions
+
+### `CheckoutPayButton`
+
+Thin React wrapper around `<feyo-pay-button>`. Registers the element on the client only, so server rendering remains safe and the framework-free entry point never imports React.
+
+```ts
+function CheckoutPayButton(props: CheckoutPayButtonProps): ReactElement;
+```
+
+## Types
+
+### `CheckoutPayButtonProps`
+
+Props for the optional React adapter. Import this entry point only when React is already in use.
+
+```ts
+interface CheckoutPayButtonProps extends CheckoutPayButtonOptions {
+  /** Optional CSS class applied to the custom element host. */
+  className?: string;
+  /** Optional stable identifier applied to the custom element host. */
+  id?: string;
+  /** Optional native title attribute applied to the custom element host. */
+  title?: string;
+}
+```

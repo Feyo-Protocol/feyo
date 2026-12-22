@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 import { withDeadline } from "../../lib/async/bounded";
 import { testnetAttemptStorageKeys } from "../../lib/stellar/attempt-keys";
 import type { WalletAdapter } from "../../wallet/types";
@@ -159,7 +160,7 @@ export function SmartWalletSetup({ payer, adapter }: { payer?: string; adapter: 
       <label htmlFor="wallet-deployment-hash">Public deployment transaction hash</label>
       <input id="wallet-deployment-hash" value={hash} onChange={e => { setHash(e.target.value); setVerified(undefined); setBalance(""); }} disabled={busy} autoComplete="off" />
       <button type="button" className="refresh-button" disabled={busy || !hash.trim()} onClick={verify}>Check creation and XLM balance</button>
-      {verified && <><p>Verified creation at ledger {verified.ledger}.</p><p>XLM SAC balance: {balance || "Unavailable"}</p><p>Receiving requires the reviewed contract-payment flow (#98), not a classic G-address payment.</p><button className="refresh-button" type="button" onClick={() => void navigator.clipboard.writeText(record.address).catch(() => setMessage("Copy unavailable; select the public address manually."))}>Copy receiving address</button></>}
+      {verified && <><p>Verified creation at ledger {verified.ledger}.</p><p>XLM SAC balance: <SensitiveAmount value={balance || "Unavailable"} /></p><p>Receiving requires the reviewed contract-payment flow (#98), not a classic G-address payment.</p><button className="refresh-button" type="button" onClick={() => void navigator.clipboard.writeText(record.address).catch(() => setMessage("Copy unavailable; select the public address manually."))}>Copy receiving address</button></>}
     </>}
     {busy && <button type="button" className="refresh-button" onClick={() => stop()}>Stop passkey wallet request</button>}
     {message && <p role="status">{message}</p>}

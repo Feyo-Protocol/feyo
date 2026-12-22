@@ -6,7 +6,28 @@ on:
   pull_request:
 
 jobs:
-  checks:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: feyo-next-build
+          path: |
+            .next
+            !.next/cache
+          # .next is a hidden directory; the pinned action skips those by default.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  checks-base:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +40,7 @@ jobs:
       - run: npm run docs:check
       - run: npm run docs:api:check
       - run: npm run docs:search:check
+      - run: npm run i18n:check
       - name: Unit and component regression tests
         run: npm test
       - name: Verifier package build and outside-repo install test
@@ -34,19 +56,66 @@ jobs:
       - run: npm run telegram:build
       - run: npx next typegen
       - run: npx tsc --noEmit
-      - run: npm run build
-      - name: Install browser engines for regression tests
-        run: npx playwright install --with-deps chromium firefox webkit
-      - name: Browser navigation and accessibility regression tests
-        run: bash scripts/check-a11y.sh
-      - name: Preserve payment lifecycle fixture screenshots and failure traces
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit, mobile-chrome]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: feyo-pr183-browser-evidence
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: feyo-next-build
+          path: .next
+      - name: Install browser engine
+        run: npx playwright install --with-deps ${{ matrix.browser == 'mobile-chrome' && 'chromium' || matrix.browser }}
+      - name: Browser regression tests
+        run: npx playwright test --config playwright.config.mjs --project=${{ matrix.browser }} --workers=2 --retries=0
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: feyo-browser-${{ matrix.browser }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 90
+
+  page-weight:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: feyo-next-build
+          path: .next
+      - run: npx playwright install --with-deps chromium
       - name: Production JavaScript budgets
-        continue-on-error: true
-        run: node scripts/check-page-weight.mjs
+        run: npm run test:page-weight
+
+  checks:
+    if: always()
+    needs: [build, checks-base, browser, page-weight]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every CI part to pass
+        run: |
+          for result in "${{ needs.build.result }}" "${{ needs.checks-base.result }}" "${{ needs.browser.result }}" "${{ needs.page-weight.result }}"; do
+            if [ "$result" != "success" ]; then
+              echo "A required CI part failed or was cancelled: $result"
+              exit 1
+            fi
+          done

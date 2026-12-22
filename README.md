@@ -31,6 +31,8 @@ Requests are reusable and do not authenticate a merchant or track a unique invoi
 - Resume a saved attempt after reload, check its original transaction hash, and retry only the identical signed envelope when still valid. Verified status requires independently retrieved matching transaction and operation evidence.
 - View a local Testnet receipt only after independent payment verification. Copy a shareable text version with shortened displayed wallet addresses and an explicit warning that its full transaction hash remains linkable on-chain.
 - Browse responsive MDX documentation with navigation and search.
+- Walk through a clearly labeled, offline `/learn/practice` simulation. Its pretend wallet and ledger never access a real wallet, network, or browser storage.
+- Use standalone read-only [Go](packages/verifier-go/README.md) and [PHP](packages/verifier-php/README.md) Testnet payment verifiers, or run the [multi-account webhook watcher](packages/webhook-watcher/README.md). These repository packages do not sign or submit payments.
 
 Wallet session state and drafts stay in memory and clear on page reload. A signed payment attempt is stored in this browser until its ledger result is resolved and you clear it. Disconnect resets the local wallet session; extension permissions remain managed in the wallet.
 
@@ -52,6 +54,7 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 | Controlled Testnet submission | Native XLM deployed and smoke-tested; issued asset tested with a temporary Testnet signer | Signed envelope persisted before a separate submit click; exact-hash recovery and independent ledger verification; one genuine 0.1 XLM Testnet transfer observed on 2026-12-04 |
 | Testnet transaction verification | Implemented | Deployed read-only exact-match lookup UI; independent of signing and submission |
 | Verified Testnet receipts | Implemented | Local evidence-backed receipt and user-controlled redacted copy; no server storage or proof of off-chain delivery |
+| Telegram read-only bot | Implemented locally | `/watch`, `/unwatch` and `/request` use memory-only fake/real-Testnet reads; live Telegram chat remains unverified |
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
 | Stellar transaction lifecycle | In progress | Native-XLM lifecycle has live Testnet evidence; issued-asset lifecycle has automated Testnet coverage, with no real-wallet transfer yet |

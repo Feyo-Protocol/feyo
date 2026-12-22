@@ -1,0 +1,33 @@
+import Playground from "./Playground";
+
+export const metadata = { title: "Developer playground" }
+
+# Developer playground
+
+Try the real Testnet checkout-link and payment-verifier packages in this browser, then copy matching verifier, checkout-kit, and `curl` examples. These examples use public addresses and illustrative values; they do not create an order or payment.
+
+<Playground />
+
+## Result status and evidence
+
+The checkout helper's `ok: true` result means it built a reusable Testnet request URL from valid inputs. It does not authenticate a merchant, identify an invoice, or prove that anyone paid. `ok: false` returns validation guidance; no transaction was checked or created.
+
+The verifier uses one transaction hash and compares a successful Testnet transaction operation against the exact expected source, destination, asset identity, and amount. Issued assets require both the code and issuer. A confirmed result is still not proof of account ownership, invoice fulfillment, uniqueness, token value, or Mainnet settlement. Request links have no unique order reference, and a possible amount-and-asset match is not proof that a particular order was paid.
+
+| Status | What the result says | What it does not say |
+| --- | --- | --- |
+| `verified` | Horizon reported a successful Testnet transaction containing an exact matching payment operation. | Who controls the accounts, whether a unique invoice was paid, whether an asset has value, or anything about Mainnet. |
+| `not_found` | Horizon did not return this hash when queried. | That the payment failed or cannot appear later. Testnet resets can remove old records. |
+| `failed` | The transaction is on the ledger but failed, so this transaction moved no payment. | That another transaction did not make the expected payment. |
+| `mismatched` | The transaction succeeded, but no single operation matched all expected fields. | That the payment did not happen in another transaction. |
+| `invalid_request` | Inputs were refused before querying Horizon. | Anything about ledger activity. |
+| `unavailable` | The read timed out, was cancelled, or could not reach Horizon. | Whether payment succeeded or failed. |
+| `malformed` | Horizon returned evidence that failed strict parsing. | Whether payment succeeded or failed. |
+
+The checkout kit's optional watcher uses `waiting`, `possible_match_found`, and `expired` as observational statuses only. A possible match is not a receipt or fulfillment signal; independently verify the exact transaction before taking any action.
+
+## Privacy and scope
+
+The forms keep values in this page's memory only; this playground does not save or host them. Verifying sends bounded read-only requests to the public Stellar Testnet Horizon. Code examples are displayed as escaped text and are never evaluated. There is no wallet connection, signing, submission, Mainnet, login, or hosted verification API here. The self-hosted server example is a request to a service you run yourself.
+
+The playground's prefilled values are examples, not promised live transactions. Testnet may reset, so use a current transaction hash and re-run the exact check when appropriate. Testnet assets have no monetary value.

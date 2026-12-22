@@ -29,3 +29,20 @@ test("menu opens workspace pages separately to avoid interrupting an active draf
     await expect(menu.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("target", "_blank");
   }
 });
+
+test("explicit account lookup uses Testnet and reports incomplete reads", async ({ page }) => {
+  const account = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
+  let calls = 0;
+  await page.route("https://horizon-testnet.stellar.org/**", async route => {
+    calls++;
+    await route.fulfill({ json: { account_id: account, balances: [{ asset_type: "native", balance: "10.0000000" }] } });
+  });
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Quick search" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Pages, saved recipients or public Testnet data").fill(account);
+  expect(calls).toBe(0);
+  await dialog.getByRole("button", { name: "Look up on Testnet" }).click();
+  await expect(dialog.getByRole("region", { name: "Testnet account lookup" })).toContainText("10");
+  expect(calls).toBe(1);
+});
