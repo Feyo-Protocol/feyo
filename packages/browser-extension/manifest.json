@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Feyo Testnet Inspector",
+  "version": "0.1.0",
+  "description": "Inspect selected Testnet addresses, transaction hashes and Feyo request links.",
+  "permissions": ["contextMenus", "storage"],
+  "host_permissions": ["https://horizon-testnet.stellar.org/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Feyo Testnet Inspector" }
+}

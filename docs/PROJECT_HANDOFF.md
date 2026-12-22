@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — assigned Feyo batch work in progress (#197–#200)
+
+- Local branch `papytee/issues-197-200`, based on `554cbbf64362eb76687d5675f7b41a9402aac057`. Changes are local only, not reviewed, merged or deployed.
+- Adds an initial view-only Testnet watch screen, exact asset totals by issuer, previous-snapshot comparison, bounded parallel reads, watch-list backup validation and stale-list detection before saving or recording a snapshot. Horizon fallback and omitted pool shares are labelled incomplete. This is not yet a completed issue.
+- No tests, build, typecheck, browser verification, wallet actions or live ledger checks were performed. `git diff --check` was run; untracked files were not checked by that command. The implementation needs regression and browser coverage, navigation review, and careful review of concurrent edits and snapshots before submission.
+- Initial local drafts now include fragment-only XLM invoice links and a print view (#199), donation links with bounded Testnet progress (#198), and an unpacked read-only Chromium extension (#197), plus unexecuted unit and browser test code. These are unverified drafts, not finished issues. Issue acceptance still requires browser scenarios, screenshots, compatibility and security review, complete failure handling, and independently observed CI. The extension link format is not authenticated, and the checksum on invoices detects accidental changes only. No tests or builds were run; extension JavaScript syntax and Git diff whitespace were checked. Next: complete the missing scenarios and review, then push the branch to the assigned contributor fork and open a draft PR; do not close the issues before acceptance criteria are met.
+
 ## 2026-12-21 — Printable verified receipts and bulk receipt checker (#164 draft)
 
 - Branch `feat/receipt-print-bulk`, based on upstream `main` at `554cbbf`.
