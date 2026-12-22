@@ -5,7 +5,7 @@ import { prepareClaim, readClaimAttempt, resolveClaimAttempt, saveClaimAttempt, 
 import type { WalletAdapter } from "@/wallet/types";
 import { paymentAttemptStorageKey } from "@/lib/stellar/attempt-keys";
 import { evaluateClaimCondition, fetchTestnetClaimableBalances, type ClaimableBalance } from "@/lib/stellar/claimable-balances";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 
 export function ClaimableBalances({ address, walletAdapter }: { address?: string; walletAdapter: WalletAdapter }) {
   const [rows, setRows] = useState<ClaimableBalance[]>([]);

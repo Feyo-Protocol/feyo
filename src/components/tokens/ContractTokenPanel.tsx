@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 import { addSavedToken, readContractToken, parseSavedTokens, removeSavedToken, serializeSavedTokens, TOKEN_STORAGE_KEY, type ContractTokenView } from "@/lib/stellar/contract-tokens";
 
 type TokenState = { contract: string; view?: ContractTokenView; error?: string; loading?: boolean };

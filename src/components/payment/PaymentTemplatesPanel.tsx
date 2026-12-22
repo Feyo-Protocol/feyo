@@ -5,7 +5,7 @@ import { addTemplate, deleteTemplate, fillFromTemplate, parseTemplates, renameTe
 import { parseContacts, contactKey } from "@/lib/payments/contacts";
 import { advanceReminder, createReminder, dueReminders, parseReminders, reminderKey, removeReminder, serializeReminders, type PaymentReminder, type ReminderCadence } from "@/lib/payments/reminders";
 import type { PaymentAsset } from "@/lib/payments/intent";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 
 type Props = { recipient: string; amount: string; asset: PaymentAsset; held: { code: string; issuer: string }[]; onUse: (value: { recipient: string; amount: string; asset: PaymentTemplate["asset"] }) => void };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { StatusLink } from "../reliability/StatusLink";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useState } from "react";
 import type { PaymentAsset } from "@/lib/payments/intent";

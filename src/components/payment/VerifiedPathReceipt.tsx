@@ -1,6 +1,6 @@
 import { isVerifiedPathEvidence } from "../../lib/stellar/path-attempt";
 import { explorerUrl } from "./status-model";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 export function VerifiedPathReceipt({ evidence }: {evidence:unknown}) {
   if (!isVerifiedPathEvidence(evidence)) return null;
   const name = (asset: typeof evidence.sourceAsset) => asset.type === "native" ? "XLM" : `${asset.code} · ${asset.issuer}`;

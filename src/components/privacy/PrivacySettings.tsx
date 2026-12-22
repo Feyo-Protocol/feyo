@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { HIDE_BALANCES_STORAGE_KEY, PRIVACY_SETTINGS_CHANGED, readHideBalances, saveHideBalances } from "@/lib/privacy";
+import { HIDE_BALANCES_STORAGE_KEY, PRIVACY_SETTINGS_CHANGED, readHideBalances, saveHideBalances } from "../../lib/privacy";
 
 interface PrivacySettingsValue {
   hideBalances: boolean;

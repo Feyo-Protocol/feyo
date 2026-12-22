@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { groupBatchCsv } from "../../lib/payments/group-batch";
 import { groupFromFragment } from "../../lib/payments/recipient-groups";
 import { useContacts, useGroups } from "./recipient-store";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 
 function subscribe(update: () => void) {
   window.addEventListener("hashchange", update);

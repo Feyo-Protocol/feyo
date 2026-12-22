@@ -2,8 +2,8 @@
 import { useLocale } from "@/components/LocaleProvider";
 
 import { StatusLink } from "../reliability/StatusLink";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { crossCheckPayment, type RpcComparison } from "../../lib/stellar/rpc-cross-check";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";

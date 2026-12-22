@@ -2,8 +2,8 @@
 
 import { isContractDestination, parseStellarDestination } from "../../lib/stellar/address";
 import { useId, useState } from "react";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
-import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import type { PaymentIntent } from "@/lib/payments/intent";
 
 export interface SessionDraftListProps {

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 import { withDeadline } from "../../lib/async/bounded";
 import { testnetAttemptStorageKeys } from "../../lib/stellar/attempt-keys";
 import type { WalletAdapter } from "../../wallet/types";

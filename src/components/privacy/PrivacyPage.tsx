@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { deletePrivacyCategory, PRIVACY_SETTINGS_CHANGED, PRIVACY_STORAGE_CHANGED, readPrivacyStorageSnapshot, type PrivacyStorageCategory, type PrivacyStorageCategoryId, type PrivacyStorageSnapshot } from "@/lib/privacy";
+import { deletePrivacyCategory, PRIVACY_SETTINGS_CHANGED, PRIVACY_STORAGE_CHANGED, readPrivacyStorageSnapshot, type PrivacyStorageCategory, type PrivacyStorageCategoryId, type PrivacyStorageSnapshot } from "../../lib/privacy";
 import { usePrivacySettings } from "./PrivacySettings";
 
 function browserStorage(): Storage | null {
