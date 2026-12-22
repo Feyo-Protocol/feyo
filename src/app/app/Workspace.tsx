@@ -339,6 +339,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
             <p className="data-source-note">{balanceState.omittedPoolShares} liquidity pool {balanceState.omittedPoolShares === 1 ? "position" : "positions"} not shown.</p>
           )}
           <p className="data-source-note">{balanceState ? ("balances" in balanceState ? (balanceState.observation ? observationLabel(balanceState.observation) + (balanceState.rpcLedger ? " · native balance only (issued assets unavailable)" : "") : "Provider not reported") : (balanceState.error.observation ? observationLabel(balanceState.error.observation) : "No successful provider observation")) : t("publicOnly")}</p>
+          <p className="data-source-note"><Link href="/app/assets#my-offers">View my open offers</Link> · <Link href="/app/assets#order-book">Explore XLM order books</Link></p>
         </section></PanelBoundary>
 
         <PaymentTemplatesPanel

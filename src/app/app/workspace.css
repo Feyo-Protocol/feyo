@@ -173,6 +173,25 @@
 .draft-form .request-asset-choice input { width: auto; min-height: 0; }
 .request-asset-status { padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
 .request-panel textarea { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; overflow-wrap: anywhere; }
+.market-card { margin: 18px 0; overflow-wrap: anywhere; }
+.market-card .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: .78rem; }
+.market-card .check-row input { width: 18px; height: 18px; min-height: 0; flex: 0 0 18px; margin-top: 2px; }
+.market-notice { margin-top: 10px; }
+.order-book-results { display: grid; gap: 14px; margin-top: 16px; }
+.order-book-sides { display: grid; gap: 16px; }
+.order-book-side h3 { margin: 0 0 8px; font-size: .95rem; }
+.my-offers-body { display: grid; gap: 12px; margin-top: 14px; }
+.sent-requests-list { display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.sent-request-item { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); overflow-wrap: anywhere; }
+.sent-request-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sent-request-head h3 { margin: 0; font-size: .95rem; }
+.sent-request-badge { padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .7rem; font-weight: 800; }
+.sent-request-badge.open { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-text); }
+.sent-request-details { display: grid; gap: 6px; margin: 0; font-size: .76rem; }
+.sent-request-details > div { display: grid; gap: 2px; }
+.sent-request-details dt { color: var(--muted); font-size: .66rem; font-weight: 750; }
+.sent-request-details dd { margin: 0; }
+.sent-request-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .recipients, .recipient-warning { margin: 12px 0; font-size: .85rem; overflow-wrap: anywhere; }
 .recipients summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
