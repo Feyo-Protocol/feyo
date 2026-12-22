@@ -2,11 +2,12 @@
 
 ## 2026-12-22 — Issue #165 asset order book and open offers (draft)
 
-- Branch `feat/asset-market` is based on the fast-forwarded upstream `main` at `b6ca09799b40e5ff224a1f2e757d4c243ce4dfac`. Changes are local and uncommitted; no PR is open yet.
+- Branch `feat/asset-market` is based on the fast-forwarded upstream `main` at `b6ca09799b40e5ff224a1f2e757d4c243ce4dfac`. Implementation commit `cdaec3180d318a8d728c27c141191b1af962f891` is pushed to `Is-ojo/feyo`; draft PR #215 is open against `main`. It has not been reviewed, merged, or deployed.
 - Added read-only Testnet Horizon order-book and account-offer reads in `src/lib/stellar/asset-market.ts`. Order-book parsing preserves exact `price_r` fractions, normalizes normal/reversed pairs, and rejects a different issuer for a matching code. Offer parsing validates the seller, paginates by cursor, and deduplicates offer IDs across and within pages.
 - Added the order book and connected-account open-offers screens to `/app/assets`, links from the balances panel, and feature notes in the issued-assets guide. No offer creation/cancellation, charts, pools, or Mainnet behavior was added.
 - On Node 22.23.3, `npm run lint`, `npm run docs:check`, `npm run docs:search:generate`, `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, focused asset-market tests (6/6), `npm run build`, and `git diff --check` passed. `npm test` ran 582 tests: 568 passed, 13 failed, and 1 opt-in test was skipped. The failures are in unrelated API-reference line endings, receipt QR wording, account creation, release-workflow, RPC/preview, request matching, and webhook tests; none of those areas were changed. `npm run test:browser` ran 323 tests after installing the pinned Playwright browsers: 306 passed and 17 failed in unrelated existing accessibility, payment-preview, cross-browser, payment-request, receipt, and inspector tests. Both new asset-market browser tests passed; no asset-market browser failure occurred.
-- Next: commit and push `feat/asset-market` and open a draft PR using `Part of #165` while the full-unit-suite and browser-suite failures and CI remain unresolved.
+- GitHub currently reports the Vercel check as failed with `Authorization required to deploy`; no deployment was made or verified. The PR remains a draft with `Part of #165` while the full-unit-suite, browser-suite, and GitHub check failures remain unresolved.
+- Next: keep this PR in draft and have the maintainer review the unrelated local suite failures and Vercel authorization. Re-run the prescribed checks in the supported CI environment; do not change unrelated areas or mark the PR ready until CI is green.
 
 ## 2026-12-22 — PR #212: Issues #194, #195, #202 and #205
 
