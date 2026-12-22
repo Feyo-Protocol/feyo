@@ -44,6 +44,9 @@ Version 3 (expiring request) accepts either the version 1 native XLM fields or t
 
 Links are untrusted input. Unknown versions, unknown, missing or duplicate fields, invalid codes or issuers, invalid amounts and links longer than 512 characters fail closed; Feyo never repairs a link. A code that matches a well-known token name says nothing about the issuer, and Feyo does not label any token as official. The fragment keeps the request payload out of the HTTP URL sent to the server, but browser history, clipboard access, screenshots and scripts running on the page can still reveal it. Never put secrets or customer information in a request.
 
+- **Sent requests:** see `/app/requests` to review requests you create.
+- **Split a bill:** open [`/app/split`](/app/split) to divide a Testnet XLM or issued-asset total equally or with custom amounts in exact stroops. Any equal-split remainder stroops go 1 stroop at a time to the first people in order and are shown on the split. Local names never enter the generated request links. Matching incoming payments from Horizon are labeled **Possible match** until you explicitly confirm or reject them, and one incoming payment can never count toward two shares.
+
 ## Manual smoke check
 
 Create a request for a disposable funded Testnet recipient and a small amount. Open it in another tab; confirm the full recipient and exact amount. Verify that no signature prompt appears until you explicitly build and review a draft and select the wallet signing action. After any authorized transfer, compare Feyo's receipt with the exact public transaction operation. Record the branch, commit, wallet/browser versions and result; do not describe a fixture test as a real transfer.

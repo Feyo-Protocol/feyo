@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-21 — Bill split requests and match progress (#162 draft)
+
+- Branch `feat/split-bill`, based on upstream `main` at `554cbbf`.
+- Added `/app/split` (`src/app/app/split/page.tsx`, `src/app/app/split/SplitBill.tsx`) and `src/lib/payments/split-bill.ts` for equal and custom Testnet bill splits in exact BigInt stroops. Remainder stroops in equal splits go 1 stroop at a time to the first shares in order and are explicitly displayed.
+- Each share generates a standard `createTestnetPaymentRequest` / `paymentRequestFragment` link and offline QR code; local bill titles and person names stay in browser storage (`feyo.testnet.bill-splits.v1`) and never enter links.
+- Progress checks incoming Horizon payments via `incoming-payments.ts` (`fetchIncomingPayments`), enforces 1-to-1 matching so one payment operation never counts for two shares, labels unconfirmed matches as "Possible match", and lets users confirm, reject, undo, or delete splits across reloads.
+- Local checks (Node v22.15.0 on Windows; CI uses Node 22.23.3): `npm run docs:check` (14 pages, 40 internal links), `npm run docs:search:check`, `npx next typegen`, `npx tsc --noEmit`, `npx eslint` on changed files, `npm run build`, focused unit tests (`split-bill.test.ts`, `payment-request.test.ts`, `stellar-incoming-payments.test.js`, 18/18), `tests/browser/split-bill.spec.mjs` (1/1 on Chromium), and `/app/split` light/dark accessibility checks (2/2 on Chromium) passed. `npm run docs:api:check` was skipped for CRLF checkout on Windows; no verifier/checkout files were modified.
+
 ## 2026-12-21 — Expiring payment requests and sent-requests list (#163 draft)
 
 - Branch `feat/expiring-requests`, based on upstream `main` at `554cbbf`.
