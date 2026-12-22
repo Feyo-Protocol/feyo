@@ -355,3 +355,28 @@
 .payment-history__item { display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); overflow-wrap: anywhere; }
 .payment-history__item p { margin: 0; }
 @media (max-width: 560px) { .balance-reserve-details { grid-template-columns: 1fr; margin-left: 0; } }
+
+.privacy-shortcut { display: flex; justify-content: center; padding: 14px 18px; border-top: 1px solid var(--line); background: var(--background); font-size: .78rem; }
+.privacy-shortcut a, .privacy-back-link a { color: var(--ok-text); font-weight: 700; }
+.privacy-page { padding-bottom: 28px; }
+.privacy-setting { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+.privacy-setting h2 { margin: 0; font-size: 1.2rem; }
+.privacy-setting p { max-width: 740px; color: var(--muted); line-height: 1.6; }
+.privacy-toggle { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding: 12px 15px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); font-weight: 750; }
+.privacy-toggle input { width: 22px; height: 22px; accent-color: var(--ok-solid); }
+.privacy-data-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.privacy-data-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.privacy-data-row h3 { margin: 0; font-size: .95rem; }
+.privacy-data-row p { margin: 6px 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.privacy-data-count { color: var(--muted); font-size: .74rem; font-weight: 700; }
+.privacy-confirm { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.privacy-confirm p { flex-basis: 100%; text-align: right; }
+.privacy-protected-note { grid-column: 1 / -1; margin: 0 !important; color: var(--warn-text, #632b06) !important; }
+.privacy-back-link { padding: 12px 0 28px; }
+@media (max-width: 620px) {
+  .privacy-setting { align-items: stretch; flex-direction: column; }
+  .privacy-toggle { align-self: flex-start; }
+  .privacy-data-row { grid-template-columns: minmax(0, 1fr); }
+  .privacy-confirm { justify-content: flex-start; }
+  .privacy-confirm p { text-align: left; }
+}

@@ -5,7 +5,7 @@ import { join, posix } from "node:path";
 /** Reuse npm ci's exact SDK dependency closure and cache, without installing a
  * local SDK source directory (which can run its development prepare hook).
  * The consumer still installs the real packed public package out of tree. */
-export function installConsumer({ repoRoot, dir, tarball, packageDir, npmCli }) {
+export function installConsumer({ repoRoot, dir, tarball, packageDir, npmCli, extraPackages = [] }) {
   const rootLock = JSON.parse(readFileSync(join(repoRoot, "package-lock.json"), "utf8"));
   const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
   const packages = {};
@@ -31,6 +31,11 @@ export function installConsumer({ repoRoot, dir, tarball, packageDir, npmCli }) 
     [manifest.name]: `file:${tarball}`,
     "@stellar/stellar-sdk": rootLock.packages["node_modules/@stellar/stellar-sdk"].version,
   };
+  for (const name of extraPackages) {
+    const location = `node_modules/${name}`;
+    include(location);
+    dependencies[name] = rootLock.packages[location].version;
+  }
   packages[`node_modules/${manifest.name}`] = { version: manifest.version, resolved: `file:${tarball}`, peerDependencies: manifest.peerDependencies };
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "consumer", private: true, dependencies }));

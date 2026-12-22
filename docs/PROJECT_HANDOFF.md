@@ -1,5 +1,28 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — Issues #160, #161, #166 and #167 (combined implementation)
+
+- Branch: `feat/issues-160-161-166-167`, based on upstream `main`; implementation is local and not merged or deployed.
+- Added Telegram `/watch`, `/unwatch` and `/request` support with memory-only shared readers and controlled-test fixtures (#160).
+- Added the framework-free `<feyo-pay-button>` custom element, typed React entry point, CSP-safe lifecycle and packed-package examples (#161).
+- Added `/app/privacy` saved-data categories and deletion controls, unresolved-attempt protection, cross-tab updates and remembered balance hiding (#166).
+- Added `/docs/playground`, safe request/verifier/checkout/curl examples, and docs menu/search integration (#167).
+- Validation actually run: `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run checkout:test`, `npm run docs:check`, `npm run docs:search:check`, targeted privacy/playground/Telegram unit tests (17 passing), and `git diff --check`. A broader `npm test` run also exposed existing RPC observation fixture expectations and session/receipt suite failures; those are not represented as passing.
+- No live network, real wallet, funded transfer, Mainnet action or deployment was performed. All implementation remains Testnet/fixture scoped.
+- Next: push this branch, open one upstream draft or ready PR, run CI, address any review findings, and then merge only with maintainer authorization.
+
+## 2026-12-22 — Issue #160 Telegram incoming watches and payment requests (local implementation)
+
+- Branch `feat/issues-160-161-166-167` implements GitHub Issue #160 in `packages/telegram-bot/bot.ts` and `poller.ts`; no commit or push was requested.
+- `/watch <G-address>` starts a memory-only incoming-payment alert and `/unwatch [address]` removes one or all watches. Watch state, dedupe state and chat limits live only in process memory; restart behavior is disclosed to users.
+- Two chats watching the same address share one `createPaymentWatcher`/Horizon reader. Limits are five addresses per chat and fifty addresses globally. The existing watcher provides catch-up and 429/error backoff.
+- The first read baselines a new address and existing payments are never announced. Each shared watcher callback emits once per operation ID per chat, and the alert wording says `INCOMING PAYMENT SEEN` rather than claiming payment or settlement.
+- `/request <address> <amount> [XLM | CODE:ISSUER | CODE ISSUER]` uses `createTestnetPaymentRequest` and `paymentRequestFragment`, returning native or exact-issued-asset Testnet request details and the canonical `/app/requests#...` link.
+- Tests use synthetic addresses, fake Horizon/payment pages and controlled timers; live Telegram, live Horizon and real-wallet evidence remain intentionally absent.
+- Updated package README and root README status.
+- Validation: `npm run telegram:build`, the Telegram test file, `npm run docs:check`, `npm run docs:search:check`, and issue-specific ESLint passed. Full `npm run lint` remains blocked by existing checkout/ref, batch duplicate-prop and privacy-effect errors outside this issue. Full `npm test` compilation remains blocked by an existing `packages/checkout/index.ts:471` `Required<CheckoutPayButtonText>.error` type error outside this issue. Live Telegram and live Horizon evidence remain not run.
+- Next: add or refine PR-level review evidence, and record exact test results before merge.
+
 ## 2026-12-22 — assigned Feyo batch work in progress (#197–#200)
 
 - Local branch `papytee/issues-197-200`, based on `554cbbf64362eb76687d5675f7b41a9402aac057`. Changes are local only, not reviewed, merged or deployed.

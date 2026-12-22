@@ -7,6 +7,8 @@ import { receiptLiveCheckUrl } from "../../lib/payments/bulk-receipts";
 import { parseStellarDestination } from "../../lib/stellar/address";
 import { PaymentQr } from "./PaymentQr";
 import { explorerUrl } from "./status-model";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 
 interface VerifiedPaymentReceiptProps {
   /** Unknown at the UI boundary so copied or caller-built objects fail closed. */
@@ -20,6 +22,7 @@ const DEFAULT_LIVE_ORIGIN = "https://feyo-silk.vercel.app";
 
 export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPaymentReceiptProps) {
   const [copyFeedback, setCopyFeedback] = useState("");
+  const { hideBalances } = usePrivacySettings();
   const copyRequest = useRef(0);
   const browserOrigin = useSyncExternalStore(
     emptySubscribe,
@@ -69,7 +72,7 @@ export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPa
       <div className="verified-receipt__layout">
         <dl className="verified-receipt__details">
           <div><dt>Network</dt><dd>Stellar Testnet</dd></div>
-          <div><dt>Amount</dt><dd>{receipt.amount} {receipt.asset.code}</dd></div>
+          <div><dt>Amount</dt><dd><SensitiveAmount value={receipt.amount} unit={receipt.asset.code} /></dd></div>
           <div><dt>Memo</dt><dd>{receipt.memo === null ? "None" : receipt.memo.type === "text" ? `Text: ${receipt.memo.value}` : `ID: ${receipt.memo.value}`}</dd></div>
           {receipt.asset.type === "issued" && <div><dt>Asset issuer</dt><dd><code>{receipt.asset.issuer}</code></dd></div>}
           <div><dt>Ledger</dt><dd>{receipt.ledger}</dd></div>
@@ -98,7 +101,7 @@ export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPa
         </div>
         <p className="verified-receipt__warning">The link includes both full public addresses and payment details. Anyone with it can look up the transaction.</p>
         <p className="verified-receipt__feedback" role="status" aria-live="polite" aria-atomic="true" data-testid="receipt-copy-feedback">{copyFeedback}</p>
-        <details className="verified-receipt__share"><summary>Preview shareable text</summary><pre>{shareable}</pre></details>
+        <details className="verified-receipt__share"><summary>Preview shareable text</summary>{hideBalances ? <p>Receipt contents are hidden by your privacy setting.</p> : <pre>{shareable}</pre>}</details>
       </div>
       <p className="verified-receipt__caveat">Testnet assets have no monetary value. A printed copy is not proof — recheck the transaction on the public Testnet ledger before relying on this record.</p>
     </section>

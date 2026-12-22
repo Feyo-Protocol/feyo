@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
 import { fetchTestnetAccountBalances, parseTestnetAccountBalances, type StellarAssetBalance } from "@/lib/stellar/account-balances";
 import { isValidStellarPublicKey } from "@/lib/stellar/address";
 import { compareWatchBalances, type WatchBalance } from "@/lib/stellar/watch-balances";
@@ -125,7 +126,7 @@ export default function WatchAccounts() {
         <p>View only: {item.address}</p>
         {result?.error && <p role="alert">{result.error}</p>}
         {result?.incomplete && <p>Some balances may be omitted by the provider.</p>}
-        {result?.balances && <ul>{result.balances.map((b) => <li key={b.kind === "native" ? "XLM" : b.code + b.issuer}>{b.balance} {b.code}{b.kind === "issued" ? ` · issuer ${b.issuer}` : ""}</li>)}</ul>}
+        {result?.balances && <ul>{result.balances.map((b) => <li key={b.kind === "native" ? "XLM" : b.code + b.issuer}><SensitiveAmount value={b.balance} unit={b.code} />{b.kind === "issued" ? ` · issuer ${b.issuer}` : ""}</li>)}</ul>}
         <button type="button" onClick={() => save(accounts.filter((a) => a.address !== item.address))}>Remove</button>
       </li>;
     })}</ul>
@@ -133,6 +134,6 @@ export default function WatchAccounts() {
     {entries.length > 0 && <div><h2>Combined balances {incomplete && "— incomplete"}</h2>
       {incomplete && <p>One or more accounts or assets could not be loaded. Changes are unavailable.</p>}
       {!incomplete && !hasPrevious && <p>No matching previous snapshot; changes will be available on the next refresh.</p>}
-      <ul>{totals.map((total) => <li key={total.asset}>{total.asset}: {total.current}{!incomplete && hasPrevious && ` (change: ${total.change})`}</li>)}</ul></div>}
+      <ul>{totals.map((total) => <li key={total.asset}>{total.asset}: <SensitiveAmount value={total.current} />{!incomplete && hasPrevious && <> (change: <SensitiveAmount value={total.change} />)</>}</li>)}</ul></div>}
   </section>;
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WalletConnection } from "@/components/wallet/WalletConnection";
 import { FreighterAdapter } from "@/wallet/freighter-adapter";
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 import { StatusLink } from "@/components/reliability/StatusLink";
 import { GroupPayment } from "@/components/payment/GroupPayment";
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
@@ -43,6 +44,7 @@ export default function BatchPayoutWorkspace() {
 }
 
 function BatchSession({ source, adapter }: { source?: string; adapter: FreighterAdapter }) {
+  const { hideBalances } = usePrivacySettings();
   const [csv, setCsv] = useState("");
   const [preview, setPreview] = useState<UnsignedTestnetBatchPreview | null>(null);
   const [issues, setIssues] = useState<BatchRowIssue[]>([]);
@@ -155,7 +157,7 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
     <p>Required header: <code>recipient,amount,asset</code>. Asset is <code>XLM</code> or <code>CODE:G_ISSUER</code>. Quoted CSV fields are supported. Any invalid row refuses the whole batch.</p>
     <GroupPayment disabled={busy || !!saved} connected={!!source} onRows={text => { setCsv(text); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); setMessage("Group rows added below. Build the preview to run every batch check."); }} />
     <label htmlFor="batch-file">CSV file</label><input id="batch-file" type="file" accept=".csv,text/csv" disabled={busy || !!saved} onChange={event => void loadFile(event.currentTarget.files?.[0])} />
-    <label htmlFor="batch-csv">CSV contents</label><textarea id="batch-csv" rows={8} value={csv} disabled={busy || !!saved} onChange={event => { setCsv(event.target.value); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); }} placeholder={SAMPLE} />
+    <label htmlFor="batch-csv">CSV contents</label><textarea id="batch-csv" rows={8} value={hideBalances ? "" : csv} disabled={busy || !!saved || hideBalances} placeholder={hideBalances ? "CSV contents hidden by your privacy setting. Turn hiding off to edit amounts." : SAMPLE} onChange={event => { setCsv(event.target.value); setPreview(null); setResult(null); setIssues([]); setAcknowledged(false); }}  />
     <div className="wallet-actions"><button className="refresh-button" type="button" disabled={busy || !!saved} onClick={() => { setCsv(SAMPLE); setPreview(null); setIssues([]); setResult(null); setAcknowledged(false); }}>Load sample</button><button className="wallet-button wallet-button-primary" type="button" disabled={!source || !csv.trim() || busy || conflict || pendingAttempt?.status !== "empty"} onClick={() => void buildPreview()}>{busy ? "Working…" : "Validate and build preview"}</button>{busy && <button className="refresh-button" type="button" onClick={cancel}>Stop waiting</button>}</div>
     {source && conflict && <p role="alert">An unresolved payment or claim blocks a new batch. Resolve it in the workspace first.</p>}
     {pendingAttempt?.status === "invalid" && <p role="alert">{pendingAttempt.message}</p>}
@@ -163,7 +165,7 @@ function BatchSession({ source, adapter }: { source?: string; adapter: Freighter
     {!!issues.length && <div role="alert"><ul className="field-errors">{issues.map((issue, index) => <li key={`${issue.rowNumber}-${issue.field}-${index}`}>Row {issue.rowNumber} · {issue.field}: {issue.message}</li>)}</ul></div>}
     {previewRows.length > 0 && <div className="table-scroll" role="region" aria-label="Batch payment rows" tabIndex={0}><table><caption>{saved ? "Saved signed transaction rows" : preview ? "Decoded transaction rows — verify every recipient and amount" : "Parsed CSV rows — no transaction built yet"}</caption><thead><tr><th>CSV row</th><th>Recipient</th><th>Amount</th><th>Asset / issuer</th><th>Duplicate</th></tr></thead><tbody>{previewRows.map((row, index) => {
       const destination = parseStellarDestination(row.destination);
-      return <tr key={`${row.rowNumber}-${index}`}><td>{row.rowNumber}</td><td><code>{row.destination}</code>{destination?.muxedId !== undefined && <p>Base account <code>{destination.baseAddress}</code> · ID {destination.muxedId}</p>}</td><td>{row.amount}</td><td>{row.asset.type === "native" ? "XLM" : `${row.asset.code} · ${row.asset.issuer}`}</td><td>{row.duplicateOf ? `Duplicate of row ${row.duplicateOf}` : "—"}</td></tr>;
+      return <tr key={`${row.rowNumber}-${index}`}><td>{row.rowNumber}</td><td><code>{row.destination}</code>{destination?.muxedId !== undefined && <p>Base account <code>{destination.baseAddress}</code> · ID {destination.muxedId}</p>}</td><td>{!preview && !saved && hideBalances ? "Hidden" : row.amount}</td><td>{row.asset.type === "native" ? "XLM" : `${row.asset.code} · ${row.asset.issuer}`}</td><td>{row.duplicateOf ? `Duplicate of row ${row.duplicateOf}` : "—"}</td></tr>;
     })}</tbody></table></div>}
     {displayed && <><h3>Totals and transaction fee</h3><ul>{displayed.totals.map((total, index) => <li key={index}>{total.amount} {total.asset.type === "native" ? "XLM" : `${total.asset.code} (${total.asset.issuer})`}</li>)}</ul><p>Total network fee: {displayed.totalFeeStroops} stroops · {displayed.rows.length} operations · expires at {new Date(Number(displayed.maxTime) * 1000).toLocaleTimeString()}</p></>}
     {preview && !saved && <><label><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /> I reviewed every decoded destination, amount, asset, duplicate and total.</label><button className="wallet-button wallet-button-primary" type="button" disabled={!acknowledged || busy || conflict} onClick={() => void signAndSave()}>Sign once and save batch</button></>}

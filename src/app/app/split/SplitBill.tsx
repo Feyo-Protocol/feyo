@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PaymentQr } from "@/components/payment/PaymentQr";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
 import { StatusLink } from "@/components/reliability/StatusLink";
 import { parsePaymentAmount } from "@/lib/payments/money";
@@ -56,6 +58,7 @@ function previewEqualRemainder(totalAmount: string, count: number): string {
 }
 
 export default function SplitBill() {
+  const { hideBalances } = usePrivacySettings();
   const [title, setTitle] = useState("");
   const [destination, setDestination] = useState("");
   const [assetType, setAssetType] = useState<"native" | "issued">("native");
@@ -311,7 +314,7 @@ export default function SplitBill() {
             )}
 
             <label htmlFor="split-total">Total amount in {assetType === "native" ? "XLM" : "the issued asset"}</label>
-            <input id="split-total" inputMode="decimal" placeholder="0.00" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} />
+            <input id="split-total" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.00" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} />
 
             <fieldset className="request-asset-choice">
               <legend>How to split</legend>
@@ -368,6 +371,7 @@ export default function SplitBill() {
                       <label htmlFor={`split-custom-amount-${index}`}>Person {index + 1} amount</label>
                       <input
                         id={`split-custom-amount-${index}`}
+                        type={hideBalances ? "password" : "text"}
                         inputMode="decimal"
                         placeholder="0.00"
                         value={row.amount}
@@ -411,7 +415,7 @@ export default function SplitBill() {
                 return (
                   <article key={split.id} className="split-card" data-testid="bill-split-card">
                     <div className="sent-request-head">
-                      <h3>{split.title} · {split.totalAmount} {code}</h3>
+                      <h3>{split.title} · <SensitiveAmount value={split.totalAmount} unit={code} /></h3>
                       <button
                         type="button"
                         className="refresh-button"
@@ -426,10 +430,10 @@ export default function SplitBill() {
                       {isIssuedRequestAsset(split.asset) && (
                         <div><dt>Asset issuer</dt><dd><code>{split.asset.issuer}</code></dd></div>
                       )}
-                      <div><dt>Confirmed</dt><dd data-testid="split-confirmed-total">{progress.confirmedFormatted} {code}</dd></div>
-                      <div><dt>Left to confirm</dt><dd data-testid="split-remaining-total">{progress.remainingToConfirmFormatted} {code}</dd></div>
+                      <div><dt>Confirmed</dt><dd data-testid="split-confirmed-total"><SensitiveAmount value={progress.confirmedFormatted} unit={code} /></dd></div>
+                      <div><dt>Left to confirm</dt><dd data-testid="split-remaining-total"><SensitiveAmount value={progress.remainingToConfirmFormatted} unit={code} /></dd></div>
                       {progress.possibleMatchStroops > BigInt(0) && (
-                        <div><dt>Unconfirmed possible matches</dt><dd>{progress.possibleMatchFormatted} {code}</dd></div>
+                        <div><dt>Unconfirmed possible matches</dt><dd><SensitiveAmount value={progress.possibleMatchFormatted} unit={code} /></dd></div>
                       )}
                     </dl>
                     {split.remainderStroops !== "0" && (
@@ -465,7 +469,7 @@ export default function SplitBill() {
                         return (
                           <li key={view.share.id} className="split-share-item" data-testid="split-share-item" data-status={view.status}>
                             <div className="sent-request-head">
-                              <strong><bdi>{view.share.name}</bdi> · {view.share.amount} {code}</strong>
+                              <strong><bdi>{view.share.name}</bdi> · <SensitiveAmount value={view.share.amount} unit={code} /></strong>
                               <span className={`sent-request-badge ${view.status === "confirmed" ? "open" : view.status === "possible_match" ? "expired" : "closed"}`}>
                                 {view.status === "confirmed" ? "Confirmed" : view.status === "possible_match" ? "Possible match" : "Waiting"}
                               </span>
@@ -481,11 +485,11 @@ export default function SplitBill() {
                               </button>
                             </div>
                             {copyFeedback[view.share.id] && <p className="field-help" aria-live="polite">{copyFeedback[view.share.id]}</p>}
-                            {qrOpen && <PaymentQr value={shareUrl} label={`QR code for ${view.share.name} (${view.share.amount} ${code})`} />}
+                            {qrOpen && (hideBalances ? <p>QR code hidden by your privacy setting.</p> : <PaymentQr value={shareUrl} label={`QR code for ${view.share.name} (${view.share.amount} ${code})`} />)}
 
                             {view.status === "confirmed" && view.share.confirmedPayment && (
                               <div className="split-match-box confirmed">
-                                <p>Confirmed payment: <strong>{view.share.confirmedPayment.amount} {code}</strong> from <code>{view.share.confirmedPayment.from}</code></p>
+                                <p>Confirmed payment: <strong><SensitiveAmount value={view.share.confirmedPayment.amount} unit={code} /></strong> from <code>{view.share.confirmedPayment.from}</code></p>
                                 <p>Time <time dateTime={view.share.confirmedPayment.createdAt}>{view.share.confirmedPayment.createdAt}</time> · Tx <code>{view.share.confirmedPayment.transactionHash}</code></p>
                                 <button type="button" className="refresh-button" onClick={() => handleUnconfirm(split, view.share.id)}>Undo confirm</button>
                               </div>
@@ -494,7 +498,7 @@ export default function SplitBill() {
                             {view.status === "possible_match" && view.possibleMatch && (
                               <div className="split-match-box possible">
                                 <p>Possible match found — confirm only after checking the sender and ledger hash.</p>
-                                <p><strong>{view.possibleMatch.amount} {code}</strong> from <code>{view.possibleMatch.from}</code></p>
+                                <p><strong><SensitiveAmount value={view.possibleMatch.amount} unit={code} /></strong> from <code>{view.possibleMatch.from}</code></p>
                                 <p>Time <time dateTime={view.possibleMatch.createdAt}>{view.possibleMatch.createdAt}</time> · Tx <code>{view.possibleMatch.transactionHash}</code></p>
                                 <div className="sent-request-actions">
                                   <button type="button" className="refresh-button" onClick={() => handleConfirm(split, view.share.id, view.possibleMatch!)}>Confirm match</button>

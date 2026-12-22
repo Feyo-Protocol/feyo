@@ -19,6 +19,7 @@ import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentRece
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
 import { StatusLink } from "@/components/reliability/StatusLink";
 import { PaymentQr } from "@/components/payment/PaymentQr";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
 
 function subscribe(change: () => void) {
   window.addEventListener("hashchange", change);
@@ -188,7 +189,7 @@ function BulkReceiptChecker() {
                       {bulkStatusLabel(item.status)}
                     </span>
                   </td>
-                  <td>{item.amount && item.assetCode ? `${item.amount} ${item.assetCode}` : "—"}</td>
+                  <td>{item.amount && item.assetCode ? <SensitiveAmount value={item.amount} unit={item.assetCode} /> : "—"}</td>
                   <td>{item.transactionHash ? <code>{item.transactionHash}</code> : "—"}</td>
                   <td>{item.verifiedAt ? <time dateTime={item.verifiedAt}>{item.verifiedAt}</time> : "—"}</td>
                   <td>{item.message}</td>
@@ -269,7 +270,7 @@ function Claim({ fragment }: { fragment: string }) {
           </dd>
           <dt>Amount</dt>
           <dd>
-            {amount} {expected.asset.code} ({expected.asset.type})
+            <SensitiveAmount value={amount} unit={`${expected.asset.code} (${expected.asset.type})`} />
           </dd>
           {Object.hasOwn(expected, "memo") && <>
             <dt>Expected memo</dt>

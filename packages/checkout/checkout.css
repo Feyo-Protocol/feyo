@@ -1,0 +1,25 @@
+feyo-pay-button {
+  --feyo-pay-button-color: #0759a8;
+  --feyo-pay-button-text-color: #fff;
+  display: block;
+  color: #172033;
+  font: inherit;
+}
+
+feyo-pay-button[data-color="green"] { --feyo-pay-button-color: #176b43; }
+feyo-pay-button[data-color="purple"] { --feyo-pay-button-color: #6338a5; }
+feyo-pay-button[data-color="neutral"] { --feyo-pay-button-color: #303949; }
+
+feyo-pay-button .feyo-pay-button__amount { font-size: 1.25rem; font-weight: 700; }
+feyo-pay-button .feyo-pay-button__link {
+  display: inline-block;
+  border-radius: 0.375rem;
+  background: var(--feyo-pay-button-color);
+  color: var(--feyo-pay-button-text-color);
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+}
+feyo-pay-button .feyo-pay-button__link:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+feyo-pay-button .feyo-pay-button__status { font-weight: 600; }
+feyo-pay-button .feyo-pay-button__error { color: #a11920; }
+feyo-pay-button .feyo-pay-button__caveat { max-width: 48rem; }

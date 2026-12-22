@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "commonjs",
     "moduleResolution": "node",
     "strict": true,
@@ -14,5 +18,8 @@
     "incremental": false,
     "types": []
   },
-  "files": ["index.ts"]
+  "files": [
+    "index.ts",
+    "react.ts"
+  ]
 }

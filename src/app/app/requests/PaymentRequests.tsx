@@ -27,6 +27,8 @@ import { appendPage, fetchIncomingPayments, type IncomingPaymentList } from "@/l
 import Workspace from "../Workspace";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 import { PaymentQrScanner } from "@/components/payment/PaymentQrScanner";
+import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
+import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 
 type ExpiryPreset = "none" | "15m" | "1h" | "24h" | "7d" | "custom";
 
@@ -57,6 +59,7 @@ function statusLabel(status: "open" | "expired" | "closed"): string {
 }
 
 export default function PaymentRequests({ asset }: { asset?: { code: string; issuer: string } }) {
+  const { hideBalances } = usePrivacySettings();
   const [fragment, setFragment] = useState<string | null>(null);
   const [destination, setDestination] = useState("");
   const [amount, setAmount] = useState("");
@@ -334,7 +337,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
           <label htmlFor="request-asset-issuer">Full asset issuer address</label><input id="request-asset-issuer" autoComplete="off" spellCheck={false} placeholder="G…" value={assetIssuer} onChange={(event) => { edit(); setAssetIssuer(event.target.value); }} />
           <p className="field-help">Codes are case-sensitive. The same code from another issuer is a different asset. Feyo does not check who the issuer is.</p>
         </>}
-        <label htmlFor="request-amount">Exact amount in {assetType === "native" ? "XLM" : "the issued asset"}</label><input id="request-amount" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => { edit(); setAmount(event.target.value); }} />
+        <label htmlFor="request-amount">Exact amount in {assetType === "native" ? "XLM" : "the issued asset"}</label><input id="request-amount" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => { edit(); setAmount(event.target.value); }} />
         <label htmlFor="request-expiry">Expiry (optional)</label>
         <select id="request-expiry" value={expiryPreset} onChange={(event) => { edit(); setExpiryPreset(event.target.value as ExpiryPreset); }}>
           <option value="none">No expiry</option>
@@ -353,12 +356,12 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
         <button className="create-draft-button" type="submit">Create request link</button>
       </form>
       <p role="status">{feedback}</p>
-      {link && <div className="draft-form"><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a>{linkHasExpiry && assetType === "native" && <p className="field-help">SEP-7 links do not carry an expiry date, so only the Feyo request link is shown.</p>}<PaymentQr value={link} label="QR code for this Testnet payment request" /></div>}
-      {sep7Link && <div className="draft-form">
+      {link && <div className="draft-form">{hideBalances ? <p>Request link and QR are hidden by your privacy setting. Turn off hiding to view or copy this request.</p> : <><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a>{linkHasExpiry && assetType === "native" && <p className="field-help">SEP-7 links do not carry an expiry date, so only the Feyo request link is shown.</p>}<PaymentQr value={link} label="QR code for this Testnet payment request" /></>}</div>}
+      {sep7Link && <div className="draft-form">{hideBalances ? <p>SEP-7 payment link hidden by your privacy setting.</p> : <>
         <label htmlFor="generated-sep7">SEP-7 payment link</label>
         <textarea id="generated-sep7" readOnly value={sep7Link} rows={3} />
         <button type="button" className="refresh-button" onClick={() => void copy(sep7Link)}>Copy SEP-7 link</button>
-      </div>}
+      </>}</div>}
       <form className="draft-form" onSubmit={(event) => {
         event.preventDefault();
         const result = parseSep7Link(incomingLink.trim());
@@ -395,7 +398,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
             return (
               <li key={item.id} className="sent-request-item" data-testid="sent-request-item" data-status={status}>
                 <div className="sent-request-head">
-                  <h3>{item.request.amount} {assetText}</h3>
+                  <h3><SensitiveAmount value={item.request.amount} unit={assetText} /></h3>
                   <span className={`sent-request-badge ${status}`}>{statusLabel(status)}</span>
                 </div>
                 <dl className="sent-request-details">
@@ -437,7 +440,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
                 {itemFeedback[item.id] && <p className="field-help" aria-live="polite">{itemFeedback[item.id]}</p>}
                 {qrOpen && (
                   <div className="sent-request-qr">
-                    <PaymentQr value={itemUrl} label={`QR code for ${item.request.amount} ${assetText} sent request`} />
+                    {hideBalances ? <p>QR code hidden by your privacy setting.</p> : <PaymentQr value={itemUrl} label={`QR code for ${item.request.amount} ${assetText} sent request`} />}
                   </div>
                 )}
                 {matchState && (
@@ -454,7 +457,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
                           <ul className="sent-request-match-list">
                             {matchState.matches.map((match) => (
                               <li key={match.payment.operationId}>
-                                <strong>{match.payment.amount} {match.payment.asset.code}</strong>
+                                <strong><SensitiveAmount value={match.payment.amount} unit={match.payment.asset.code} /></strong>
                                 {match.lateAfterExpiry && <span className="sent-request-late"> · Arrived after expiry (late match)</span>}
                                 {match.beforeLocalCreation && <span className="field-help"> · Before local creation time</span>}
                                 <p>From <code>{match.payment.from}</code></p>

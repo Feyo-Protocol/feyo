@@ -23,6 +23,14 @@ function createCheckoutLink(
 ): CreateCheckoutLinkResult;
 ```
 
+### `registerCheckoutPayButtonElement`
+
+Registers the accessible, dependency-free Testnet pay button custom element. Call `configure(options)` on the returned `feyo-pay-button` element after registration.
+
+```ts
+function registerCheckoutPayButtonElement(tagName = "feyo-pay-button"): void;
+```
+
 ### `registerCheckoutStatusElement`
 
 Registers a small dependency-free custom element for a checkout status.
@@ -43,6 +51,89 @@ function watchForPossiblePayments(
 ```
 
 ## Types
+
+### `CheckoutPayButtonColor`
+
+Supported preset color names for the checkout button's external stylesheet.
+
+```ts
+type CheckoutPayButtonColor = "blue" | "green" | "purple" | "neutral";
+```
+
+### `CheckoutPayButtonElement`
+
+A configured `feyo-pay-button` element.
+
+```ts
+interface CheckoutPayButtonElement extends HTMLElement {
+  /** Applies validated settings, replacing any previous configuration and watch. */
+  configure(options: CheckoutPayButtonOptions): void;
+}
+```
+
+### `CheckoutPayButtonOptions`
+
+Settings for `feyo-pay-button`. Invalid settings are shown as an accessible error and do not produce a link. The request remains reusable and is not an invoice or proof of payment.
+
+```ts
+interface CheckoutPayButtonOptions {
+  /** Complete HTTP(S) page URL which receives Feyo's existing request fragment. */
+  pageUrl: string;
+  /** Public Stellar Testnet G... or M... destination address. */
+  destination: string;
+  /** Exact decimal amount, with at most seven decimal places. */
+  amount: string;
+  /** Native XLM by default, or an exact code/issuer request asset. */
+  asset?: TestnetPaymentRequest["asset"];
+  /** Color preset; custom styles can instead be supplied by an external stylesheet. */
+  color?: CheckoutPayButtonColor;
+  /** Optional text overrides, rendered with `textContent`. */
+  text?: CheckoutPayButtonText;
+  /** Bounded read-only polling settings. */
+  watch?: CheckoutPayButtonWatchOptions;
+  /** Called for each exact incoming possible match. This is not settlement evidence. */
+  onPossibleMatch?: (payment: IncomingPayment) => void;
+  /** Called when configuration or the read-only watch reports an error. */
+  onError?: (message: string) => void;
+}
+```
+
+### `CheckoutPayButtonText`
+
+Visible labels used by the accessible checkout button. Values are rendered as text, never HTML.
+
+```ts
+interface CheckoutPayButtonText {
+  /** Link label that opens the request in a new tab. */
+  openRequest?: string;
+  /** Live-region status before the visitor opens the request. */
+  ready?: string;
+  /** Live-region status after watching begins. */
+  waiting?: string;
+  /** Live-region status after an exact incoming match is observed. */
+  possibleMatch?: string;
+  /** Live-region status after the bounded watch expires. */
+  expired?: string;
+}
+```
+
+### `CheckoutPayButtonWatchOptions`
+
+Bounded, read-only watcher settings accepted by the pay button.
+
+```ts
+interface CheckoutPayButtonWatchOptions {
+  /** Only report payments at or after this time. Defaults to the watch start. */
+  since?: Date;
+  /** Hard stop, bounded to 1 second–15 minutes. Defaults to 5 minutes. */
+  maxDurationMs?: number;
+  /** Poll interval, bounded to 1–30 seconds. Defaults to 5 seconds. */
+  pollIntervalMs?: number;
+  /** Injected for deterministic fixtures; no live service is required by tests. */
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+```
 
 ### `CheckoutStatusDetails`
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import type { WalletAdapter } from "@/wallet/types";
 import { readTestAnchorInfo, type AnchorAssetInfo } from "@/lib/anchors/sep24-info";
 import { TEST_ANCHOR_ORIGIN } from "@/lib/anchors/sep10";
@@ -11,6 +12,7 @@ type Status = "idle" | "reading" | "signing" | "signed-in" | "starting" | "polli
 export function TestAnchorPanel({ adapter, account }: { adapter: WalletAdapter; account?: string }) {
   const [assets, setAssets] = useState<AnchorAssetInfo[]>([]);
   const [selectedAsset, setSelectedAsset] = useState("");
+  const { hideBalances } = usePrivacySettings();
   const [amount, setAmount] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [signedIn, setSignedIn] = useState(false);
@@ -84,7 +86,7 @@ export function TestAnchorPanel({ adapter, account }: { adapter: WalletAdapter; 
     <button type="button" className="refresh-button" disabled={busy} onClick={() => void loadInfo()}>Load test anchor information</button>
     {busy && <button type="button" className="refresh-button" onClick={cancel}>Stop anchor request</button>}
     <p role="status">{notice}</p>
-    {depositAssets.length > 0 && <div className="anchor-deposit-form"><h3>Test deposit</h3><label htmlFor="anchor-deposit-asset">Asset</label><select id="anchor-deposit-asset" value={selectedAsset} onChange={(event) => setSelectedAsset(event.target.value)}>{depositAssets.map((asset) => <option key={asset.asset} value={asset.asset}>{asset.asset}</option>)}</select><label htmlFor="anchor-deposit-amount">Amount shown to the anchor</label><input id="anchor-deposit-amount" value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" /><button type="button" className="refresh-button" disabled={!signedIn || !amount || busy} onClick={() => void startDeposit()}>{status === "starting" ? "Opening anchor…" : "Start test deposit"}</button><p>Opening is limited to the allowlisted testanchor.stellar.org origin. The sign-in token is never put in the URL, stored or logged.</p></div>}
+    {depositAssets.length > 0 && <div className="anchor-deposit-form"><h3>Test deposit</h3><label htmlFor="anchor-deposit-asset">Asset</label><select id="anchor-deposit-asset" value={selectedAsset} onChange={(event) => setSelectedAsset(event.target.value)}>{depositAssets.map((asset) => <option key={asset.asset} value={asset.asset}>{asset.asset}</option>)}</select><label htmlFor="anchor-deposit-amount">Amount shown to the anchor</label><input id="anchor-deposit-amount" type={hideBalances ? "password" : "text"} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" /><button type="button" className="refresh-button" disabled={!signedIn || !amount || busy} onClick={() => void startDeposit()}>{status === "starting" ? "Opening anchor…" : "Start test deposit"}</button><p>Opening is limited to the allowlisted testanchor.stellar.org origin. The sign-in token is never put in the URL, stored or logged.</p></div>}
     {assets.length === 0 ? <p>No deposit options loaded.</p> : <ul>{assets.map((asset) => <li key={asset.asset}><strong>{asset.asset}</strong> — Deposit {asset.depositEnabled ? "available" : "not enabled"}{asset.depositMin ? ` · minimum ${asset.depositMin}` : ""}{asset.depositMax ? ` · maximum ${asset.depositMax}` : ""}</li>)}</ul>}
     {depositStatus && <div aria-label="Deposit status"><h3>Anchor says: {depositStatus.message}</h3>{!depositStatus.known && <p>The unknown status is not treated as success.</p>}</div>}
     {ledgerMessage && <p role="status"><strong>{ledgerMessage}</strong></p>}
