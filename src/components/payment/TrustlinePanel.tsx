@@ -31,10 +31,6 @@ interface View {
   error?: string;
 }
 
-function retryButton(label: string, action: () => void, disabled = false) {
-  return <button type="button" className="recipient-readiness__retry" disabled={disabled} onClick={action}>{label}</button>;
-}
-
 /** Separate trustline flow: its own review, dedicated signer and separate submit click. */
 export function TrustlinePanel({ walletAdapter, source, onVerified }: TrustlinePanelProps) {
   const [action, setAction] = useState<TrustlineAction>("add");
@@ -212,14 +208,14 @@ export function TrustlinePanel({ walletAdapter, source, onVerified }: TrustlineP
               {view.status === "ready" && (
                 <div className="unsigned-preview__review">
                   <label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />I reviewed the exact code, full issuer, limit, fee and expiry.</label>
-                  {retryButton("Confirm review", confirm, !acknowledged)}
+                  <button type="button" className="recipient-readiness__retry" disabled={!acknowledged} onClick={confirm}>Confirm review</button>
                 </div>
               )}
               {view.status === "reviewed" && (
                 <div className="unsigned-preview__review">
                   <p>Reviewed. {walletAdapter.name} will ask you to approve this exact changeTrust transaction; signing does not submit it.</p>
                   {view.error && <p className="field-error" role="alert">{view.error}</p>}
-                  {retryButton(`Sign in ${walletAdapter.name}`, () => void sign(), busy || !!attempt)}
+                  <button type="button" className="recipient-readiness__retry" disabled={busy || !!attempt} onClick={() => void sign()}>Sign in {walletAdapter.name}</button>
                 </div>
               )}
               {view.status === "signed" && <p className="recipient-readiness__caveat" role="status">Signed and saved locally. Submit with the separate button below.</p>}
@@ -233,9 +229,9 @@ export function TrustlinePanel({ walletAdapter, source, onVerified }: TrustlineP
               {outcome && <p>{outcome.status === "verified" ? `Verified in ledger ${outcome.ledger}; the account reread confirmed the trustline.` : outcome.message}</p>}
               {outcome?.status === "pending" && outcome.rejectionReason && <p>Horizon reason: {outcome.rejectionReason} This is diagnostic only; the exact hash decides.</p>}
               <div className="unsigned-preview__review">
-                {retryButton("Check exact hash", () => void check(false), busy)}
-                {outcome && ["verified", "failed", "expired"].includes(outcome.status) && retryButton("Clear resolved trustline attempt", () => void clear(), busy)}
-                {outcome?.status !== "verified" && outcome?.status !== "failed" && outcome?.status !== "mismatched" && outcome?.status !== "expired" && retryButton(attempt.broadcastRequested ? "Retry same signed changeTrust" : "Submit signed changeTrust", () => void check(true), busy)}
+                <button type="button" className="recipient-readiness__retry" disabled={busy} onClick={() => void check(false)}>Check exact hash</button>
+                {outcome && ["verified", "failed", "expired"].includes(outcome.status) && <button type="button" className="recipient-readiness__retry" disabled={busy} onClick={() => void clear()}>Clear resolved trustline attempt</button>}
+                {outcome?.status !== "verified" && outcome?.status !== "failed" && outcome?.status !== "mismatched" && outcome?.status !== "expired" && <button type="button" className="recipient-readiness__retry" disabled={busy} onClick={() => void check(true)}>{attempt.broadcastRequested ? "Retry same signed changeTrust" : "Submit signed changeTrust"}</button>}
               </div>
             </div>
           )}

@@ -174,7 +174,7 @@ function submitFetch(attempt: StoredTrustlineAttempt, options: { exists?: boolea
       return new Response(JSON.stringify({ hash: attempt.transactionHash, ledger: 321, successful: true, created_at: now.toISOString(), source_account: source, operation_count: 1 }), { status: 200 });
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/transactions/${attempt.transactionHash}/operations?limit=200&order=asc`) {
-      return new Response(JSON.stringify({ _embedded: { records: [{ id: "9", asset_code: "USDC", asset_issuer: issuer, limit: stroopsToDecimal(attempt.limitStroops), source_account: source, transaction_hash: attempt.transactionHash, transaction_successful: true, type: "change_trust" }] } }), { status: 200 });
+      return new Response(JSON.stringify({ _embedded: { records: [{ id: "9", asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: issuer, limit: stroopsToDecimal(attempt.limitStroops), source_account: source, transaction_hash: attempt.transactionHash, transaction_successful: true, type: "change_trust" }] } }), { status: 200 });
     }
     if (url.includes("/ledgers?order=desc")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 1000, base_reserve_in_stroops: 10000000 }] } }), { status: 200 });
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/accounts/${source}`) return new Response(JSON.stringify(accountBody({ trustline: options.exists })), { status: 200 });

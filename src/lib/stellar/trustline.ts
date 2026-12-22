@@ -513,6 +513,7 @@ export async function reconcileTrustlineAttempt(
   const op = opRead.body._embedded.records[0];
   if (!isRecord(op) || op.type !== "change_trust" || op.transaction_hash !== attempt.transactionHash || op.transaction_successful !== true ||
     op.source_account !== attempt.source || op.asset_code !== attempt.code || op.asset_issuer !== attempt.issuer ||
+    op.asset_type !== (attempt.code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12") ||
     typeof op.limit !== "string" || !DECIMAL.test(op.limit) || decimalToStroops(op.limit).toString() !== attempt.limitStroops) {
     return { status: "mismatched", transactionHash: attempt.transactionHash, message: "The successful operation was not the reviewed changeTrust for this exact asset and limit." };
   }
