@@ -280,3 +280,15 @@ Horizon reserves are exact uint32 integer stroops; account reserve arithmetic in
 Classic text/ID memos bind the draft, decoded envelope, v4 saved attempt, exact ledger expectation and evidence-backed receipt. Legacy v1-v3 and explicit account-creation v6 fingerprints remain unchanged. Creation with a memo and memo-bearing contract drafts are refused explicitly; no path silently drops public memo data. Classic receipt links carry memo constraints in v2 and remain unavailable for account creation.
 
 Spendable checks use exact integer stroops and the latest Testnet reserve. History contains validated public facts only, with operation type retained for account creation; it stores neither XDR nor signatures nor memo text. Archive-before-clear requires an in-process resolved-outcome capability for the same current signed envelope under its account lock. Serialized labels are never settlement proof or authorization to replace an unresolved attempt. A history receipt still requires fresh exact-hash verification. CI is advisory by explicit maintainer policy; no live-wallet, Mainnet or deployment evidence is asserted.
+
+## ADR-025 — Offline practice and read-only verifier packages keep trust boundaries explicit (2026-12-22; proposed for #194, #195, #202 and #205)
+
+**Context:** workshops need an onboarding path without a wallet, connectivity or test funds; PHP and Go services need local exact-payment verification; and webhook consumers need multi-account polling without one failing message blocking every account.
+
+**Decision:** keep `/learn/practice` isolated from wallet, Stellar-network and storage APIs, with fake data and explicitly simulated lifecycle outcomes. Go and PHP verifiers use fixed Stellar Testnet Horizon reads, exact stroop amounts and operation-level matching; they never sign or submit. The webhook watcher keeps per-account cursors and failed-message queues in one atomically replaced state file, applies one shared Horizon rate limiter, advances after successful delivery or durable queueing, and exposes manual replay. Delivery is at-least-once: receivers must deduplicate the stable operation ID.
+
+**Consequences:** practice results are never evidence of a real payment. Verifier `not_found` or `unavailable` outcomes remain distinct from confirmed failure and only independently matched operation evidence is `verified`. Failed webhook replay may duplicate a previously accepted message, so integrations must remain idempotent. Persisted state is local and should be protected as operational data.
+
+**Validation:** shared offline verifier fixtures, Go race tests/vet, PHP fixture and example checks in a PHP 8.2/8.3 workflow, watcher state/replay/multi-account tests, and an offline phone-width browser test. Results and any environment blockers are recorded in [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md); proposed code is not merged or deployed by this decision.
+
+**Issue/PR links:** #194, #195, #202, #205; PR pending.
