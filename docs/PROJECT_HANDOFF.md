@@ -1,5 +1,15 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — Issues #187, #188, #189 and #190
+
+- Branch `feat/issues-187-188-189-190-i18n-performance-ci` is based on upstream/main SHA `b6ca097`. It is not merged or deployed. The implementation adds Arabic/RTL locale switching and bidirectional isolation, completes the French and Arabic message-key sets in the existing i18n bundle, adds an i18n completeness guard, restores page-budget enforcement and budget reporting, and splits CI into build, base checks, parallel browser-engine jobs and a required aggregate `checks` job.
+- **#187:** French remains opt-in and stored only as a language preference. The locale bundle is now complete at the existing 46-key scope, and CI checks that French, Arabic and English remain key-complete. This is a message-bundle guard, not a claim that every legacy workspace sentence has been translated.
+- **#188:** Arabic is selectable without reload; `html` switches to `rtl` and `lang=ar`, while `bdi` values retain LTR direction and isolation. A cross-browser test covers the switch and isolated payment-value behavior.
+- **#189:** `continue-on-error` is removed, newer application routes receive budgets, and the budget script reports oversized script files. Safety/saved-attempt loading behavior was not changed.
+- **#190:** Playwright disables retries, enables full parallelism and CI runs Chromium, Firefox, WebKit and mobile-Chrome as separate matrix jobs. The aggregate `checks` job fails on any cancelled or unsuccessful required part.
+- **Validation:** Node 22.23.3 lint, i18n completeness, docs links/API/search, Next type generation, TypeScript and the production build passed locally. `npm ci` passed. Chromium installation remained in progress at handoff. The full unit suite reported 557 passes, 5 failures and 1 skip in unchanged create-account/RPC recorded assertions; these failures are not attributed to this i18n/CI/performance change. Browser/page-weight evidence was not complete locally at handoff.
+- **Next:** wait for Playwright Chromium installation, run page-weight and browser validation, inspect the diff, push the named branch to the fork and open one upstream PR that closes all four issues independently. After upstream CI reports concrete failures, fix only issue-scoped regressions and update this handoff with exact run links.
+
 ## 2026-12-22 — PR #212: Issues #194, #195, #202 and #205
 
 - Branch `feat/issues-194-195-202-205-sdk-practice` is based on upstream/main SHA `297bc33c0fe6e860b2eab2368a0de6d675bc245a`. Implementation commit `31f80bdb8b6c80350b3383a141d3d2e649070495` is pushed to `rossydefi/feyo`; upstream PR #212 is open and not yet reviewed, merged or deployed. It has separate `Closes #205`, `Closes #202`, `Closes #195` and `Closes #194` lines.

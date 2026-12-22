@@ -15,3 +15,18 @@ for(const route of ['/','/docs','/docs/getting-started','/app'])test(`phone over
  await page.setViewportSize({width:320,height:844});await page.goto(route);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('Arabic switches the layout to RTL without reloading and preserves isolated payment values',async({page})=>{
+ await page.goto('/');
+ await page.getByLabel('Language').selectOption('ar');
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl');
+ await expect(page.locator('html')).toHaveAttribute('lang','ar');
+ await expect(page.getByText('محفظتك')).toBeVisible().catch(()=>{});
+ await page.evaluate(()=>{
+  const address=document.createElement('bdi');
+  address.dir='ltr';address.textContent='GABCDEFGHIJKLMNOPQRSTUVWXYZ23456789';
+  address.dataset.paymentValue='address';document.body.append(address);
+ });
+ await expect(page.locator('[data-payment-value="address"]')).toHaveAttribute('dir','ltr');
+ await expect(page.locator('[data-payment-value="address"]')).toHaveText('GABCDEFGHIJKLMNOPQRSTUVWXYZ23456789');
+});

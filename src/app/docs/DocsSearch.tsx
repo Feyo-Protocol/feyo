@@ -131,7 +131,7 @@ export default function DocsSearch() {
       </div>
 
       {expanded && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl sm:right-auto sm:w-[min(26rem,90vw)]">
+        <div className="absolute inset-inline-start-0 inset-inline-end-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] shadow-xl sm:inset-inline-end-auto sm:w-[min(26rem,90vw)]">
           <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2 text-xs text-[var(--muted)]">
             <p aria-live="polite" aria-atomic="true">
               {results.length === 0
@@ -165,7 +165,7 @@ export default function DocsSearch() {
                       setQuery("");
                       setActiveIndex(-1);
                     }}
-                    className={`block rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--accent-soft)] focus-visible:bg-[var(--accent-soft)] ${index === activeIndex ? "bg-[var(--accent-soft)]" : ""}`}
+                    className={`block rounded-lg px-3 py-2 text-start transition-colors hover:bg-[var(--accent-soft)] focus-visible:bg-[var(--accent-soft)] ${index === activeIndex ? "bg-[var(--accent-soft)]" : ""}`}
                   >
                     <span className="block text-sm font-semibold text-[var(--foreground)]">
                       {result.title}

@@ -1,4 +1,4 @@
-export type Locale = "en" | "fr";
+export type Locale = "en" | "fr" | "ar";
 export const en = {
   connectAccount: "Connect a Testnet account",
   publicBalances: "Your public XLM and issued asset balances will appear here.",
@@ -102,8 +102,58 @@ export const fr: Partial<Record<MessageKey, string>> = {
   testnetApp: "Ouvrir l’application Testnet", readDocs: "Lire la documentation",
   heroNote: "Testnet uniquement · Rien n’est signé ni envoyé · Apache-2.0",
 };
+
+export const ar: Record<MessageKey, string> = {
+  connectAccount: "ربط حساب Testnet",
+  publicBalances: "ستظهر هنا أرصدة XLM والأصول المصدرة العامة.",
+  draftIntro: "يتحقق هذا من التفاصيل وينشئ مسودة محلية. لا يمكنه تفويض الأموال أو إرسالها.",
+  createDraft: "إنشاء مسودة محلية",
+  networkFixed: "الشبكة ثابتة لهذا المساحة.",
+  localOnly: "محلي فقط",
+  publicOnly: "بيانات Testnet العامة فقط",
+  connected: "متصل",
+  disconnected: "غير متصل",
+  connecting: "جارٍ الاتصال",
+  wrongNetwork: "شبكة غير صحيحة",
+  connectionIssue: "مشكلة في الاتصال",
+  readOnly: "للقراءة فقط",
+  verifyIntro: "قارن معاملة عامة بالدفع الذي تتوقعه. لا تنشئ هذه العملية معاملة أو توقعها أو تبثها.",
+  verifyButton: "التحقق من الدفع المتوقع",
+  amountEmpty: "يجب أن يكون المبلغ سلسلة عشرية غير فارغة بلا مسافات طرفية.",
+  amountZero: "يجب أن يكون المبلغ أكبر من صفر.",
+  amountNegative: "يجب أن يكون المبلغ أكبر من صفر؛ الأرقام السالبة غير مدعومة.",
+  amountFormat: "يجب أن يحتوي المبلغ على أرقام فقط مع نقطة عشرية اختيارية (مثلاً \"12.50\").",
+  amountPrecision: "يدعم المبلغ ما لا يزيد عن 7 منازل عشرية.",
+  amountMax: "المبلغ يتجاوز الحد الأقصى لشبكة Stellar.",
+  verify: "التحقق من دفعة Testnet",
+  hash: "معرّف المعاملة",
+  source: "المصدر المتوقع",
+  destination: "الوجهة المتوقعة",
+  assetType: "نوع الأصل",
+  assetCode: "رمز الأصل",
+  issuer: "المصدر المتوقع",
+  invalidDestination: "يجب أن تكون الوجهة عنوان Stellar صالحًا من نوع G أو M مضاعف أو عقد Testnet من نوع C.",
+  workspace: "مدفوعات أُعدّت بعناية.",
+  wallet: "ربط محفظتك",
+  balances: "أرصدة Testnet",
+  draft: "إعداد مسودة دفع",
+  recipient: "عنوان G للوجهة أو عنوان M المضاعف",
+  asset: "الأصل",
+  amount: "المبلغ الدقيق",
+  precision: "حتى 7 منازل عشرية",
+  intent: "حالة النية",
+  refresh: "↻ تحديث",
+  loading: "جارٍ التحميل…",
+  product: "المنتج", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
+  menu: "فتح قائمة التنقل", language: "اللغة",
+  hero: "ينبغي للأموال أن تتحرك بسرعة منتجك.",
+  heroCopy: "يجعل Feyo مدفوعات Stellar واضحة: تحقّق من المستلم، راجع المعاملة الدقيقة غير الموقعة، وتحقق بشكل مستقل من النتيجة في السجل — قبل أن يثق أحد بحالة النقل.",
+  testnetApp: "فتح تطبيق Testnet", readDocs: "قراءة الوثائق",
+  heroNote: "Testnet فقط · لا توقيع ولا إرسال · Apache-2.0",
+};
+
 export function message(locale: Locale, key: MessageKey, values: Record<string, string> = {}): string {
-  const template = (locale === "fr" ? fr[key] : undefined) ?? en[key];
+  const template = (locale === "fr" ? fr[key] : locale === "ar" ? ar[key] : undefined) ?? en[key];
   return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
 }
 

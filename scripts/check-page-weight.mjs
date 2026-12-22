@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 const option = name => process.argv.find(x => x.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 const root = option('root') ?? process.cwd();
 const port = Number(option('port') ?? 3194);
-const routes = ['/', '/docs', '/app', '/app/requests', '/app/inspect'];
+const routes = ['/','/docs','/app','/app/requests','/app/inspect','/app/batch','/app/recipients','/app/activity','/app/assets','/app/receipt','/learn/practice'];
 const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: root, stdio: 'ignore' });
 let browser;
 try {
@@ -26,7 +26,8 @@ try {
     await page.waitForLoadState('networkidle');
     await Promise.all(pending);
     const bodies = [...scripts.values()];
-    report[route] = { rawBytes: bodies.reduce((n,b) => n + b.length, 0), gzipBytes: bodies.reduce((n,b) => n + gzipSync(b).length, 0), scriptCount: bodies.length };
+    const scriptFiles = [...scripts.entries()].map(([url, body]) => ({ file: new URL(url).pathname, rawBytes: body.length, gzipBytes: gzipSync(body).length })).sort((a, b) => b.gzipBytes - a.gzipBytes);
+    report[route] = { rawBytes: scriptFiles.reduce((n,file) => n + file.rawBytes, 0), gzipBytes: scriptFiles.reduce((n,file) => n + file.gzipBytes, 0), scriptCount: scriptFiles.length, files: scriptFiles };
     if ((route === '/' || route === '/docs') && bodies.some(body => /XDR (?:Read|Write) Error/.test(body.toString()))) throw Error(`Stellar XDR implementation unexpectedly loaded on ${route}`);
     if (!option('record') && report[route].gzipBytes > limits[route]) throw Error(`${route} exceeded its documented gzip JS budget (${report[route].gzipBytes} > ${limits[route]})`);
     await context.close();
