@@ -414,6 +414,12 @@
     "summary": "The receipt page renders an offline QR code for its complete receipt claim"
   },
   {
+    "href": "/docs/payments#printable-receipts-and-bulk-checking",
+    "title": "Payment intents",
+    "section": "Printable receipts and bulk checking",
+    "summary": "Only a freshly verified receipt renders a print layout and Print receipt action. The print stylesheet targets A4 and US Letter with full addresses, exact amount, ledger time, t"
+  },
+  {
     "href": "/docs/payments#strict-receive-testnet-path-payments-92",
     "title": "Payment intents",
     "section": "Strict-receive Testnet path payments (#92)",
