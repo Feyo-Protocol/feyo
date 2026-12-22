@@ -28,6 +28,6 @@ test("rejects duplicate addresses, invalid names and oversized lists", () => {
   const a = { name: "Shop", address: address(1) };
   assert.equal(validWatchedAccounts(JSON.stringify([a])), true);
   assert.equal(validWatchedAccounts(JSON.stringify([a, a])), false);
-  assert.equal(validWatchedAccounts(JSON.stringify([{ ...a, name: "bad\\nname" }])), false);
+  assert.equal(validWatchedAccounts(JSON.stringify([{ ...a, name: "bad\nname" }])), false);
   assert.equal(validWatchedAccounts(JSON.stringify(Array.from({ length: 11 }, (_, i) => ({ name: "x", address: address(i) })))), false);
 });
