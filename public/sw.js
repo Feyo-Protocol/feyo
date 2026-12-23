@@ -12,6 +12,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname === "/app/share" || url.pathname.startsWith("/app/share/")) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => {
       const cached = await (await caches.open(CACHE)).match(OFFLINE);

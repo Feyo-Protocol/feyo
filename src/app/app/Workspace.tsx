@@ -38,6 +38,7 @@ import type { WalletName, WalletState } from "@/wallet/types";
 import type { IncomingPayment } from "@/lib/stellar/incoming-payments";
 import type { TestnetPaymentVerificationFormInput } from "@/lib/stellar/payment-verification";
 import { formatRequestTimeLeft, isIssuedRequestAsset, isRequestExpired, type TestnetPaymentRequest } from "@/lib/payments/request";
+import { parseSharedRecipientFragment } from "@/lib/payments/share";
 import { SecurityCheckup } from "@/components/security/SecurityCheckup";
 import { ContractTokenPanel } from "@/components/tokens/ContractTokenPanel";
 import { PaymentTemplatesPanel } from "@/components/payment/PaymentTemplatesPanel";
@@ -85,6 +86,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   const balanceRequest = useRef(new LatestBalanceRequest());
   const [recipient, setRecipient] = useState("");
   const recipientRef = useRef("");
+  const [sharedRecipientNotice, setSharedRecipientNotice] = useState("");
   const [createAccount, setCreateAccount] = useState(false);
   const [federationLookup, setFederationLookup] = useState<{ input: string; result: FederationResolution } | null>(null);
   const [federationBusy, setFederationBusy] = useState(false);
@@ -125,6 +127,17 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
     });
   }, [verificationContextKey]);
   useEffect(() => () => { federationControllerRef.current?.abort(); }, []);
+
+  useEffect(() => {
+    if (paymentRequest || receiveOnly) return;
+    const shared = parseSharedRecipientFragment(window.location.hash);
+    if (!shared) return;
+    queueMicrotask(() => {
+      recipientRef.current = shared.address;
+      setRecipient(shared.address);
+      setSharedRecipientNotice("Shared recipient address loaded for review. Check the full address and enter the amount yourself.");
+    });
+  }, [paymentRequest, receiveOnly]);
 
   function updateRecipient(value: string) {
     recipientRef.current = value;
@@ -391,6 +404,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <PanelBoundary title="Payment draft"><section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
           <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">{t("draft")}</h2></div><span className="draft-tag">{t("localOnly")}</span></div>
           <p className="form-intro">{t("draftIntro")}</p>
+          {sharedRecipientNotice && <p className="field-help" role="status" data-testid="shared-recipient-notice">{sharedRecipientNotice}</p>}
           <form className="draft-form" onSubmit={saveDraft} noValidate>
             <label htmlFor="recipient">{t("recipient")}</label>
             <div className="federation-resolve">

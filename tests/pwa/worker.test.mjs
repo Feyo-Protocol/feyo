@@ -42,3 +42,20 @@ test("offline navigation returns only the offline document", async () => {
   listeners.get("fetch")({request:{url:origin+"/app",method:"GET",mode:"navigate"},respondWith:value=>{pending=value;}});
   assert.equal(await (await pending).text(),"offline");
 });
+test("worker never intercepts or caches shared content on /app/share", async () => {
+  const {listeners, stored, origin} = worker();
+  let install;
+  listeners.get("install")({waitUntil: value => { install = value; }});
+  await install;
+  for (const mode of ["navigate", "cors", "same-origin"]) {
+    listeners.get("fetch")({
+      request: {
+        url: origin + "/app/share?title=Feyo&text=GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ",
+        method: "GET",
+        mode,
+      },
+      respondWith: () => assert.fail("unexpected interception of shared content"),
+    });
+  }
+  assert.deepEqual([...stored.keys()].sort(), ["/pwa/icon-192.png","/pwa/icon-512.png","/pwa/offline.css","/pwa/offline.html"]);
+});
