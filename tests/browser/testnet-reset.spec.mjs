@@ -107,7 +107,13 @@ test("detects Testnet reset, shows notice and Start again checklist, keeps user 
     await route.fulfill({ status: 404, json: {} });
   });
 
+  let reads = 0;
+  page.on("request", (request) => { if (request.url().startsWith("https://horizon-testnet.stellar.org")) reads++; });
   await page.goto("/app");
+  await expect(page.getByRole("button", { name: "Connect Freighter" })).toBeVisible();
+  expect(reads).toBe(0); // no network read before the user connects
+  await page.getByRole("button", { name: "Connect Freighter" }).click();
+  await expect(page.getByTestId("wallet-public-address")).toHaveText(ACCOUNT);
 
   // 1. Reset notice and announcement link are visible
   const notice = page.getByTestId("testnet-reset-notice");
@@ -129,9 +135,7 @@ test("detects Testnet reset, shows notice and Start again checklist, keeps user 
   const contactsSaved = await page.evaluate(() => localStorage.getItem("feyo.contacts.v1"));
   expect(contactsSaved).toContain(RECIPIENT);
 
-  // 4. Connect wallet -> old payment history receipt is marked "From before the reset"
-  await page.getByRole("button", { name: "Connect Freighter" }).click();
-  await expect(page.getByTestId("wallet-public-address")).toHaveText(ACCOUNT);
+  // 4. Old payment history receipt is marked "From before the reset"
   const historyItem = page.getByTestId("payment-history-item");
   await expect(historyItem).toBeVisible();
   await expect(historyItem).toContainText("From before the reset");

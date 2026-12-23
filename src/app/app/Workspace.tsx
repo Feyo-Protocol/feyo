@@ -49,6 +49,7 @@ import { usePrivacySettings } from "@/components/privacy/PrivacySettings";
 const loadPreview = () => import("@/components/payment/UnsignedPaymentPreview").then(m => m.UnsignedPaymentPreview);
 const loadSmart = () => import("@/components/wallet/SmartWalletSetup").then(m => m.SmartWalletSetup);
 const loadClaims = () => import("@/components/payment/ClaimableBalances").then(m => m.ClaimableBalances);
+const loadRefundable = () => import("@/components/payment/RefundablePayments").then(m => m.RefundablePayments);
 const loadPath = () => import("@/components/payment/PathPaymentPanel").then(m => m.PathPaymentPanel);
 const loadAnchor = () => import("@/components/payment/TestAnchorPanel").then(m => m.TestAnchorPanel);
 const loadStatement = () => import("@/components/payment/AccountStatement").then(m => m.AccountStatement);
@@ -345,7 +346,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
-      <TestnetResetNotice />
+      <TestnetResetNotice check={!!activeAddress} />
       <StoredAttemptNotice present={storedTools.any} />
       <PanelBoundary title="Getting started"><GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} /></PanelBoundary>
       <Link href="/app/receive">Receive Testnet assets</Link>
@@ -399,6 +400,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
 
         <PanelBoundary title="Passkey smart wallet"><DeferredPanel key={`smart-wallet|${verificationContextKey}`} title="passkey smart wallet" autoOpen={storedTools.smart} load={loadSmart} panelProps={{ payer: activeAddress, adapter: walletAdapter }} /></PanelBoundary>
         <PanelBoundary title="Claimable balances"><DeferredPanel key={`claims|${verificationContextKey}`} title="claimable balances" autoOpen={storedTools.claim} load={loadClaims} panelProps={{ address: activeAddress, walletAdapter }} /></PanelBoundary>
+        <PanelBoundary title="Refundable payments"><DeferredPanel key={`refundable|${verificationContextKey}`} title="refundable payments" autoOpen={storedTools.refundable} load={loadRefundable} panelProps={{ source: activeAddress, walletAdapter, balances }} /></PanelBoundary>
         {activeAddress && <PanelBoundary title="Account statement"><DeferredPanel key={`statement|${verificationContextKey}`} title="account statement" load={loadStatement} panelProps={{ account: activeAddress }} /></PanelBoundary>}
 
         <PanelBoundary title="Payment draft"><section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">

@@ -21,6 +21,7 @@ export type PrivacyStorageCategoryId =
   | "bill-splits"
   | "watched-accounts"
   | "transaction-labels"
+  | "refundable-sent"
   | "preferences"
   | "unclassified";
 
@@ -46,6 +47,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
     "feyo.testnet.extended-attempt.v5.",
     "feyo.testnet.smart-wallet-attempt.v1.",
     "feyo.testnet.trustline-attempt.v1.",
+    "feyo.testnet.refundable-attempt.v1.",
   ], protected: true },
   { id: "passkey-wallet", label: "Passkey wallet setup", description: "Public passkey and deployment metadata saved by this browser.", prefixes: ["feyo.testnet.passkey-wallet.v1"] },
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
@@ -53,6 +55,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "transaction-labels", label: "Transaction labels and notes", description: "Private labels and notes you added to account movements. They exist only in this browser and are not on the ledger.", prefixes: ["feyo.testnet.transaction-labels.v1."] },
+  { id: "refundable-sent", label: "Sent refundable payments", description: "Local records of claimable balances you created so you can see waiting, claimed, or ready-to-take-back status.", prefixes: ["feyo.testnet.refundable-sent.v1."] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist, Testnet reset observation and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY, TESTNET_RESET_STORAGE_KEY] },
 ];
 

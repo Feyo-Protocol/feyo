@@ -1,3 +1,4 @@
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { limitedJson, withDeadline } from "../async/bounded";
 import { isValidStellarPublicKey } from "./address";
@@ -543,6 +544,7 @@ async function submitUnderLock(attempt: StoredTrustlineAttempt, options: SubmitT
   if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before a network request." };
   const existing = await reconcileTrustlineAttempt(attempt, options);
   if (existing.status !== "pending" || existing.lookup !== "not_found") return existing;
+  if (isSavedAttemptFromBeforeReset(options.storage, stored.attempt.createdAt)) return { status: "blocked", message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet." };
   const sequence = await readTestnetSourceSequence(attempt.source, { fetchImpl: options.fetchImpl, signal: options.signal });
   if (!sequence.ok || BigInt(sequence.sequence) + BigInt(1) !== BigInt(attempt.sequence)) return { status: "blocked", message: "The source sequence is unavailable or changed. Check the original hash; no new envelope was sent." };
   const accountRead = await readJson(`/accounts/${encodeURIComponent(attempt.source)}`, options);

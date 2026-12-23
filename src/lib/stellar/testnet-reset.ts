@@ -15,6 +15,8 @@ export const STELLAR_TESTNET_RESET_URL =
 
 const DEFAULT_TIMEOUT_MS = 8_000;
 const HASH_PATTERN = /^[0-9a-f]{64}$/i;
+/** Horizon servers can be slightly behind each other. A smaller drop alone is not a reset. */
+const MAX_PROVIDER_LAG_LEDGERS = 1_000;
 
 export interface ObservedTestnetEpoch {
   readonly version: 1;
@@ -191,11 +193,24 @@ export function parseHorizonRootSnapshot(body: unknown): HorizonRootSnapshot | n
   };
 }
 
+async function readLatestLedgerSample(
+  options: TestnetResetCheckOptions,
+): Promise<{ sampleLedger: number; sampleLedgerHash: string } | null> {
+  const res = await fetchHorizonJson("/ledgers?order=desc&limit=1", options);
+  if (!res || res.status !== 200 || !isRecord(res.body) || !isRecord(res.body._embedded) || !Array.isArray(res.body._embedded.records)) return null;
+  const rec: unknown = res.body._embedded.records[0];
+  if (!isRecord(rec)) return null;
+  const sampleLedger = positiveInt(rec.sequence);
+  return sampleLedger && typeof rec.hash === "string" && HASH_PATTERN.test(rec.hash)
+    ? { sampleLedger, sampleLedgerHash: rec.hash.toLowerCase() }
+    : null;
+}
+
 /**
  * Compares live Horizon root network data against this browser's previously recorded
  * Testnet observation. Detects resets from:
  *   1. Network passphrase change
- *   2. Ledger sequence regression (`latestLedger < previous.highestLedger`)
+ *   2. Ledger sequence regression larger than normal lag between Horizon servers
  *   3. Ledger hash mismatch when re-checking a previously observed ledger sequence
  *
  * Missing accounts are never queried or treated as a reset signal.
@@ -213,33 +228,13 @@ export async function checkForTestnetReset(
   const previous = readObservedTestnetEpoch(storage);
 
   if (!previous) {
-    let sampleLedger: number | undefined;
-    let sampleLedgerHash: string | undefined;
-    const latestRes = await fetchHorizonJson("/ledgers?order=desc&limit=1", options);
-    if (
-      latestRes &&
-      latestRes.status === 200 &&
-      isRecord(latestRes.body) &&
-      isRecord(latestRes.body._embedded) &&
-      Array.isArray(latestRes.body._embedded.records) &&
-      isRecord(latestRes.body._embedded.records[0])
-    ) {
-      const rec = latestRes.body._embedded.records[0];
-      const seq = positiveInt(rec.sequence);
-      const hash = typeof rec.hash === "string" && HASH_PATTERN.test(rec.hash) ? rec.hash.toLowerCase() : undefined;
-      if (seq && hash) {
-        sampleLedger = seq;
-        sampleLedgerHash = hash;
-      }
-    }
+    const sample = await readLatestLedgerSample(options);
     const baseline: ObservedTestnetEpoch = {
       version: 1,
       networkPassphrase: live.networkPassphrase,
       highestLedger: live.latestLedger,
       ...(live.elderLedger !== undefined ? { elderLedger: live.elderLedger } : {}),
-      ...(sampleLedger !== undefined && sampleLedgerHash !== undefined
-        ? { sampleLedger, sampleLedgerHash }
-        : {}),
+      ...(sample ?? {}),
       observedAt: nowIso,
     };
     writeObservedTestnetEpoch(storage, baseline);
@@ -249,24 +244,30 @@ export async function checkForTestnetReset(
   let resetReason: string | null = null;
   if (live.networkPassphrase !== previous.networkPassphrase) {
     resetReason = `The Testnet network passphrase changed from what this browser observed before.`;
-  } else if (live.latestLedger < previous.highestLedger) {
-    resetReason = `Testnet ledger history restarted: this browser previously saw ledger ${previous.highestLedger}, and Horizon now reports ledger ${live.latestLedger}.`;
-  } else if (
-    previous.sampleLedger !== undefined &&
-    previous.sampleLedgerHash !== undefined &&
-    (live.elderLedger === undefined || previous.sampleLedger >= live.elderLedger) &&
-    previous.sampleLedger <= live.latestLedger
-  ) {
-    const ledgerRes = await fetchHorizonJson(`/ledgers/${previous.sampleLedger}`, options);
+  } else {
+    let sameHistory = false;
     if (
-      ledgerRes &&
-      ledgerRes.status === 200 &&
-      isRecord(ledgerRes.body) &&
-      typeof ledgerRes.body.hash === "string" &&
-      HASH_PATTERN.test(ledgerRes.body.hash) &&
-      ledgerRes.body.hash.toLowerCase() !== previous.sampleLedgerHash
+      previous.sampleLedger !== undefined &&
+      previous.sampleLedgerHash !== undefined &&
+      (live.elderLedger === undefined || previous.sampleLedger >= live.elderLedger) &&
+      previous.sampleLedger <= live.latestLedger
     ) {
-      resetReason = `Ledger ${previous.sampleLedger} now has a different hash than this browser recorded earlier, confirming a Testnet reset.`;
+      const ledgerRes = await fetchHorizonJson(`/ledgers/${previous.sampleLedger}`, options);
+      if (
+        ledgerRes &&
+        ledgerRes.status === 200 &&
+        isRecord(ledgerRes.body) &&
+        typeof ledgerRes.body.hash === "string" &&
+        HASH_PATTERN.test(ledgerRes.body.hash)
+      ) {
+        sameHistory = ledgerRes.body.hash.toLowerCase() === previous.sampleLedgerHash;
+        if (!sameHistory) {
+          resetReason = `Ledger ${previous.sampleLedger} now has a different hash than this browser recorded earlier, confirming a Testnet reset.`;
+        }
+      }
+    }
+    if (!resetReason && !sameHistory && previous.highestLedger - live.latestLedger > MAX_PROVIDER_LAG_LEDGERS) {
+      resetReason = `Testnet ledger history restarted: this browser previously saw ledger ${previous.highestLedger}, and Horizon now reports ledger ${live.latestLedger}.`;
     }
   }
 
@@ -276,6 +277,7 @@ export async function checkForTestnetReset(
       networkPassphrase: live.networkPassphrase,
       highestLedger: live.latestLedger,
       ...(live.elderLedger !== undefined ? { elderLedger: live.elderLedger } : {}),
+      ...((await readLatestLedgerSample(options)) ?? {}),
       observedAt: nowIso,
       resetDetectedAt: nowIso,
       previousHighestLedger: previous.highestLedger,

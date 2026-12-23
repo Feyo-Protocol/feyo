@@ -359,7 +359,6 @@ export interface ReconcileAttemptOptions {
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   now?: () => Date;
-  storage?: Pick<Storage, "getItem">;
 }
 
 export async function latestTestnetLedgerAfter(
@@ -475,12 +474,6 @@ export async function reconcileTestnetPaymentAttempt(
   options: ReconcileAttemptOptions = {},
 ): Promise<AttemptOutcome> {
   if (!matchesEnvelope(attempt)) return { status: "blocked", message: "Stored attempt validation failed." };
-  if (options.storage && isSavedAttemptFromBeforeReset(options.storage, attempt.createdAt)) {
-    return {
-      status: "blocked",
-      message: "This saved attempt is from before the reset and cannot settle on the new Testnet. Review saved data from /app/privacy.",
-    };
-  }
   const client = createTestnetHorizonVerificationClient({ fetchImpl: options.fetchImpl });
   const verification = await verifyTestnetPaymentWithTimeout(expected(attempt), { client, signal: options.signal });
   if (verification.status === "not_found" &&
@@ -534,7 +527,7 @@ async function submitUnderLock(
   if (isSavedAttemptFromBeforeReset(options.storage, stored.attempt.createdAt)) {
     return {
       status: "blocked",
-      message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet. Review your saved data on /app/privacy.",
+      message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet. Check its exact hash to confirm it never settled, then clear it.",
     };
   }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed. Nothing was submitted." };

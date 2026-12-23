@@ -56,6 +56,61 @@ export const SOROBAN_OPERATION_DESCRIPTIONS: Readonly<Record<string, string>> = 
   restoreFootprint: "Restore archived Soroban ledger entries; effects require separate review.",
 };
 
+function formatEpochPlain(secondsStr: string): string {
+  if (!/^\d{1,15}$/.test(secondsStr)) return `Unix second ${secondsStr}`;
+  const ms = Number(secondsStr) * 1000;
+  if (!Number.isFinite(ms)) return `Unix second ${secondsStr}`;
+  const date = new Date(ms);
+  const utc = date.toISOString().replace(".000Z", "Z");
+  try {
+    const local = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "long",
+    }).format(date);
+    return `${local} (${utc}, ledger close time)`;
+  } catch {
+    return `${utc} (ledger close time)`;
+  }
+}
+
+/** Explains a decoded Stellar ClaimPredicate object in plain words. */
+export function describeClaimPredicate(predicate: unknown, depth = 0): string {
+  if (!predicate || typeof predicate !== "object" || depth > 4) return "unknown condition";
+  const pred = predicate as {
+    type?: string;
+    absBefore?: bigint | string | number;
+    relBefore?: bigint | string | number;
+    notPredicate?: unknown;
+    andPredicates?: unknown[];
+    orPredicates?: unknown[];
+    toXdr?: (encoding: string) => string;
+  };
+  if (pred.type === "claimPredicateUnconditional") return "can claim any time";
+  if (pred.type === "claimPredicateBeforeAbsoluteTime" && pred.absBefore !== undefined) {
+    return `can claim before ${formatEpochPlain(String(pred.absBefore))}`;
+  }
+  if (pred.type === "claimPredicateBeforeRelativeTime" && pred.relBefore !== undefined) {
+    return `can claim within ${String(pred.relBefore)} seconds of creation`;
+  }
+  if (pred.type === "claimPredicateNot") {
+    const inner = pred.notPredicate as {
+      type?: string;
+      absBefore?: bigint | string | number;
+    } | undefined;
+    if (inner?.type === "claimPredicateBeforeAbsoluteTime" && inner.absBefore !== undefined) {
+      return `not before ${formatEpochPlain(String(inner.absBefore))} (can claim at or after this time)`;
+    }
+    return `NOT (${describeClaimPredicate(inner, depth + 1)})`;
+  }
+  if (pred.type === "claimPredicateAnd" && Array.isArray(pred.andPredicates)) {
+    return pred.andPredicates.map((item) => describeClaimPredicate(item, depth + 1)).join(" AND ");
+  }
+  if (pred.type === "claimPredicateOr" && Array.isArray(pred.orPredicates)) {
+    return pred.orPredicates.map((item) => describeClaimPredicate(item, depth + 1)).join(" OR ");
+  }
+  return pred.toXdr ? `predicate XDR: ${pred.toXdr("base64")}` : "unknown condition";
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
 }
@@ -74,8 +129,7 @@ function plain(value: unknown): string {
   }
   if (typeof object.getLiquidityPoolId === "function") return String(object.getLiquidityPoolId());
   if (typeof object.destination === "string" && object.predicate) {
-    const predicate = object.predicate as { toXdr?: (encoding: string) => string };
-    return object.destination + " (predicate XDR: " + (predicate.toXdr?.("base64") ?? "not decoded") + ")";
+    return `${object.destination} (${describeClaimPredicate(object.predicate)})`;
   }
   if (Object.getPrototypeOf(value) === Object.prototype) {
     return Object.entries(object).filter(([, v]) => v !== undefined).map(([k, v]) => k + ": " + plain(v)).join(", ");

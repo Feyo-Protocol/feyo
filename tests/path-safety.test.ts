@@ -47,6 +47,9 @@ async function fixture(sourceAsset:PaymentAsset=native) {
 for(const asset of [native,eur])test(`path ${asset.code}-to-USD saves, submits original hash and produces trusted receipt evidence`,async()=>{
   const f=await fixture(asset);f.state.throwPost=true;
   const options={storage:f.storage,fetchImpl:f.fetchImpl,confirmWallet:async()=>true,withLock:lock};
+  f.storage.setItem("feyo.testnet.network-epoch.v1",JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+  const preReset=await submitPersistedPath(f.attempt,options);assert.equal(preReset.status,"blocked");assert.match(preReset.status==="blocked"?preReset.reason:"",/before the reset/);assert.equal(f.state.posts,0);
+  f.storage.removeItem("feyo.testnet.network-epoch.v1");
   const outcome=await submitPersistedPath(f.attempt,options);assert.equal(outcome.status,"verified");assert.equal(f.state.posts,1);
   if(outcome.status!=="verified")return;
   assert.ok(isVerifiedPathEvidence(outcome.evidence));assert.equal(isVerifiedPathEvidence({...outcome.evidence}),false);

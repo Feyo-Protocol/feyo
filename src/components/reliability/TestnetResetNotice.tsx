@@ -21,9 +21,10 @@ function browserStorage(): Storage | null {
 /**
  * Checks Testnet Horizon network metadata against previously recorded observations
  * and displays a clear reset notice + "Start again" checklist when a reset happened.
- * Never deletes user data automatically.
+ * Never deletes user data automatically. Reads the network only when `check` is true;
+ * otherwise it shows a reset this browser already recorded.
  */
-export function TestnetResetNotice() {
+export function TestnetResetNotice({ check = false }: { check?: boolean }) {
   const [epoch, setEpoch] = useState<ObservedTestnetEpoch | null>(null);
   const [reason, setReason] = useState("");
 
@@ -44,11 +45,13 @@ export function TestnetResetNotice() {
     };
     queueMicrotask(syncLocal);
 
-    void checkForTestnetReset(storage, { signal: controller.signal }).then((result) => {
+    if (check) void checkForTestnetReset(storage, { signal: controller.signal }).then((result) => {
       if (!active || controller.signal.aborted) return;
       if (result.status === "reset_detected") {
         setEpoch(result.epoch);
         setReason(result.reason);
+        // Storage events only reach other tabs, so tell the panels on this page too.
+        window.dispatchEvent(new StorageEvent("storage", { key: TESTNET_RESET_STORAGE_KEY }));
       }
     });
 
@@ -61,7 +64,7 @@ export function TestnetResetNotice() {
       controller.abort();
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [check]);
 
   if (!epoch?.resetDetectedAt) return null;
 

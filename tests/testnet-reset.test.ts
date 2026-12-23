@@ -168,6 +168,15 @@ test("a normal unfunded account or Horizon outage does not cause a false alarm",
   assert.equal(second.status, "normal");
   assert.equal(readObservedTestnetEpoch(storage)?.resetDetectedAt, undefined);
 
+  // A Horizon server a few ledgers behind, or one far behind with the same history, is not a reset
+  for (const latestLedger of [1040, 1049]) {
+    const lagging = await checkForTestnetReset(storage, { fetchImpl: horizonRoot({ latestLedger }) });
+    assert.equal(lagging.status, "normal");
+  }
+  const noSample = makeStorage();
+  writeObservedTestnetEpoch(noSample, { version: 1, networkPassphrase: STELLAR_TESTNET_PASSPHRASE, highestLedger: 5000, observedAt: "2026-12-18T10:00:00Z" });
+  assert.equal((await checkForTestnetReset(noSample, { fetchImpl: horizonRoot({ latestLedger: 4999 }) })).status, "normal");
+
   // Horizon outage returns unavailable, never reset_detected
   const down = await checkForTestnetReset(storage, {
     fetchImpl: (async () => {
@@ -286,13 +295,16 @@ test("saved attempts from before the reset cannot be submitted and send zero POS
   assert.match(submitOutcome.message, /from before the reset/i);
   assert.equal(postCount, 0);
 
-  // Reconciling with storage also reports "from before the reset" instead of "not found"
+  // Reading the ledger still works, so an old attempt can be proven expired and cleared.
+  const afterExpiry = new Date(resetAt.getTime() + 60_000);
   const reconcileOutcome = await reconcileTestnetPaymentAttempt(persisted.attempt, {
-    storage,
-    fetchImpl,
+    fetchImpl: (async (url: string | URL | Request) =>
+      new URL(String(url)).pathname === "/ledgers"
+        ? Response.json({ _embedded: { records: [{ sequence: 130, closed_at: afterExpiry.toISOString() }] } })
+        : new Response("{}", { status: 404 })) as typeof fetch,
+    now: () => afterExpiry,
   });
-  assert.equal(reconcileOutcome.status, "blocked");
-  assert.match(reconcileOutcome.message, /from before the reset/i);
+  assert.equal(reconcileOutcome.status, "expired");
 });
 
 test("old receipts are marked 'from before the reset' while post-reset receipts are not", () => {

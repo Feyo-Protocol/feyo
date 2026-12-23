@@ -282,7 +282,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
           confirmWallet: () => walletAdapter.confirmActiveTestnetAccount(current.source),
           signal: controller.signal,
         })
-      : await reconcileTestnetPaymentAttempt(current, { signal: controller.signal, storage });
+      : await reconcileTestnetPaymentAttempt(current, { signal: controller.signal });
     if (controller.signal.aborted) return;
     const latest = readTestnetPaymentAttempt(storage, current.source);
     setAttemptOutcome(latest.status === "stored" && latest.attempt.attemptId === current.attemptId ? result : null);
@@ -488,7 +488,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
             <strong>{preResetAttempt ? "From before the reset" : attemptOutcome?.status === "verified" ? attempt.attempt.operationType === "create_account" ? "Account creation verified on Testnet" : "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
             {preResetAttempt && (
               <p role="alert" data-testid="attempt-pre-reset-notice">
-                This saved attempt is from before the reset and cannot be submitted on the new Testnet. Feyo kept your saved data; review it on <Link href="/app/privacy">Privacy &amp; saved data</Link>.
+                This saved attempt is from before the reset and cannot be submitted on the new Testnet. Check its exact hash to confirm it never settled, then clear it to continue. Feyo kept your other saved data; review it on <Link href="/app/privacy">Privacy &amp; saved data</Link>.
               </p>
             )}
             <p>{attempt.attempt.operationType === "create_account" ? "Saved account creation:" : "Saved payment:"} {stroopsToXlm(attempt.attempt.amountStroops)} {assetLabel(attempt.attempt.asset ?? { type: "native", code: "XLM" })} to <code>{attempt.attempt.destination}</code>.</p>
