@@ -23,5 +23,6 @@ before ledger checks and responses suppress mentions. Failures are not payment
 evidence. Interaction tokens are used only to update Discord's fixed API and
 are not logged. The command registration token is not used by the server.
 
-This integration is a draft: no Discord deployment, real token, live ledger
-check or test run has been performed.
+This integration is a draft. Unit tests cover signatures, replays and the
+deferred reply with a fake Discord. No Discord deployment, real token or live
+ledger check has been performed.

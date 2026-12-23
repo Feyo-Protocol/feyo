@@ -32,17 +32,23 @@ test("menu opens workspace pages separately to avoid interrupting an active draf
 
 test("explicit account lookup uses Testnet and reports incomplete reads", async ({ page }) => {
   const account = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
-  let calls = 0;
+  const calls = [];
   await page.route("https://horizon-testnet.stellar.org/**", async route => {
-    calls++;
-    await route.fulfill({ json: { account_id: account, balances: [{ asset_type: "native", balance: "10.0000000" }] } });
+    const path = new URL(route.request().url()).pathname;
+    calls.push(path);
+    if (path === "/ledgers") return route.fulfill({ json: { _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } } });
+    await route.fulfill({ json: { account_id: account, subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "10.0000000", selling_liabilities: "0.0000000" }] } });
   });
   await page.goto("/app");
   await page.getByRole("button", { name: "Quick search" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Pages, saved recipients or public Testnet data").fill(account);
-  expect(calls).toBe(0);
+  expect(calls).toEqual([]);
   await dialog.getByRole("button", { name: "Look up on Testnet" }).click();
   await expect(dialog.getByRole("region", { name: "Testnet account lookup" })).toContainText("10");
-  expect(calls).toBe(1);
+  expect(calls).toEqual([`/accounts/${account}`, "/ledgers"]);
+});
+
+test("the development gallery is not available in a production build", async ({ page }) => {
+  expect((await page.goto("/app/gallery")).status()).toBe(404);
 });

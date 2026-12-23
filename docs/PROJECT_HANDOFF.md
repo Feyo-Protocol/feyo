@@ -9,6 +9,7 @@
 - These are drafts. Do not close #191, #192, #193 or #196 until each issue's acceptance criteria and maintainer review are satisfied. No deployment or Mainnet support is claimed.
 
 - Integrated upstream main 13f519e on this branch, retaining the privacy provider and current upstream handoff. Tests and builds were not run during this update.
+- Maintainer merge update (2026-12-23): merged main 694d7e1 and fixed a BigInt literal that failed the type check, generated-output lint errors, and account fixtures missing the ledger reserve. TypeScript, lint, the production build, the action, Discord and menu-route unit tests, and the action command-line fixture were then run and passed. The remaining work listed above is unchanged.
 
 ## 2026-12-22 — Issue #165 asset order book and open offers (PR #215)
 

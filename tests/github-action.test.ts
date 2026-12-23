@@ -15,7 +15,8 @@ test("both modes use a local fake Horizon and never treat uncertainty as verifie
     res.setHeader("content-type", "application/json");
     if (mode === "unavailable") { res.writeHead(503); return res.end("{}"); }
     if (mode === "not_found") { res.writeHead(404); return res.end("{}"); }
-    if (req.url?.startsWith("/accounts/")) return res.end(JSON.stringify({ account_id: destination, balances: [{ asset_type: "native", balance: "10.0000000" }] }));
+    if (req.url?.startsWith("/ledgers")) return res.end(JSON.stringify({ _embedded: { records: [{ sequence: 123456, base_reserve_in_stroops: 5000000 }] } }));
+    if (req.url?.startsWith("/accounts/")) return res.end(JSON.stringify({ account_id: destination, subentry_count: 0, num_sponsoring: 0, num_sponsored: 0, balances: [{ asset_type: "native", balance: "10.0000000", selling_liabilities: "0.0000000" }] }));
     if (req.url?.includes("/operations")) return res.end(JSON.stringify({ _embedded: { records: [{
       id: "123456789", transaction_hash: hash, transaction_successful: true, source_account: source, type: "payment",
       from: source, to: destination, amount: mode === "mismatched" ? "1.0000000" : "12.5000000", asset_type: "native",

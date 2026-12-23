@@ -37,5 +37,7 @@ the caller must inspect `status` and must never treat that as verification.
 Only fixed internal status strings are written to logs, outputs and job
 summary. There is no shell interpolation of input values.
 
-This is an unverified draft. Local fake-Horizon test code has been added, but
-the local fake-Horizon workflow is configured to invoke the composite action in both modes and exercise the checker core. It has not been run. A separate unexecuted CLI fixture asserts mismatch, missing and unavailable statuses and that supplied ledger command text is not emitted; CI evidence and further review remain outstanding. No tests or builds have been run.
+This is a draft. `.github/workflows/github-action-fixture.yml` runs the action
+in both modes against a local fake Horizon. A command-line fixture checks the
+mismatched, not found and unavailable results, and that ledger text shaped like
+a GitHub command is never printed. No live Testnet check has been performed.
