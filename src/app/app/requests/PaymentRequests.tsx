@@ -347,7 +347,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
   }
 
   return <main className="workspace-shell">
-    <header className="workspace-nav"><Link className="workspace-brand" href="/">feyo</Link><Link href="/app">Payment workspace</Link><Link href="/app/pay-me">Pay me profile</Link><Link href="/app/split">Split a bill</Link><span className="network-pill">Stellar Testnet</span></header>
+    <header className="workspace-nav workspace-nav-wrap"><Link className="workspace-brand" href="/">feyo</Link><Link href="/app">Payment workspace</Link><Link href="/app/pay-me">Pay me profile</Link><Link href="/app/split">Split a bill</Link><span className="network-pill">Stellar Testnet</span></header>
     <section className="workspace-heading"><div><p className="workspace-eyebrow">Request a Testnet payment</p><h1>Share the payment details.</h1><p>Create an XLM or issued-asset request for a customer or another tester. They review the recipient and amount, then approve any payment in their own wallet.</p></div></section>
     <section className="workspace-card request-panel" aria-labelledby="request-title">
       <h2 id="request-title">Create a payment request</h2>

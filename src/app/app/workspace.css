@@ -1,6 +1,7 @@
 /* Colors come from the shared variables in globals.css, which hold a light and a dark value each. */
 .workspace-shell { --ws-navy: var(--foreground); min-height: 100dvh; padding: 0 clamp(18px, 5vw, 76px); background: var(--background); color: var(--ws-navy); }
 .workspace-nav { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
+.workspace-nav-wrap { flex-wrap: wrap; gap: 8px 24px; padding-block: 8px; }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ws-navy); font-size: 1.2rem; font-weight: 850; letter-spacing: -.06em; text-decoration: none; }
 .workspace-brand span { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: var(--ws-emerald); color: var(--navy); font-size: 1.3rem; }
 .workspace-nav nav { display: flex; flex-wrap: wrap; min-width: 0; gap: 8px clamp(16px, 2vw, 38px); }

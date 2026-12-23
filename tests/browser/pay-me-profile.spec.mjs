@@ -120,5 +120,5 @@ test("wrong domain, no domain, punycode warning, and changed profile links are h
   // 3. Changed/tampered link -> clear error
   await page.goto(`/app/pay-me${fragment.replace("Shop", "Evil")}`);
   await expect(page.getByTestId("profile-error")).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("changed or damaged");
+  await expect(page.getByTestId("profile-error").getByRole("alert")).toContainText("changed or damaged");
 });
