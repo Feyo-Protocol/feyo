@@ -9,7 +9,7 @@ npm run checkout:build
 npm pack ./packages/checkout
 ```
 
-The package requires Node.js 22.13+ for tooling and `@stellar/stellar-sdk` as a peer dependency. Install it in a website project together with a compatible SDK version, then import from `@feyo/testnet-checkout-kit`.
+The package requires Node.js 22.13+ for tooling and `@stellar/stellar-sdk` as a peer dependency. The React adapter is a separate optional peer dependency (`react >=18`). Install the SDK in a website project, then import the framework-free API from `@feyo/testnet-checkout-kit`.
 
 ## Create a request link
 
@@ -66,6 +66,43 @@ order was paid. Verify the exact transaction hash and operation on the public
 ledger before fulfilling an order. This client package is not a server-side
 payment processor. Each scan reads at most five pages of 200 records; reaching that cap reports an error and matching history may be incomplete. Transient failures do not mean that no payment occurred.
 
+## Ready-made pay button
+
+The package also includes an accessible `<feyo-pay-button>` custom element. It
+renders the exact amount and destination, opens the reusable request in a new
+tab, then shows the existing read-only watch states. Configuration errors are
+announced instead of producing a broken link; removing the element stops its
+watch. It never signs, submits, or calls a possible match a verified payment.
+
+```ts
+import { registerCheckoutPayButtonElement, type CheckoutPayButtonElement } from "@feyo/testnet-checkout-kit";
+import "@feyo/testnet-checkout-kit/styles.css";
+
+registerCheckoutPayButtonElement();
+(document.querySelector("feyo-pay-button") as CheckoutPayButtonElement).configure({
+  pageUrl: "https://shop.example/checkout/order-42",
+  destination: "G...recipient public key...",
+  amount: "12.50",
+  color: "blue",
+  text: { openRequest: "Review payment request" },
+});
+```
+
+The optional, typed React adapter is a separate entry point and peer dependency:
+
+```tsx
+import { CheckoutPayButton } from "@feyo/testnet-checkout-kit/react";
+import "@feyo/testnet-checkout-kit/styles.css";
+
+<CheckoutPayButton pageUrl="https://shop.example/checkout/order-42"
+  destination="G...recipient public key..." amount="12.50" color="purple" />
+```
+
+Both examples use externally loaded JavaScript and CSS and work with a strict CSP;
+no inline script is required. See the full [checkout integration example](./examples/checkout-integrations.md)
+for text settings, callbacks, CSS customization, accessibility, and server-side
+verification boundaries.
+
 ## Optional status custom element
 
 ```ts
@@ -82,4 +119,4 @@ status and the limits of a possible match. It has no wallet or signing code.
 
 ## Full reference
 
-Every export is described at `/docs/reference/checkout` on the Feyo website, generated from the types and comments in this package.
+The framework-free exports are described at `/docs/reference/checkout`; the optional React wrapper has its own `/docs/reference/checkout-react` page. Both references are generated from the package types and comments.

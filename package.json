@@ -13,6 +13,7 @@
     "docs:check": "node scripts/check-docs-links.mjs",
     "docs:search:generate": "node scripts/generate-docs-search-index.mjs",
     "docs:search:check": "node scripts/generate-docs-search-index.mjs --check",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "docs:api:generate": "node scripts/generate-api-reference.mjs",
     "docs:api:check": "node scripts/generate-api-reference.mjs --check",
     "release:pack": "node scripts/release-packages.mjs",
@@ -32,7 +33,10 @@
     "telegram:build": "tsc -p packages/telegram-bot/tsconfig.json",
     "telegram:start": "npm run telegram:build && node packages/telegram-bot/dist/packages/telegram-bot/main.js",
     "demo-shop:build": "tsc -p examples/demo-shop/tsconfig.json",
-    "demo-shop:start": "npm run demo-shop:build && node examples/demo-shop/.build/examples/demo-shop/main.js"
+    "demo-shop:start": "npm run demo-shop:build && node examples/demo-shop/.build/examples/demo-shop/main.js",
+    "discord:build": "tsc -p packages/discord-bot/tsconfig.json",
+    "discord:start": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/main.js",
+    "discord:register": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/register.js"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

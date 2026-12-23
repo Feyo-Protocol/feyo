@@ -11,6 +11,7 @@ FROM node:22-slim
 ENV NODE_ENV=production
 ENV FEYO_STATE_FILE=/data/feyo-watcher-state.json
 ENV FEYO_HEALTH_PORT=8788
+ENV FEYO_HEALTH_HOST=0.0.0.0
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && mkdir -p /data && chown -R node:node /data

@@ -21,6 +21,10 @@ export const REFERENCES = [
     entry: "packages/checkout/index.ts", page: "src/app/docs/reference/checkout/page.mdx", title: "Checkout API reference", packageName: "@feyo/testnet-checkout-kit",
     intro: "Functions and types for Testnet payment request links and for watching possible matches. Nothing here holds keys, signs or submits a transaction.",
   },
+  {
+    entry: "packages/checkout/react.ts", page: "src/app/docs/reference/checkout-react/page.mdx", title: "React checkout API reference", packageName: "@feyo/testnet-checkout-kit/react",
+    intro: "An optional typed React wrapper around the framework-free Feyo Testnet pay button. It does not sign, submit or verify payments.",
+  },
 ];
 
 /** MDX reads `{` and `<` as code, so escape them outside inline code. */

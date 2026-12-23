@@ -49,3 +49,5 @@ next-env.d.ts
 /packages/telegram-bot/dist/
 /packages/verify-server/dist/
 /packages/webhook-watcher/dist/
+/packages/discord-bot/dist/
+/packages/github-action/dist/

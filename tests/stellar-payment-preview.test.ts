@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createPaymentIntent, type PaymentAsset, type PaymentIntent } from "../src/lib/payments/intent";
+import type { PaymentMemo } from "../src/lib/payments/memo";
 import { STELLAR_TESTNET_HORIZON_URL, STELLAR_TESTNET_PASSPHRASE } from "../src/lib/stellar/network";
 import {
   buildUnsignedTestnetPaymentPreview,
@@ -18,7 +19,7 @@ const ISSUER = "GCXTYNPKR4WJ5US5VANUIOBOME2MVCFD47ZVNEBSU3COJBQIXJFCSRMD";
 const NOW = new Date("2026-11-30T10:00:00.000Z");
 const NOW_SECONDS = Math.floor(NOW.getTime() / 1000);
 
-function intent(overrides: { amount?: string; asset?: PaymentAsset; destination?: string; network?: "testnet" | "public" } = {}): PaymentIntent {
+function intent(overrides: { amount?: string; asset?: PaymentAsset; destination?: string; network?: "testnet" | "public"; memo?: PaymentMemo } = {}): PaymentIntent {
   const result = createPaymentIntent({
     intentId: "pi_previewtest01",
     idempotencyKey: "preview-idempotency-key-01",
@@ -27,6 +28,7 @@ function intent(overrides: { amount?: string; asset?: PaymentAsset; destination?
     asset: overrides.asset ?? { type: "native", code: "XLM" },
     destination: overrides.destination ?? DESTINATION,
     network: overrides.network ?? "testnet",
+    ...(overrides.memo === undefined ? {} : { memo: overrides.memo }),
   });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.issues));
   return result.intent;
@@ -43,13 +45,14 @@ interface HorizonFixture {
   source?: () => Response;
   destination?: () => Response;
   fees?: () => Response;
+  ledger?: () => Response;
 }
 
 const sourceAccount = (overrides: Record<string, unknown> = {}) => ({
   account_id: SOURCE,
   thresholds: { med_threshold: 1 }, signers: [{ key: SOURCE, type: "ed25519_public_key", weight: 1 }],
-  sequence: "4294967296",
-  balances: [{ asset_type: "native", balance: "100.0000000" }],
+  sequence: "4294967296", subentry_count: 0, num_sponsoring: 0, num_sponsored: 0,
+  balances: [{ asset_type: "native", balance: "100.0000000", selling_liabilities: "0.0000000" }],
   ...overrides,
 });
 const feeStats = (p70 = "150", base = "100") => ({ last_ledger_base_fee: base, fee_charged: { p70 } });
@@ -63,6 +66,7 @@ function horizon(fixture: HorizonFixture = {}, requested: string[] = []): typeof
       return (fixture.destination ?? (() => json({ account_id: DESTINATION, balances: [] })))();
     }
     if (url === `${STELLAR_TESTNET_HORIZON_URL}/fee_stats`) return (fixture.fees ?? (() => json(feeStats())))();
+    if (url === `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`) return (fixture.ledger ?? (() => json({ _embedded: { records: [{ sequence: 654321, base_reserve_in_stroops: 5_000_000 }] } })))();
     throw new Error(`Unexpected request ${url}`);
   }) as typeof fetch;
 }
@@ -82,6 +86,7 @@ test("payment preview: builds unsigned Testnet XDR that decodes to the exact int
     `${STELLAR_TESTNET_HORIZON_URL}/accounts/${SOURCE}`,
     `${STELLAR_TESTNET_HORIZON_URL}/accounts/${DESTINATION}`,
     `${STELLAR_TESTNET_HORIZON_URL}/fee_stats`,
+    `${STELLAR_TESTNET_HORIZON_URL}/ledgers?order=desc&limit=1`,
   ]);
 
   // Decode independently with the SDK, not through Feyo's decoder.
@@ -130,6 +135,26 @@ test("payment preview: rejects a destination that requires a memo", async () => 
   assert.equal(!result.ok && result.error.code, "memo_required");
 });
 
+test("payment preview: allows a required text memo and displays the value decoded from XDR", async () => {
+  const memo = { type: "text" as const, value: "invoice-28-🙂" };
+  const result = await buildUnsignedTestnetPaymentPreview(SOURCE, intent({ memo }), options(horizon({
+    destination: () => json({ account_id: DESTINATION, data: { "config.memo_required": "MQ==" } }),
+  })));
+  assert.ok(result.ok, JSON.stringify(!result.ok && result.error));
+  assert.deepEqual(result.preview.memo, memo);
+  const decoded = decodeUnsignedTestnetPaymentXdr(result.preview.unsignedXdr);
+  assert.ok(decoded.ok);
+  if (decoded.ok) assert.deepEqual(decoded.value.memo, memo);
+});
+
+test("payment preview: keeps ID memo zero and uint64 max exact in XDR", async () => {
+  for (const value of ["0", "18446744073709551615"]) {
+    const result = await buildUnsignedTestnetPaymentPreview(SOURCE, intent({ memo: { type: "id", value } }), options(horizon()));
+    assert.ok(result.ok, JSON.stringify(!result.ok && result.error));
+    assert.deepEqual(result.preview.memo, { type: "id", value });
+  }
+});
+
 test("payment preview: builds an exact issued-asset payment and rejects Mainnet", async () => {
   const requested: string[] = [];
   const issued = await buildUnsignedTestnetPaymentPreview(
@@ -137,7 +162,7 @@ test("payment preview: builds an exact issued-asset payment and rejects Mainnet"
     intent({ asset: { type: "issued", code: "USDC", issuer: ISSUER } }),
     options(horizon({
       source: () => json(sourceAccount({ balances: [
-        { asset_type: "native", balance: "100" },
+        { asset_type: "native", balance: "100", selling_liabilities: "0" },
         { asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: ISSUER, balance: "10", limit: "100", is_authorized: true },
       ] })),
       destination: () => json({ account_id: DESTINATION, balances: [
@@ -197,9 +222,43 @@ test("payment preview: fails closed when the source balance cannot cover amount 
   const result = await buildUnsignedTestnetPaymentPreview(
     SOURCE,
     intent({ amount: "100" }),
-    options(horizon({ source: () => json(sourceAccount({ balances: [{ asset_type: "native", balance: "100.0000000" }] })) }))
+    options(horizon({ source: () => json(sourceAccount({ balances: [{ asset_type: "native", balance: "100.0000000", selling_liabilities: "0" }] })) }))
   );
   assert.equal(!result.ok && result.error.code, "insufficient_source_balance");
+});
+
+test("payment preview: spends only XLM above reserve and offer liabilities at the exact stroop boundary", async () => {
+  const source = sourceAccount({
+    subentry_count: 4,
+    balances: [{ asset_type: "native", balance: "100", selling_liabilities: "50" }],
+  });
+  const build = (amount: string) => buildUnsignedTestnetPaymentPreview(
+    SOURCE,
+    intent({ amount }),
+    options(horizon({ source: () => json(source) })),
+  );
+
+  const atBoundary = await build("46.999985");
+  assert.ok(atBoundary.ok, JSON.stringify(!atBoundary.ok && atBoundary.error));
+  assert.equal(atBoundary.preview.spendableNativeBalance, "47");
+  assert.equal(atBoundary.preview.minimumNativeReserve, "3");
+  assert.equal(atBoundary.preview.nativeSellingLiabilities, "50");
+
+  const overBoundary = await build("46.9999851");
+  assert.equal(!overBoundary.ok && overBoundary.error.code, "insufficient_source_balance");
+  assert.match(!overBoundary.ok ? overBoundary.error.message : "", /47 spendable XLM/);
+});
+
+test("payment preview: missing or malformed latest reserve blocks the preview", async () => {
+  for (const ledger of [
+    () => json({ _embedded: { records: [] } }),
+    () => json({ _embedded: { records: [{ sequence: 654321, base_reserve_in_stroops: "bad" }] } }),
+    () => json({ _embedded: { records: [{ sequence: 654321 }] } }, 503),
+  ]) {
+    const result = await buildUnsignedTestnetPaymentPreview(SOURCE, intent(), options(horizon({ ledger })));
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.error.message, /reserve/i);
+  }
 });
 
 test("payment preview: handles fee lookup problems and surge fees", async () => {
@@ -227,7 +286,7 @@ test("payment preview: rejects malformed or mismatched Horizon account data", as
     () => json(sourceAccount({ sequence: 42 })),
     () => json(sourceAccount({ sequence: "-1" })),
     () => json(sourceAccount({ balances: [] })),
-    () => json(sourceAccount({ balances: [{ asset_type: "native", balance: 100 }] })),
+    () => json(sourceAccount({ balances: [{ asset_type: "native", balance: 100, selling_liabilities: "0" }] })),
     () => new Response("not json", { status: 200 }),
   ];
   for (const source of cases) {

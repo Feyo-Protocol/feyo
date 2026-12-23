@@ -1,6 +1,8 @@
 import type { IssuedPaymentAsset } from "../payments/intent";
 import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
+import { fetchLatestTestnetBaseReserve } from "./account-balances";
+import { calculateSpendableXlm, formatStroopsAsXlm } from "./spendable-xlm";
 
 const CODE = /^[A-Za-z0-9]{1,12}$/;
 
@@ -31,6 +33,7 @@ export function assessIssuedAssetPaymentAccounts(
   asset: IssuedPaymentAsset,
   amountStroops: string,
   feeStroops: string,
+  baseReserveInStroops: string,
 ): IssuedAssetReadiness {
   if (!CODE.test(asset.code) || !isValidStellarPublicKey(asset.issuer) ||
     !isValidStellarPublicKey(source) || !isValidStellarPublicKey(destination) ||
@@ -41,6 +44,7 @@ export function assessIssuedAssetPaymentAccounts(
     !record(destinationBody) || destinationBody.account_id !== destination || !Array.isArray(destinationBody.balances)) {
     return fail("Horizon account data did not match the requested source and destination.");
   }
+  if (!/^[1-9]\d{0,18}$/.test(amountStroops) || !/^[1-9]\d{0,18}$/.test(feeStroops)) return fail("The issued-asset amount or network fee was malformed.");
   const payment = BigInt(amountStroops);
   const fee = BigInt(feeStroops);
   if (payment <= BigInt(0) || fee < BigInt(100)) return fail("The payment amount or network fee was invalid.");
@@ -68,15 +72,26 @@ export function assessIssuedAssetPaymentAccounts(
   const destinationBuying = recipient.buying_liabilities === undefined ? BigInt(0) : units(recipient.buying_liabilities);
   const destinationLimit = units(recipient.limit);
   const nativeLines = (sourceBody.balances as unknown[]).filter((entry) => record(entry) && entry.asset_type === "native");
-  const sourceXlm = nativeLines.length === 1 && record(nativeLines[0]) ? units(nativeLines[0].balance) : null;
+  const sourceXlm = nativeLines.length === 1 && record(nativeLines[0])
+    ? calculateSpendableXlm({
+      balance: nativeLines[0].balance,
+      sellingLiabilities: nativeLines[0].selling_liabilities,
+      subentryCount: sourceBody.subentry_count,
+      numSponsoring: sourceBody.num_sponsoring,
+      numSponsored: sourceBody.num_sponsored,
+      baseReserveInStroops,
+    })
+    : null;
   if (sourceBalance === null || sourceSelling === null || destinationBalance === null ||
     destinationBuying === null || destinationLimit === null || sourceXlm === null) {
     return fail("Horizon returned an invalid trustline balance, limit, liability, or native XLM balance.");
   }
   if (sourceBalance - sourceSelling < payment) return fail("The source does not have enough available issued asset after selling liabilities.");
   if (destinationLimit - destinationBalance - destinationBuying < payment) return fail("The destination trustline has insufficient available capacity.");
-  if (sourceXlm <= fee) return fail("The source does not have enough XLM to cover the maximum network fee bid and keep a balance.");
-  return { ok: true, message: "Both exact trustlines, available asset balance, destination capacity and source XLM were observed on Testnet. Conditions can change before submission." };
+  if (sourceXlm.spendableStroops < fee) {
+    return fail(`The source has ${formatStroopsAsXlm(sourceXlm.spendableStroops)} spendable XLM after its minimum reserve and offer liabilities, which does not cover the ${formatStroopsAsXlm(fee)} XLM maximum fee bid.`);
+  }
+  return { ok: true, message: `Both exact trustlines, available asset balance, destination capacity and ${formatStroopsAsXlm(sourceXlm.spendableStroops)} spendable XLM were observed on Testnet. Conditions can change before submission.` };
 }
 
 /** Rechecks the same accounts before broadcasting a signed issued-asset envelope. */
@@ -104,7 +119,9 @@ export async function recheckIssuedAssetPaymentAccounts(
       if (!sourceResponse.ok || !destinationResponse.ok) return fail("Could not refresh both Testnet accounts; no envelope was submitted.");
       const [sourceBody, destinationBody] = await Promise.all([sourceResponse.json(), destinationResponse.json()]);
       if (controller.signal.aborted) return fail("Issued-asset account recheck was cancelled; no envelope was submitted.");
-      return assessIssuedAssetPaymentAccounts(sourceBody, destinationBody, source, destination, asset, amountStroops, feeStroops);
+      const reserve = await fetchLatestTestnetBaseReserve({ fetchImpl, signal: controller.signal, timeoutMs: 5_000 });
+      if (!reserve.ok) return fail(`${reserve.error.message} No envelope was submitted.`);
+      return assessIssuedAssetPaymentAccounts(sourceBody, destinationBody, source, destination, asset, amountStroops, feeStroops, reserve.value.baseReserveInStroops);
     })();
     const deadline = new Promise<IssuedAssetReadiness>((resolve) => {
       timeout = setTimeout(() => { cancel(); resolve(fail("Issued-asset account recheck timed out; no envelope was submitted.")); }, 5_000);

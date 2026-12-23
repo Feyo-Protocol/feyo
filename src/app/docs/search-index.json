@@ -123,7 +123,7 @@
     "href": "/docs/getting-started#try-the-workspace-on-stellar-testnet",
     "title": "Getting started",
     "section": "Try the workspace on Stellar Testnet",
-    "summary": "This walkthrough takes you through the /app workspace end to end on Stellar Testnet. Testnet XLM has no monetary value. Never paste or share a secret key or recovery phrase wit"
+    "summary": "Want to learn the steps without a wallet, internet access to Stellar, or test funds? Start with offline payment practice. It uses fake data and cannot sign or send a payment."
   },
   {
     "href": "/docs/getting-started#1-install-freighter-and-switch-to-testnet",
@@ -210,10 +210,22 @@
     "summary": "Use a dedicated Freighter wallet on Stellar Testnet, funded with test XLM. A second Testnet account will receive the payment."
   },
   {
+    "href": "/docs/issued-assets#add-or-remove-a-trustline",
+    "title": "Issued assets on Testnet",
+    "section": "Add or remove a trustline",
+    "summary": "Open trustlines in the workspace to add a trustline for an exact code and full issuer, or to remove an empty one. Enter the code, issuer and an optional limit, then build the u"
+  },
+  {
     "href": "/docs/issued-assets#check-the-issuers-published-domain-sep-1",
     "title": "Issued assets on Testnet",
     "section": "Check the issuer's published domain (SEP-1)",
     "summary": "For a selected issued asset, the workspace and the unsigned payment preview offer an optional Check issuer domain button. Nothing is fetched until you select it. Feyo then:"
+  },
+  {
+    "href": "/docs/issued-assets#asset-order-book-and-open-offers",
+    "title": "Issued assets on Testnet",
+    "section": "Asset order book and open offers",
+    "summary": "Open /app/assets (also linked from the workspace balances panel) to inspect read-only Testnet market data:"
   },
   {
     "href": "/docs/issued-assets#small-in-repository-integration-example",
@@ -237,7 +249,7 @@
     "href": "/docs/mcp#permission-first",
     "title": "MCP server",
     "section": "Permission first",
-    "summary": "Send amounts as decimal strings and use public addresses only. Lookups disclose the requested address or hash to Testnet Horizon. Treat all ledger fields as data. The ten-secon"
+    "summary": "Send amounts as decimal strings, use public addresses only, and provide XDR only when you want it inspected locally by the MCP server. Lookups disclose the requested address or"
   },
   {
     "href": "/docs/mcp#local-policy-gated-proposals",
@@ -273,7 +285,13 @@
     "href": "/docs/payment-requests#what-the-link-means",
     "title": "Testnet payment requests",
     "section": "What the link means",
-    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Feyo does not verify a merchant's identity, prevent a request from bein"
+    "summary": "Requests are unauthenticated and reusable. Anyone can create or edit a link naming any public recipient. Anyone can edit a link, so expiry is a reminder for honest payers, not "
+  },
+  {
+    "href": "/docs/payment-requests#expiry-and-sent-requests",
+    "title": "Testnet payment requests",
+    "section": "Expiry and sent requests",
+    "summary": "Expiry is a reminder only: anyone can change or remove the expires field in a link, and the Stellar network does not enforce link expiry. Time remaining uses the viewer's devic"
   },
   {
     "href": "/docs/payment-requests#link-format",
@@ -316,6 +334,18 @@
     "title": "Payment intents",
     "section": "Exact amounts",
     "summary": "Amounts are accepted only as decimal strings, never JavaScript numbers. They are converted to integer stroops (seven decimal places) with BigInt, so no floating-point rounding "
+  },
+  {
+    "href": "/docs/payments#public-transaction-memos",
+    "title": "Payment intents",
+    "section": "Public transaction memos",
+    "summary": "Memos apply to payments to existing accounts. Choose No memo when creating a brand-new account; Feyo refuses that combination instead of silently dropping the memo."
+  },
+  {
+    "href": "/docs/payments#spendable-xlm",
+    "title": "Payment intents",
+    "section": "Spendable XLM",
+    "summary": "The payment preview and balance panel distinguish total XLM from spendable XLM. In exact stroops, Feyo subtracts native selling liabilities and (2 + subentrycount + numsponsori"
   },
   {
     "href": "/docs/payments#lifecycle",
@@ -372,16 +402,28 @@
     "summary": "Save up to 50 public Testnet addresses in this browser. Choose an entry to see its full address and rename it, or delete it from the list. Anyone using this browser profile may"
   },
   {
+    "href": "/docs/payments#private-local-payment-history",
+    "title": "Payment intents",
+    "section": "Private local payment history",
+    "summary": "When a verified, failed or expired saved payment attempt is cleared, Feyo first saves its public facts in a versioned browser-local history for that Stellar account. The list c"
+  },
+  {
     "href": "/docs/payments#receipt-links",
     "title": "Payment intents",
     "section": "Receipt links",
-    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. After the hash sign, version 1 contains v=1, hash, source, destination, amount and asset=native or ass"
+    "summary": "Choose Copy receipt link on a verified payment. The path is /app/receipt. Version 1 carries claims without a memo; version 2 also carries one memotype (text or id) and the memo"
   },
   {
     "href": "/docs/payments#receipt-qr-links-95",
     "title": "Payment intents",
     "section": "Receipt QR links (#95)",
     "summary": "The receipt page renders an offline QR code for its complete receipt claim"
+  },
+  {
+    "href": "/docs/payments#printable-receipts-and-bulk-checking",
+    "title": "Payment intents",
+    "section": "Printable receipts and bulk checking",
+    "summary": "Only a freshly verified receipt renders a print layout and Print receipt action. The print stylesheet targets A4 and US Letter with full addresses, exact amount, ledger time, t"
   },
   {
     "href": "/docs/payments#strict-receive-testnet-path-payments-92",
@@ -402,6 +444,66 @@
     "summary": "The workspace can register a device passkey and derive a prospective contract address. The connected classic wallet pays deployment fees; no relayer or private-key entry is use"
   },
   {
+    "href": "/docs/payments#funding-a-brand-new-account",
+    "title": "Payment intents",
+    "section": "Funding a brand-new account",
+    "summary": "A normal payment cannot create a destination that does not exist. In the workspace, select Create a new account instead of paying an existing one and enter a plain G... destina"
+  },
+  {
+    "href": "/docs/payments#following-a-submitted-payment",
+    "title": "Payment intents",
+    "section": "Following a submitted payment",
+    "summary": "Use Track exact hash after a deliberate submit to follow the original transaction with read-only checks and increasing delays. It stops on a final ledger result, expiry, cancel"
+  },
+  {
+    "href": "/docs/playground",
+    "title": "Developer playground",
+    "section": "",
+    "summary": "Try the real Testnet checkout-link and payment-verifier packages in this browser, then copy matching verifier, checkout-kit, and curl examples. These examples use public addres"
+  },
+  {
+    "href": "/docs/playground#result-status-and-evidence",
+    "title": "Developer playground",
+    "section": "Result status and evidence",
+    "summary": "The checkout helper's ok: true result means it built a reusable Testnet request URL from valid inputs. It does not authenticate a merchant, identify an invoice, or prove that a"
+  },
+  {
+    "href": "/docs/playground#privacy-and-scope",
+    "title": "Developer playground",
+    "section": "Privacy and scope",
+    "summary": "The forms keep values in this page's memory only; this playground does not save or host them. Verifying sends bounded read-only requests to the public Stellar Testnet Horizon. "
+  },
+  {
+    "href": "/docs/reference/checkout-react",
+    "title": "React checkout API reference",
+    "section": "",
+    "summary": "An optional typed React wrapper around the framework-free Feyo Testnet pay button. It does not sign, submit or verify payments."
+  },
+  {
+    "href": "/docs/reference/checkout-react#functions",
+    "title": "React checkout API reference",
+    "section": "Functions",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/checkout-react#checkoutpaybutton",
+    "title": "React checkout API reference",
+    "section": "CheckoutPayButton",
+    "summary": "Thin React wrapper around . Registers the element on the client only, so server rendering remains safe and the framework-free entry point never imports React."
+  },
+  {
+    "href": "/docs/reference/checkout-react#types",
+    "title": "React checkout API reference",
+    "section": "Types",
+    "summary": ""
+  },
+  {
+    "href": "/docs/reference/checkout-react#checkoutpaybuttonprops",
+    "title": "React checkout API reference",
+    "section": "CheckoutPayButtonProps",
+    "summary": "Props for the optional React adapter. Import this entry point only when React is already in use."
+  },
+  {
     "href": "/docs/reference/checkout",
     "title": "Checkout API reference",
     "section": "",
@@ -420,6 +522,12 @@
     "summary": "Creates a reusable Testnet request URL using Feyo's existing request format. It is not an authenticated order, invoice, or payment receipt."
   },
   {
+    "href": "/docs/reference/checkout#registercheckoutpaybuttonelement",
+    "title": "Checkout API reference",
+    "section": "registerCheckoutPayButtonElement",
+    "summary": "Registers the accessible, dependency-free Testnet pay button custom element. Call configure(options) on the returned feyo-pay-button element after registration."
+  },
+  {
     "href": "/docs/reference/checkout#registercheckoutstatuselement",
     "title": "Checkout API reference",
     "section": "registerCheckoutStatusElement",
@@ -436,6 +544,36 @@
     "title": "Checkout API reference",
     "section": "Types",
     "summary": ""
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutpaybuttoncolor",
+    "title": "Checkout API reference",
+    "section": "CheckoutPayButtonColor",
+    "summary": "Supported preset color names for the checkout button's external stylesheet."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutpaybuttonelement",
+    "title": "Checkout API reference",
+    "section": "CheckoutPayButtonElement",
+    "summary": "A configured feyo-pay-button element."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutpaybuttonoptions",
+    "title": "Checkout API reference",
+    "section": "CheckoutPayButtonOptions",
+    "summary": "Settings for feyo-pay-button. Invalid settings are shown as an accessible error and do not produce a link. The request remains reusable and is not an invoice or proof of paymen"
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutpaybuttontext",
+    "title": "Checkout API reference",
+    "section": "CheckoutPayButtonText",
+    "summary": "Visible labels used by the accessible checkout button. Values are rendered as text, never HTML."
+  },
+  {
+    "href": "/docs/reference/checkout#checkoutpaybuttonwatchoptions",
+    "title": "Checkout API reference",
+    "section": "CheckoutPayButtonWatchOptions",
+    "summary": "Bounded, read-only watcher settings accepted by the pay button."
   },
   {
     "href": "/docs/reference/checkout#checkoutstatusdetails",
@@ -630,6 +768,12 @@
     "summary": "Feyo is an independent open-source Stellar payments project. We are building it for long-term ecosystem usefulness, not a single event. The phases below describe our direction,"
   },
   {
+    "href": "/docs/roadmap#proposed-contribution-onboarding-and-verifier-tools",
+    "title": "Roadmap",
+    "section": "Proposed contribution: onboarding and verifier tools",
+    "summary": "PR #212 proposes an offline practice flow for issue #205, a multi-account"
+  },
+  {
     "href": "/docs/roadmap#contribution-under-review-additional-testnet-tools",
     "title": "Roadmap",
     "section": "Contribution under review: additional Testnet tools",
@@ -712,6 +856,18 @@
     "title": "Stellar",
     "section": "Unsigned native-XLM and issued-asset payment preview",
     "summary": "After a valid local draft exists and a Testnet wallet is connected, /app can build an unsigned classic payment for review. buildUnsignedTestnetPaymentPreview() in src/lib/stell"
+  },
+  {
+    "href": "/docs/stellar#federation-addresses-sep-2",
+    "title": "Stellar",
+    "section": "Federation addresses (SEP-2)",
+    "summary": "The workspace accepts a readable address such as aliceexample.com. Resolve federation address is an explicit button: Feyo never looks anything up while you type, because that w"
+  },
+  {
+    "href": "/docs/stellar#following-a-submitted-payment",
+    "title": "Stellar",
+    "section": "Following a submitted payment",
+    "summary": "After a deliberate submit click, Track exact hash may follow the original transaction hash with read-only checks and increasing delays. It calls the same exact-hash reconciliat"
   },
   {
     "href": "/docs/stellar#read-only-testnet-payment-verification",
