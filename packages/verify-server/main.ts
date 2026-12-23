@@ -34,9 +34,11 @@ try {
   process.exit(1);
 }
 
+const metricsEnabled = process.env.FEYO_METRICS === "1" || process.env.FEYO_METRICS === "true";
 const server = createVerifyServer(
   testHorizonUrl
     ? {
+        metricsEnabled,
         verify: (expected) => {
           const base = testHorizonUrl!;
           const fetchImpl: typeof fetch = (input, init) => {
@@ -50,7 +52,7 @@ const server = createVerifyServer(
           return verifyTestnetPaymentWithTimeout(expected, { client, timeoutMs: 10_000 });
         },
       }
-    : undefined,
+    : { metricsEnabled },
 );
 
 function shutdown(signalName: string) {
