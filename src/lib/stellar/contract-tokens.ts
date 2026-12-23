@@ -1,5 +1,8 @@
 import type { Result } from "../result";
-import { isContractDestination } from "./address";
+import { isContractDestination, isValidStellarPublicKey } from "./address";
+import { Account, Address, Contract, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { ACCOUNT_RPC_URL } from "./rpc-accounts";
+import { STELLAR_TESTNET_PASSPHRASE } from "./network";
 
 /**
  * Read-only SEP-41 token display helpers. The values come from simulated contract calls (`name`,
@@ -102,3 +105,42 @@ export function addSavedToken(list: readonly string[], contract: string): Result
 
 export const removeSavedToken = (list: readonly string[], contract: string): string[] => list.filter((entry) => entry !== contract);
 export const serializeSavedTokens = (list: readonly string[]): string => JSON.stringify(list);
+
+export interface ContractTokenReadOptions {
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+}
+
+async function simulateRead(contract: string, method: string, source: string, args: Address[], options: ContractTokenReadOptions): Promise<unknown> {
+  const tx = new TransactionBuilder(new Account(source, "0"), {
+    fee: "100", networkPassphrase: STELLAR_TESTNET_PASSPHRASE,
+  }).addOperation(new Contract(contract).call(method, ...args.map((arg) => arg.toScVal()))).setTimeout(30).build();
+  const response = await (options.fetchImpl ?? globalThis.fetch.bind(globalThis))(ACCOUNT_RPC_URL, {
+    method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", signal: options.signal,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "simulateTransaction", params: { transaction: tx.toXDR() } }),
+  });
+  if (!response.ok) throw Error("Testnet RPC unavailable.");
+  const body = await response.json() as { jsonrpc?: unknown; id?: unknown; error?: unknown; result?: Record<string, unknown> };
+  const result = body.result;
+  const rawResults = result?.results;
+  const first = Array.isArray(rawResults) ? rawResults[0] as { xdr?: unknown; auth?: unknown } : undefined;
+  if (body.jsonrpc !== "2.0" || body.id !== 1 || body.error || !result || !Array.isArray(result.results) || result.results.length !== 1 ||
+      !Number.isSafeInteger(result.latestLedger) || Number(result.latestLedger) < 1 || typeof first?.xdr !== "string" ||
+      !Array.isArray(first.auth) || first.auth.length !== 0) throw Error("The contract did not return a readable value.");
+  return scValToNative(xdr.ScVal.fromXDR(first.xdr, "base64"));
+}
+
+/** Reads the four standard SEP-41 methods through Soroban simulation only. */
+export async function readContractToken(contract: string, account: string, options: ContractTokenReadOptions = {}): Promise<ContractTokenView> {
+  if (!isContractDestination(contract) || !isValidStellarPublicKey(account)) throw Error("Enter a valid Testnet contract and account.");
+  const owner = new Address(account);
+  const [name, symbol, decimals, balance] = await Promise.all([
+    simulateRead(contract, "name", account, [], options),
+    simulateRead(contract, "symbol", account, [], options),
+    simulateRead(contract, "decimals", account, [], options),
+    simulateRead(contract, "balance", account, [owner], options),
+  ]);
+  const checked = buildTokenView(contract, { name, symbol, decimals, balance });
+  if (!checked.ok) throw Error(checked.error.message);
+  return checked.value;
+}

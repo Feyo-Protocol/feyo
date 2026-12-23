@@ -1,5 +1,8 @@
+import { watchedAccountsKey, validWatchedAccounts } from "./stellar/watched-accounts";
 import { readSmartWalletDeploymentAttempt } from "./stellar/smart-wallet";
 import { contactKey, validContacts } from "./payments/contacts";
+import { labelStorageKey, validLabelStore } from "./payments/transaction-labels";
+import { groupKey, validStoredGroups } from "./payments/recipient-groups";
 import { isValidStellarPublicKey } from "./stellar/address";
 import { smartWalletAttemptStorageKey, extendedAttemptStorageKey, paymentAttemptStorageKey, paymentBatchAttemptStorageKey, pathAttemptStorageKey, testnetAttemptStorageKeys, hasOtherTestnetAttempt } from "./stellar/attempt-keys";
 import { readTestnetPaymentAttempt } from "./stellar/payment-attempt";
@@ -32,6 +35,13 @@ function validated(key: string, raw: string): boolean {
       const data = JSON.parse(raw);
       return data?.version === 1 && validContacts(data.contacts);
     }
+    if (key === groupKey) return validStoredGroups(raw);
+    if (key.startsWith("feyo.testnet.transaction-labels.v1.")) {
+      const owner = key.slice("feyo.testnet.transaction-labels.v1.".length);
+      return isValidStellarPublicKey(owner) && key === labelStorageKey(owner) &&
+        raw.length <= 2_000_000 && validLabelStore(JSON.parse(raw));
+    }
+    if (key === watchedAccountsKey) return validWatchedAccounts(raw);
     const account = accountFor(key);
     if (!account) return false;
     const storage = { getItem: (requested: string) => requested === key ? raw : null };
@@ -65,7 +75,7 @@ export async function exportBackup(storage: ReadStorage, password: string): Prom
   const records: RecordMap = Object.create(null);
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
-    if (!key || (key !== contactKey && !accountFor(key))) continue;
+    if (!key || (key !== contactKey && key !== groupKey && key !== watchedAccountsKey && !key.startsWith("feyo.testnet.transaction-labels.v1.") && !accountFor(key))) continue;
     const raw = storage.getItem(key);
     if (raw === null || !validated(key, raw)) throw Error("A local record is invalid; resolve it before exporting.");
     records[key] = raw;

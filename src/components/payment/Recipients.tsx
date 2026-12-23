@@ -1,34 +1,30 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { saveRecipients } from "../../lib/payments/recipient-groups";
+import { announceRecipientChange, useContacts } from "./recipient-store";
 import {
-  contactKey,
   contactLimit,
-  parseContacts,
   validContacts,
   validLabel,
   lookalikes,
   type Contact,
 } from "../../lib/payments/contacts";
 import { isValidStellarDestinationAddress, parseStellarDestination } from "../../lib/stellar/address";
+import { readObservedTestnetEpoch, TESTNET_RESET_STORAGE_KEY } from "../../lib/stellar/testnet-reset";
 
-function read() {
+function subscribeResetKey(change: () => void) {
+  window.addEventListener("storage", change);
+  return () => window.removeEventListener("storage", change);
+}
+
+function readHasTestnetReset(): boolean {
   try {
-    return localStorage.getItem(contactKey);
+    return !!readObservedTestnetEpoch(window.localStorage)?.resetDetectedAt;
   } catch {
-    return null;
+    return false;
   }
-}
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  window.addEventListener(contactKey, refresh);
-  return () => {
-    window.removeEventListener("storage", refresh);
-    window.removeEventListener(contactKey, refresh);
-  };
-}
-function useContacts() {
-  return parseContacts(useSyncExternalStore(subscribe, read, () => null));
 }
 
 function MuxedAddressDetails({ address }: { address: string }) {
@@ -69,6 +65,8 @@ export function Recipients({
   choose: (address: string) => void;
 }) {
   const contacts = useContacts();
+  const hasTestnetReset = useSyncExternalStore(subscribeResetKey, readHasTestnetReset, () => false);
+  void TESTNET_RESET_STORAGE_KEY;
   const [label, setLabel] = useState("");
   const [message, setMessage] = useState("");
   const saved = contacts.find((c) => c.address === address);
@@ -80,11 +78,9 @@ export function Recipients({
           " unique recipients.",
       );
     try {
-      localStorage.setItem(
-        contactKey,
-        JSON.stringify({ version: 1, contacts: next }),
-      );
-      window.dispatchEvent(new Event(contactKey));
+      // Also drops a deleted recipient from every group.
+      saveRecipients(localStorage, next);
+      announceRecipientChange();
       setLabel("");
       setMessage(success);
     } catch {
@@ -120,6 +116,16 @@ export function Recipients({
         <p>
           Only in this browser. Labels are personal notes and do not verify
           identity.
+        </p>
+        {hasTestnetReset && (
+          <p className="field-help" data-testid="recipients-reset-note">
+            Recipient addresses still work after a Testnet reset, but those accounts may not exist on the new Testnet yet until funded.
+          </p>
+        )}
+        <p>
+          <Link href="/app/recipients" target="_blank">
+            Import, export or group recipients (opens in a new tab)
+          </Link>
         </p>
         <label htmlFor="contact-label">Recipient label</label>
         <input

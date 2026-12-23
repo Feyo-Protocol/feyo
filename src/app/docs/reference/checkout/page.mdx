@@ -1,0 +1,264 @@
+export const metadata = { title: "Checkout API reference" }
+
+{/* Generated from the package types and comments. Run `npm run docs:api:generate`; do not edit. */}
+
+# Checkout API reference
+
+Functions and types for Testnet payment request links and for watching possible matches. Nothing here holds keys, signs or submits a transaction.
+
+Package: `@feyo/testnet-checkout-kit`. Stellar Testnet only, and not published to npm.
+
+## Functions
+
+### `createCheckoutLink`
+
+Creates a reusable Testnet request URL using Feyo's existing request format. It is not an authenticated order, invoice, or payment receipt.
+
+```ts
+function createCheckoutLink(
+  pageUrl: string,
+  destination: string,
+  amount: string,
+  asset: TestnetPaymentRequest["asset"] = "XLM",
+): CreateCheckoutLinkResult;
+```
+
+### `registerCheckoutPayButtonElement`
+
+Registers the accessible, dependency-free Testnet pay button custom element. Call `configure(options)` on the returned `feyo-pay-button` element after registration.
+
+```ts
+function registerCheckoutPayButtonElement(tagName = "feyo-pay-button"): void;
+```
+
+### `registerCheckoutStatusElement`
+
+Registers a small dependency-free custom element for a checkout status.
+
+```ts
+function registerCheckoutStatusElement(tagName = "feyo-checkout-status"): void;
+```
+
+### `watchForPossiblePayments`
+
+Watches read-only incoming Testnet records for possible matches. Because request links have no unique reference, a match only means that a payment with this exact amount and asset arrived at the requested G/M destination.
+
+```ts
+function watchForPossiblePayments(
+  request: TestnetPaymentRequest,
+  options: CheckoutWatchOptions = {},
+): CheckoutWatchHandle;
+```
+
+## Types
+
+### `CheckoutPayButtonColor`
+
+Supported preset color names for the checkout button's external stylesheet.
+
+```ts
+type CheckoutPayButtonColor = "blue" | "green" | "purple" | "neutral";
+```
+
+### `CheckoutPayButtonElement`
+
+A configured `feyo-pay-button` element.
+
+```ts
+interface CheckoutPayButtonElement extends HTMLElement {
+  /** Applies validated settings, replacing any previous configuration and watch. */
+  configure(options: CheckoutPayButtonOptions): void;
+}
+```
+
+### `CheckoutPayButtonOptions`
+
+Settings for `feyo-pay-button`. Invalid settings are shown as an accessible error and do not produce a link. The request remains reusable and is not an invoice or proof of payment.
+
+```ts
+interface CheckoutPayButtonOptions {
+  /** Complete HTTP(S) page URL which receives Feyo's existing request fragment. */
+  pageUrl: string;
+  /** Public Stellar Testnet G... or M... destination address. */
+  destination: string;
+  /** Exact decimal amount, with at most seven decimal places. */
+  amount: string;
+  /** Native XLM by default, or an exact code/issuer request asset. */
+  asset?: TestnetPaymentRequest["asset"];
+  /** Color preset; custom styles can instead be supplied by an external stylesheet. */
+  color?: CheckoutPayButtonColor;
+  /** Optional text overrides, rendered with `textContent`. */
+  text?: CheckoutPayButtonText;
+  /** Bounded read-only polling settings. */
+  watch?: CheckoutPayButtonWatchOptions;
+  /** Called for each exact incoming possible match. This is not settlement evidence. */
+  onPossibleMatch?: (payment: IncomingPayment) => void;
+  /** Called when configuration or the read-only watch reports an error. */
+  onError?: (message: string) => void;
+}
+```
+
+### `CheckoutPayButtonText`
+
+Visible labels used by the accessible checkout button. Values are rendered as text, never HTML.
+
+```ts
+interface CheckoutPayButtonText {
+  /** Link label that opens the request in a new tab. */
+  openRequest?: string;
+  /** Live-region status before the visitor opens the request. */
+  ready?: string;
+  /** Live-region status after watching begins. */
+  waiting?: string;
+  /** Live-region status after an exact incoming match is observed. */
+  possibleMatch?: string;
+  /** Live-region status after the bounded watch expires. */
+  expired?: string;
+}
+```
+
+### `CheckoutPayButtonWatchOptions`
+
+Bounded, read-only watcher settings accepted by the pay button.
+
+```ts
+interface CheckoutPayButtonWatchOptions {
+  /** Only report payments at or after this time. Defaults to the watch start. */
+  since?: Date;
+  /** Hard stop, bounded to 1 second–15 minutes. Defaults to 5 minutes. */
+  maxDurationMs?: number;
+  /** Poll interval, bounded to 1–30 seconds. Defaults to 5 seconds. */
+  pollIntervalMs?: number;
+  /** Injected for deterministic fixtures; no live service is required by tests. */
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+```
+
+### `CheckoutStatusDetails`
+
+The request shown by the status element, and the link that opens it.
+
+```ts
+interface CheckoutStatusDetails {
+  request: TestnetPaymentRequest;
+  requestUrl: string;
+}
+```
+
+### `CheckoutWatchHandle`
+
+Controls a running watch.
+
+```ts
+interface CheckoutWatchHandle {
+  /** Stops the read-only watcher. It never signs or submits a transaction. */
+  stop(): void;
+  /** Resolves when the fixed time limit expires or the watcher is stopped. */
+  done: Promise<"expired" | "stopped">;
+}
+```
+
+### `CheckoutWatchOptions`
+
+Settings and callbacks for `watchForPossiblePayments`. Errors thrown by callbacks are ignored.
+
+```ts
+interface CheckoutWatchOptions {
+  /** Only report payments at or after this time. Defaults to the watch start. */
+  since?: Date;
+  /** Hard stop, bounded to 1 second–15 minutes. Defaults to 5 minutes. */
+  maxDurationMs?: number;
+  /** Poll interval, bounded to 1–30 seconds. Defaults to 5 seconds. */
+  pollIntervalMs?: number;
+  /** Injected for deterministic fixtures; no live service is required by tests. */
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  onStatus?: (status: CheckoutWatchStatus) => void;
+  onPossibleMatch?: (payment: IncomingPayment) => void;
+  onError?: (message: string) => void;
+}
+```
+
+### `CheckoutWatchStatus`
+
+The state of a payment watch. No status proves that an order was paid.
+
+```ts
+type CheckoutWatchStatus = "waiting" | "possible_match_found" | "expired";
+```
+
+What each status means:
+
+- `waiting` — Proves: the watch started and has not reported a match. Does not prove: that no payment was made.
+- `possible_match_found` — Proves: Horizon listed a successful incoming payment to this destination with the exact amount and asset. Does not prove: that it belongs to this order, because request links carry no unique reference. Verify the exact transaction before fulfilling an order.
+- `expired` — Proves: the watch reached its time limit or its settings were refused. Does not prove: that no payment was or will be made.
+
+### `CreateCheckoutLinkResult`
+
+Either the request and its link, or a message saying what to correct. A link is not a payment.
+
+```ts
+type CreateCheckoutLinkResult = {
+  ok: true;
+  request: TestnetPaymentRequest;
+  url: string;
+} | {
+  ok: false;
+  message: string;
+}
+```
+
+### `IncomingAsset`
+
+Native XLM, or an issued asset named by its exact code and issuer.
+
+```ts
+type IncomingAsset = { type: "native"; code: "XLM" } | { type: "issued"; code: string; issuer: string };
+```
+
+### `IncomingPayment`
+
+One successful classic payment listed by Horizon for an account. It is not a receipt for an order.
+
+```ts
+interface IncomingPayment {
+  /** Horizon operation ID; unique per payment operation. */
+  operationId: string;
+  pagingToken: string;
+  transactionHash: string;
+  from: string;
+  to: string;
+  /** Horizon decimal string, never a floating-point number. */
+  amount: string;
+  asset: IncomingAsset;
+  createdAt: string;
+}
+```
+
+### `RequestIssuedAsset`
+
+An exact issued asset: the same code with another issuer is a different asset.
+
+```ts
+interface RequestIssuedAsset {
+  readonly code: string;
+  readonly issuer: string;
+}
+```
+
+### `TestnetPaymentRequest`
+
+An unauthenticated reusable request, never payment or invoice evidence.
+
+```ts
+interface TestnetPaymentRequest {
+  readonly destination: string;
+  readonly amount: string;
+  readonly network: "testnet";
+  /** `"XLM"` for native lumens (version 1 links), or an exact issued asset (version 2 links). */
+  readonly asset: "XLM" | RequestIssuedAsset;
+  /** Optional UTC expiry timestamp (ISO-8601, version 3 links). Reminder only; anyone can edit a link. */
+  readonly expiresAt?: string;
+}
+```

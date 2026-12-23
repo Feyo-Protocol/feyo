@@ -13,6 +13,10 @@
     "docs:check": "node scripts/check-docs-links.mjs",
     "docs:search:generate": "node scripts/generate-docs-search-index.mjs",
     "docs:search:check": "node scripts/generate-docs-search-index.mjs --check",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "docs:api:generate": "node scripts/generate-api-reference.mjs",
+    "docs:api:check": "node scripts/generate-api-reference.mjs --check",
+    "release:pack": "node scripts/release-packages.mjs",
     "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
     "test:fuzz": "tsc -p tsconfig.test.json && node --test .test-build/tests/fuzz.test.js",
     "test:coverage": "tsc -p tsconfig.test.json && node --experimental-test-coverage --test .test-build/tests/*.test.js",
@@ -27,7 +31,12 @@
     "test:live:payments": "tsc -p tsconfig.test.json && node scripts/live-payments.mjs",
     "test:page-weight": "node scripts/check-page-weight.mjs",
     "telegram:build": "tsc -p packages/telegram-bot/tsconfig.json",
-    "telegram:start": "npm run telegram:build && node packages/telegram-bot/dist/packages/telegram-bot/main.js"
+    "telegram:start": "npm run telegram:build && node packages/telegram-bot/dist/packages/telegram-bot/main.js",
+    "demo-shop:build": "tsc -p examples/demo-shop/tsconfig.json",
+    "demo-shop:start": "npm run demo-shop:build && node examples/demo-shop/.build/examples/demo-shop/main.js",
+    "discord:build": "tsc -p packages/discord-bot/tsconfig.json",
+    "discord:start": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/main.js",
+    "discord:register": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/register.js"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
@@ -41,6 +50,7 @@
     "smart-account-kit": "0.11.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.56.1",
     "@tailwindcss/turbopack": "^4",
     "@types/mdx": "^2.0.14",

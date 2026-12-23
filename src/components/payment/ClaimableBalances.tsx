@@ -5,6 +5,7 @@ import { prepareClaim, readClaimAttempt, resolveClaimAttempt, saveClaimAttempt, 
 import type { WalletAdapter } from "@/wallet/types";
 import { paymentAttemptStorageKey } from "@/lib/stellar/attempt-keys";
 import { evaluateClaimCondition, fetchTestnetClaimableBalances, type ClaimableBalance } from "@/lib/stellar/claimable-balances";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
 
 export function ClaimableBalances({ address, walletAdapter }: { address?: string; walletAdapter: WalletAdapter }) {
   const [rows, setRows] = useState<ClaimableBalance[]>([]);
@@ -102,8 +103,8 @@ export function ClaimableBalances({ address, walletAdapter }: { address?: string
       </button>
       {rows.map(row => {
         const status = evaluateClaimCondition(row.condition, row.createdAt, nowSeconds);
-        return <article key={row.id} style={{ borderTop: "1px solid #ddd", padding: "12px 0", overflowWrap: "anywhere" }}>
-          <strong>{row.amount} {row.asset.code}</strong>
+        return <article key={row.id} style={{ borderTop: "1px solid var(--line)", padding: "12px 0", overflowWrap: "anywhere" }}>
+          <strong><SensitiveAmount value={row.amount} unit={row.asset.code} /></strong>
           <p>Asset issuer: {row.asset.issuer ?? "Native XLM"}</p>
           <p>Balance ID: <code>{row.id}</code></p>
           <p>Sponsor: <code>{row.sponsor}</code></p>

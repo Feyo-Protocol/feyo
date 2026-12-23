@@ -1,11 +1,21 @@
 # Feyo — living product and ecosystem roadmap
 
+**Original PR #186 integration (2026-12-22):** classic text/ID memos, spendable-XLM reserve/liability checks, preview countdown and private local history are integrated with the account-creation/tracking milestone on the contributor's branch. Merge is maintainer-authorized with advisory CI; this is not a live-wallet or deployment observation. Existing attempt formats and distinct operation verification are preserved. See [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+
+**PR #183 review (2026-12-22):** automatic read-only exact-hash tracking, explicitly accepted SEP-2 resolution, separate trustline authorization and explicit native-XLM account creation are implemented on the contributor branch with remote maintainer corrections and new regression fixtures. The maintainer subsequently made CI advisory and merged original #183; see the handoff for actual results and explicit acceptance. These are not deployed or real-wallet smoke observations; see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+
+**Merged PR #180 (2026-12-21):** recipient CSV/groups (#152), dark workspace/accessibility scans (#153), error boundaries/service status (#154), and checked package artifacts/API reference (#155). All four original constituent PRs are also marked merged, with contributor history preserved. Required exact-head CI and 304 browser tests passed; the separate package workflow produced checked artifacts and SHA256SUMS after the maintainer accepted an upstream run instead of a fork run. Deployment and live-wallet evidence remain separate; see [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md).
+
 **In PR #143 (2026-12-19):** read-only self-hosted Telegram checking, connected-account Testnet funding, an evidence-driven first-payment checklist, a plain-address receive page, opt-in live incoming alerts with polling and tab handover, cross-engine checks and measured first-load JavaScript budgets. These are local reviewed implementations pending final checks/merge; the real Telegram chat remains expressly deferred/unperformed. Page-weight measurements and limits are in [PAGE_WEIGHT.md](PAGE_WEIGHT.md). No custody, automatic payment or Mainnet scope is added.
 
 **Status:** Directional roadmap, not a fixed-date release commitment.  
-**Last reviewed:** 2026-12-12.<br />
+**Last reviewed:** 2026-12-22.<br />
 **Maintained by:** Feyo-Protocol maintainers.  
 **Sources of truth:** merged code, GitHub issues/PRs, CI evidence, and verified deployments. Read [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) for the date-scoped status.
+
+**In PR #217 (2026-12-22; not merged or deployed):** Issue #159 adds read-only MCP tools to explain Testnet transaction XDR and page through account activity. Responses omit signatures, bound and mark ledger text as untrusted, redact secret-key-shaped text, and retain unknown activity operations as unexplained rows. See the [handoff](PROJECT_HANDOFF.md) for validation and PR status.
+
+**In PR #212 (2026-12-22; not yet merged or deployed):** Issue #205 adds an offline practice route with a pretend wallet/ledger and four short lessons; #202 adds independent multi-account webhook polling with a durable failed-message queue and manual replay; #195 and #194 add read-only Testnet verifiers for Go and PHP. Each verifier and simulation preserves the distinction between an uncertain submission and independently verified settlement. See the handoff for actual validation and blockers.
 
 **In PR #88 (2026-12-18):** exact issued-asset request links, informational SEP-1 issuer-domain checks, incoming Testnet payment reconciliation and an unpublished read-only verifier package. Review and CI are required before merge; deployment and real-wallet evidence remain separate.
 
@@ -126,3 +136,13 @@ At every significant merge or release, and at least once before each prospective
 ## PR #109 review — 2026-12-19
 
 Implemented on the contributor branch, pending final CI and merge: unpublished framework-free checkout possible-match helpers (#101), exact-row Testnet batch review/sign/save/separate submission and recovery (#102), full muxed-destination handling through receipts (#103), and seeded parser properties with reproducible shrinking (#105). Existing classic payment/claim locks and encrypted backups also recognize batch attempts. Validation uses generated in-memory signers, mocked wallet messages and deterministic ledger fixtures. No new real-wallet transfer, npm publication or Mainnet readiness is claimed. Record final review, merge and deployment evidence in PROJECT_HANDOFF.md.
+
+
+## PR #181 — WordPress block integration review (2026-12-21)
+
+The original contributor implementation adds a shared shortcode/block PHP renderer, strict server-side validation and clean-WordPress tests. Maintainer corrections fix the test mount and API-v3 editor wrapper, exercise the actual editor using existing pinned Playwright, and capture screenshots in GitHub Actions. Merge remains gated on fresh required CI and the dedicated WordPress workflow. It adds no payment confirmation, wallet access, Mainnet or plugin-store publication.
+
+
+## PR #182 — demo-shop implementation acceptance (2026-12-21)
+
+The original contributor PR supplies the runnable local Testnet shop, server-owned exact prices, checkout/order pages and real-HTTP fixture coverage. PR #182 merged after fresh required CI passed. The maintainer explicitly deferred the genuine Testnet-order/public-hash smoke check; no live-wallet, funded-order, hosting or Mainnet claim follows from this acceptance.

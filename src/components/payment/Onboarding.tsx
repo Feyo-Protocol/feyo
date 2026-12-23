@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { requestFriendbotFunding } from "@/lib/stellar/friendbot";
+import { shareOrCopy } from "../../lib/payments/share";
 import type { StellarAssetBalance } from "@/lib/stellar/account-balances";
 import { PaymentQr } from "./PaymentQr";
 
@@ -33,5 +34,15 @@ export function GettingStarted({ connected, funded, drafted, progress }: { conne
 export function ReceiveAccount({ account, balances }: { account?: string; balances: StellarAssetBalance[] | null }) {
   const [message, setMessage] = useState("");
   if (!account) return <p role="status">Connect a Testnet wallet to show its receiving address.</p>;
-  return <section className="workspace-card" aria-label="Receive Testnet assets"><h1>Receive on Stellar Testnet</h1><p>The QR contains only this public address. The address itself does not identify a network. Use Stellar Testnet only; test assets have no monetary value.</p><p style={{ overflowWrap: "anywhere" }}><code aria-label="Full receiving address">{account.match(/.{1,4}/g)?.join(" ")}</code></p><button type="button" onClick={() => { void navigator.clipboard.writeText(account).then(() => setMessage("Address copied without spaces."), () => setMessage("Copy failed. Select the full address manually.")); }}>Copy receiving address</button><p role="status">{message}</p><PaymentQr value={account} label="Public Testnet receiving address QR" /><h2>Assets this account can receive</h2><ul><li>XLM (native)</li>{balances?.filter(b => b.kind === "issued").map(b => b.kind === "issued" && <li key={b.code + b.issuer}>{b.code} · full issuer <code style={{ overflowWrap: "anywhere" }}>{b.issuer}</code></li>)}</ul><p>A trustline is required before receiving an issued asset; authorization and capacity can also limit receiving. Sending an asset without the required trustline fails. This list is an observation, not a guarantee.</p><Link href="/app/requests">Create a request for an exact amount</Link> · <Link href="/app">Payment workspace</Link></section>;
+  async function shareAddress() {
+    if (!account) return;
+    const result = await shareOrCopy({
+      title: "Feyo Testnet receiving address",
+      text: account,
+      copyValue: account,
+      copyLabel: "Receiving address",
+    });
+    setMessage(result.message);
+  }
+  return <section className="workspace-card" aria-label="Receive Testnet assets"><h1>Receive on Stellar Testnet</h1><p>The QR contains only this public address. The address itself does not identify a network. Use Stellar Testnet only; test assets have no monetary value.</p><p style={{ overflowWrap: "anywhere" }}><code aria-label="Full receiving address">{account.match(/.{1,4}/g)?.join(" ")}</code></p><div className="sent-request-actions"><button type="button" onClick={() => void shareAddress()}>Share</button><button type="button" onClick={() => { void navigator.clipboard.writeText(account).then(() => setMessage("Address copied without spaces."), () => setMessage("Copy failed. Select the full address manually.")); }}>Copy receiving address</button></div><p role="status">{message}</p><PaymentQr value={account} label="Public Testnet receiving address QR" /><h2>Assets this account can receive</h2><ul><li>XLM (native)</li>{balances?.filter(b => b.kind === "issued").map(b => b.kind === "issued" && <li key={b.code + b.issuer}>{b.code} · full issuer <code style={{ overflowWrap: "anywhere" }}>{b.issuer}</code></li>)}</ul><p>A trustline is required before receiving an issued asset; authorization and capacity can also limit receiving. Sending an asset without the required trustline fails. This list is an observation, not a guarantee.</p><Link href="/app/requests">Create a request for an exact amount</Link> · <Link href="/app">Payment workspace</Link></section>;
 }

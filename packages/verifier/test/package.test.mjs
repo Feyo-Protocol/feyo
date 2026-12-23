@@ -69,6 +69,7 @@ async function run(mock, input = form()) {
 
 test("packed contents are only the entry, the shared verifier modules, README and package.json", () => {
   assert.deepEqual(packedFiles, [
+    "CHANGELOG.md",
     "README.md",
     "dist/packages/verifier/index.d.ts",
     "dist/packages/verifier/index.js",

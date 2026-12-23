@@ -11,6 +11,7 @@ A validated intent records:
 - an `intentId` in the form `pi_<8-64 URL-safe characters>`;
 - an exact decimal `amount`;
 - an `asset` that is either native XLM or an issued asset with its code and issuer;
+- an optional Stellar memo: text up to 28 UTF-8 bytes or an unsigned 64-bit ID;
 - a Stellar G-address, muxed M-address, or Testnet contract C-address `destination`;
 - an explicit `network` (`testnet` or `public`);
 - `status`, `createdAt`, and an optional `expiresAt`;
@@ -36,6 +37,18 @@ if (amount.ok) {
 
 Zero, negative, non-finite, exponent-notation, and over-precise values are rejected. The parser also enforces the signed 64-bit Stellar amount range.
 
+## Public transaction memos
+
+Memos apply to payments to existing accounts. Choose **No memo** when creating a brand-new account; Feyo refuses that combination instead of silently dropping the memo.
+
+The single-payment Testnet flow accepts text and ID memos. Text is checked by UTF-8 byte length (28 bytes maximum); ID values remain decimal strings and must fit the unsigned 64-bit range. Feyo never trims, shortens or converts memo input. A memo is public transaction data and remains visible on the Stellar ledger. Hash and return memos are not supported.
+
+The decoded preview displays the memo before review and signing. A recipient with the SEP-29 memo-required flag can proceed only after a memo is supplied; Feyo checks that rule again before broadcast. The saved attempt binds memo type and exact value to its fingerprint and XDR. The read-only Verify form can check a payment without constraining the memo, or compare an exact expected text or ID memo. Verified receipts display the memo from ledger evidence.
+
+## Spendable XLM
+
+The payment preview and balance panel distinguish total XLM from spendable XLM. In exact stroops, Feyo subtracts native selling liabilities and `(2 + subentry_count + num_sponsoring - num_sponsored) × base_reserve_in_stroops`, using the base reserve from the latest Testnet ledger. Missing or malformed reserve and account fields block review. A native payment must fit in spendable XLM after its maximum fee; an issued-asset payment must still have enough spendable XLM for that fee. The same values are rechecked before broadcast.
+
 ## Lifecycle
 
 | Status | Meaning |
@@ -54,7 +67,7 @@ Verifier evidence intentionally loses its trusted runtime provenance when copied
 
 ## Verified Testnet receipts
 
-The workspace shows a local receipt after the exact payment operation is independently verified against Stellar Testnet Horizon. It shows the network, transaction hash, ledger, operation, source, destination, exact amount, asset code and issuer when applicable, ledger close time, verification time and source. The same receipt can appear after Feyo's submitted Testnet payment is verified or after a read-only verification of a known public payment. A receipt does not claim that Feyo originally submitted every transaction it checks.
+The workspace shows a local receipt after the exact payment operation is independently verified against Stellar Testnet Horizon. It shows the network, transaction hash, ledger, operation, source, destination, exact amount, asset code and issuer when applicable, memo, ledger close time, verification time and source. The same receipt can appear after Feyo's submitted Testnet payment is verified or after a read-only verification of a known public payment. A receipt does not claim that Feyo originally submitted every transaction it checks.
 
 `Copy shareable receipt` is an explicit user action. The copied text shortens displayed source and destination addresses, retains the full transaction hash and a Testnet explorer link so others can check it, and warns that the hash links to the full public ledger record. Nothing is uploaded, stored on a server, or tracked by receipt analytics. Text copied to a clipboard is editable and is not cryptographic proof; check the transaction hash against Horizon before relying on it. A draft, signature, submission response, failed payment, copied evidence object or serialized status cannot create a verified receipt. Testnet assets have no monetary value; this is not a bank payout or off-chain delivery confirmation.
 
@@ -115,9 +128,13 @@ Save up to 50 public Testnet addresses in this browser. Choose an entry to see i
 Feyo warns when an unsaved address matches the first four characters (including the common G prefix, so three more characters must match) and last four characters of a saved address. This covers the ends people often check, including in request links. Compare the full address with the recipient through a trusted channel even when there is no warning.
 
 
+## Private local payment history
+
+When a verified, failed or expired saved payment attempt is cleared, Feyo first saves its public facts in a versioned browser-local history for that Stellar account. The list contains the transaction hash, source, destination, exact amount, asset, outcome, ledger and check times. It never stores signed or unsigned XDR. The saved outcome is only the last observation; it is not current proof. Choose **Check exact hash again** to run the existing read-only Horizon verifier. A receipt appears only after that fresh check returns matching ledger evidence. You can delete one item or clear all local history. Disconnecting or switching accounts hides the other account's entries. Browser site-data clearing also removes them; this history is not encrypted or synced.
+
 ## Receipt links
 
-Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. After the hash sign, version 1 contains `v=1`, `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`. Issued assets require `code` and `issuer`. Use one of each field, plain ASCII, ampersand separators and a maximum of 512 characters including the hash sign.
+Choose **Copy receipt link** on a verified payment. The path is `/app/receipt`. Version 1 carries claims without a memo; version 2 also carries one `memo_type` (`text` or `id`) and the memo value. Both versions carry `hash`, `source`, `destination`, `amount` and `asset=native` or `asset=issued`; issued assets require `code` and `issuer`. The fragment is checked for duplicate or unexpected fields and limited to 1,024 characters including the hash sign.
 
 The fragment stays out of the HTTP request to Feyo. Both full addresses remain visible to anyone with the link and may appear in browser history. No status, timestamp or ledger number travels in it. Anyone can change a claim. Choose **Check payment** for a new Testnet Horizon lookup. A matching payment cannot establish wallet ownership or delivery of goods.
 
@@ -129,6 +146,12 @@ URL. The QR itself does **not** certify a transaction or a merchant. A
 person scanning it must choose **Check payment** and obtain independent
 matching Testnet Horizon evidence. Browser camera scanning on the request
 screen accepts the same strictly parsed receipt URL, not arbitrary websites.
+
+## Printable receipts and bulk checking
+
+Only a freshly verified receipt renders a print layout and **Print receipt** action. The print stylesheet targets A4 and US Letter with full addresses, exact amount, ledger time, transaction hash, check timestamp, live-check QR code, and an explicit notice that a printed copy is not proof.
+
+Open [`/app/receipt`](/app/receipt) without a fragment to check up to 50 receipt links at once against Stellar Testnet Horizon. The bulk checker runs with bounded concurrency, slows down after HTTP 429, marks duplicate transaction hashes, supports cancellation, and exports formula-injection-safe CSV where "Could not check" never reads as "Verified".
 
 
 ## Strict-receive Testnet path payments (#92)
@@ -190,3 +213,13 @@ The workspace can register a device passkey and derive a prospective contract ad
 Only independent original-hash, successful operation and current instance checks confirm creation. Reload restores public registration metadata and rechecks creation and the XLM SAC balance. After confirmation, copy the C-address into a contract-recipient draft and use the separately reviewed contract-payment flow above. Copying an address is not a payment.
 
 Losing all passkeys can permanently lose access. Only public registration metadata is saved in this browser; deployment publishes the public signer fields on Testnet. Encrypted transaction backups do not restore the registration metadata or the passkey. Uncertain deployment attempts retain their original hash and block new transactions; there is no automatic replacement or failed/expired-deployment reset. This experimental implementation has virtual-authenticator and network-fixture coverage. A genuine new Feyo passkey-wallet deployment and receiving-payment smoke remain outstanding. Spending from the smart wallet, recovery and Mainnet are unsupported.
+
+## Funding a brand-new account
+
+A normal payment cannot create a destination that does not exist. In the workspace, select **Create a new account instead of paying an existing one** and enter a plain `G...` destination and the starting balance. The preview reads the latest Testnet ledger base reserve and refuses an amount below **two base reserves**; it shows that minimum and the observed ledger. It also refuses an issued asset, a muxed address, or a destination that already exists. The preview says **Creates a new account**, and confirmation needs a second acknowledgement: a mistyped but valid address would receive XLM nobody can recover.
+
+This is an explicit operation choice stored in the reviewed preview and the saved attempt; the ordinary payment path is never silently switched to account creation. Signing, saving and submitting remain separate actions. Immediately before broadcast Feyo checks the destination again: if it now exists, no POST is sent and you must build a fresh payment preview. Verification matches a successful `create_account` operation exactly (created account and starting balance) and never accepts a classic payment as evidence, or the other way round. Older saved payment attempts remain readable. Issued assets to new accounts, sponsored reserves, claimable balances and Mainnet are out of scope.
+
+## Following a submitted payment
+
+Use **Track exact hash** after a deliberate submit to follow the original transaction with read-only checks and increasing delays. It stops on a final ledger result, expiry, cancellation, unmount, account change or a fixed check limit, and can be stopped and resumed. It never sends or resends a transaction. A Horizon 400 with `extras.result_codes` is shown as a plain-language diagnostic (or raw code) beside the pending state; a rejection never marks a payment failed, clears a saved attempt or allows a replacement. Only the exact-hash ledger lookup decides the result.

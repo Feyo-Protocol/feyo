@@ -10,16 +10,38 @@
     ".": {
       "types": "./dist/packages/checkout/index.d.ts",
       "default": "./dist/packages/checkout/index.js"
-    }
+    },
+    "./react": {
+      "types": "./dist/packages/checkout/react.d.ts",
+      "default": "./dist/packages/checkout/react.js"
+    },
+    "./styles.css": "./checkout.css"
   },
   "files": [
     "dist/packages/checkout/index.js",
     "dist/packages/checkout/index.d.ts",
+    "dist/packages/checkout/react.js",
+    "dist/packages/checkout/react.d.ts",
     "dist/src/lib/**/*.js",
     "dist/src/lib/**/*.d.ts",
-    "README.md"
+    "checkout.css",
+    "README.md",
+    "CHANGELOG.md",
+    "examples/checkout-integrations.md"
   ],
-  "engines": { "node": ">=22.13.0" },
-  "scripts": { "build": "tsc -p tsconfig.json" },
-  "peerDependencies": { "@stellar/stellar-sdk": "^17.3.0" }
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.3.0",
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
 }

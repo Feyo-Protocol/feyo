@@ -5,6 +5,7 @@ import { isValidStellarPublicKey } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
 import { paymentSignerError } from "./signers";
 import type { ReviewedPathQuote } from "./path-quote";
+import { calculateSpendableXlm, formatStroopsAsXlm } from "./spendable-xlm";
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 function units(value: unknown): bigint {
   if (typeof value !== "string" || !/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(value)) throw Error("Malformed balance or liability");
@@ -44,17 +45,18 @@ export async function readPathReadiness(source: string, destination: string, quo
         !/^[1-9]\d{0,9}$/.test(fees.last_ledger_base_fee) || !/^[1-9]\d{0,9}$/.test(fees.fee_charged.p70)) throw Error("Invalid fee evidence");
     const fee = [BigInt(100), BigInt(fees.last_ledger_base_fee), BigInt(fees.fee_charged.p70)].reduce((a,b) => a > b ? a : b);
     if (fee > BigInt(100_000)) throw Error("Fee exceeds reviewed safety ceiling");
-    const counters = [payer.subentry_count, payer.num_sponsoring, payer.num_sponsored];
-    if (!counters.every(n => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 0xffff_ffff)) throw Error("Malformed reserve counters");
-    const ledger = object(ledgers) && object(ledgers._embedded) && Array.isArray(ledgers._embedded.records) ? ledgers._embedded.records[0] : null;
+    const records = object(ledgers) && object(ledgers._embedded) && Array.isArray(ledgers._embedded.records) ? ledgers._embedded.records : [];
+    const ledger = records.length === 1 ? records[0] : null;
     const reserve = object(ledger) ? ledger.base_reserve_in_stroops : null;
-    if (!((typeof reserve === "number" && Number.isSafeInteger(reserve)) || (typeof reserve === "string" && /^[1-9]\d{0,9}$/.test(reserve))) || BigInt(reserve) <= BigInt(0) || BigInt(reserve) > BigInt(0xffff_ffff)) throw Error("Malformed ledger reserve");
-    const count = BigInt(2) + BigInt(counters[0] as number) + BigInt(counters[1] as number) - BigInt(counters[2] as number);
-    if (count < BigInt(0)) throw Error("Malformed sponsored reserve");
     const send = parsePaymentAmount(quote.sendMax), receive = parsePaymentAmount(quote.destinationAmount);
     if (!send.ok || !receive.ok) throw Error("Invalid exact path amount");
     const native = line(payer, { type: "native", code: "XLM" });
-    if (units(native.balance) - units(native.selling_liabilities) - count * BigInt(reserve) < fee + (quote.sourceAsset.type === "native" ? send.value.minorUnits : BigInt(0))) throw Error("Insufficient XLM after minimum reserve, liabilities and fee");
+    const spendable = calculateSpendableXlm({ balance: native.balance, sellingLiabilities: native.selling_liabilities,
+      subentryCount: payer.subentry_count, numSponsoring: payer.num_sponsoring, numSponsored: payer.num_sponsored,
+      baseReserveInStroops: reserve });
+    if (!spendable) throw Error("Malformed account or latest-ledger XLM reserve data");
+    const requiredXlm = fee + (quote.sourceAsset.type === "native" ? send.value.minorUnits : BigInt(0));
+    if (spendable.spendableStroops < requiredXlm) throw Error(`Only ${formatStroopsAsXlm(spendable.spendableStroops)} XLM is spendable after reserve and offer liabilities; ${formatStroopsAsXlm(requiredXlm)} XLM is required.`);
     if (quote.sourceAsset.type === "issued") {
       const held = line(payer, quote.sourceAsset);
       if (units(held.balance) - units(held.selling_liabilities) < send.value.minorUnits) throw Error("Insufficient exact source asset after liabilities");

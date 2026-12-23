@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeChoice } from "@/components/ThemeChoice";
 import DocsSearch from "./DocsSearch";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,8 +13,11 @@ const navigation = [
   { href: "/docs/stellar", label: "Stellar" },
   { href: "/docs/payments", label: "Payment intents" },
   { href: "/docs/payment-requests", label: "Payment requests" },
+  { href: "/docs/playground", label: "Developer playground" },
   { href: "/docs/issued-assets", label: "Issued assets" },
   { href: "/docs/api", label: "Developer API" },
+  { href: "/docs/reference/verifier", label: "Verifier reference" },
+  { href: "/docs/reference/checkout", label: "Checkout reference" },
   { href: "/docs/mcp", label: "MCP server" },
   { href: "/docs/contributing", label: "Contributing" },
   { href: "/docs/roadmap", label: "Roadmap" },
@@ -46,7 +50,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-[var(--line)] bg-[var(--background)]/90 px-5 py-4 backdrop-blur sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 sm:flex-nowrap">
           <Link href="/" className="text-xl font-bold tracking-tight">feyo<span className="text-[var(--accent)]">.</span></Link>
-          <div className="flex w-full min-w-0 items-center gap-3 text-sm font-semibold text-[var(--muted)] sm:ml-auto sm:w-auto">
+          <div className="flex w-full min-w-0 items-center gap-3 text-sm font-semibold text-[var(--muted)] sm:ms-auto sm:w-auto">
             <DocsSearch />
             <a href="https://github.com/Feyo-Protocol/feyo" target="_blank" rel="noreferrer" className="hidden hover:text-[var(--foreground)] sm:block">GitHub ↗</a>
             <button ref={toggleRef} type="button" className="shrink-0 rounded-lg border border-[var(--line)] px-3 py-2 sm:hidden" aria-expanded={open} aria-controls="mobile-docs-nav" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
@@ -58,6 +62,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
         <aside className="hidden w-52 shrink-0 lg:block"><nav className="sticky top-8" aria-label="Documentation navigation"><p className="mb-3 px-3 text-xs font-bold uppercase tracking-[.16em] text-[var(--muted)]">Explore</p>{links}<a href="https://github.com/Feyo-Protocol/feyo/edit/main/src/app/docs" target="_blank" rel="noreferrer" className="mt-8 block px-3 text-sm font-semibold text-[var(--accent)]">Suggest an edit ↗</a></nav></aside>
         <main className="min-w-0 flex-1"><article className="docs-prose">{children}</article></main>
       </div>
+      <ThemeChoice />
     </div>
   );
 }

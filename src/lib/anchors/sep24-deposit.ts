@@ -1,4 +1,5 @@
 import { TEST_ANCHOR_ORIGIN } from "./sep10";
+import { STELLAR_TESTNET_HORIZON_URL } from "../stellar/network";
 
 /**
  * SEP-24 interactive deposit against Stellar's Testnet test anchor only.
@@ -108,6 +109,33 @@ export function describeDepositStatus(status: unknown): DepositStatusDescription
 /** Link to the Testnet transaction, only for a well-formed hash. */
 export function stellarTransactionLink(hash: unknown): string | null {
   return typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash) ? `https://stellar.expert/explorer/testnet/tx/${hash}` : null;
+}
+
+export type DepositLedgerEvidence =
+  | { ok: true; message: string; transactionLink: string }
+  | { ok: false; message: string };
+
+/** Checks the anchor's hash against a successful Testnet operation for this account and asset. */
+export async function readDepositLedgerEvidence(input: { hash: unknown; account: string; assetCode: string; fetchImpl?: typeof fetch; signal?: AbortSignal }): Promise<DepositLedgerEvidence> {
+  if (!stellarTransactionLink(input.hash)) return { ok: false, message: "The anchor did not provide a usable Testnet transaction hash, so the ledger cannot confirm this deposit." };
+  const hash = input.hash as string;
+  try {
+    const response = await (input.fetchImpl ?? globalThis.fetch.bind(globalThis))(`${STELLAR_TESTNET_HORIZON_URL}/transactions/${hash}/operations?limit=200`, { cache: "no-store", signal: input.signal });
+    if (!response.ok) return { ok: false, message: response.status === 404 ? "The anchor says completed, but the matching Testnet transaction is not on the ledger." : `The Testnet ledger answered with HTTP ${response.status}.` };
+    const body = await response.json() as { _embedded?: { records?: unknown[] } };
+    const records = body._embedded?.records;
+    if (!Array.isArray(records)) return { ok: false, message: "The Testnet ledger returned an unreadable operation list." };
+    const matching = records.some((record) => {
+      if (!record || typeof record !== "object") return false;
+      const row = record as Record<string, unknown>;
+      const destination = row.destination ?? row.to;
+      const code = row.asset_type === "native" ? "XLM" : row.asset_code;
+      return row.transaction_successful === true && destination === input.account && code === input.assetCode;
+    });
+    return matching
+      ? { ok: true, message: "Ledger shows a successful Testnet operation for this account and asset. This is independent ledger evidence; the anchor's status remains separate.", transactionLink: stellarTransactionLink(hash)! }
+      : { ok: false, message: "The anchor says completed, but no successful matching operation for this account and asset was found on Testnet." };
+  } catch { return { ok: false, message: "The matching Testnet transaction could not be checked. Do not treat the deposit as received." }; }
 }
 
 export const MAX_POLL_ATTEMPTS = 40;

@@ -1,5 +1,8 @@
 "use client";
 
+import { StatusLink } from "../reliability/StatusLink";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PaymentWatch } from "./PaymentWatch";
 import { parsePaymentAmount } from "@/lib/payments/money";
@@ -39,6 +42,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
   const [filterAsset, setFilterAsset] = useState<"none" | "native" | "issued">("none");
   const [filterCode, setFilterCode] = useState("");
   const [filterIssuer, setFilterIssuer] = useState("");
+  const { hideBalances } = usePrivacySettings();
   const [filterAmount, setFilterAmount] = useState("");
   const controller = useRef<AbortController | null>(null);
 
@@ -107,7 +111,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
           <label htmlFor="incoming-filter-code">Exact asset code</label><input id="incoming-filter-code" autoComplete="off" spellCheck={false} value={filterCode} onChange={(e) => setFilterCode(e.target.value)} />
           <label htmlFor="incoming-filter-issuer">Full asset issuer</label><input id="incoming-filter-issuer" autoComplete="off" spellCheck={false} placeholder="G…" value={filterIssuer} onChange={(e) => setFilterIssuer(e.target.value)} />
         </>}
-        {filterAsset !== "none" && <><label htmlFor="incoming-filter-amount">Exact amount</label><input id="incoming-filter-amount" inputMode="decimal" value={filterAmount} onChange={(e) => setFilterAmount(e.target.value)} /></>}
+        {filterAsset !== "none" && <><label htmlFor="incoming-filter-amount">Exact amount</label><input id="incoming-filter-amount" type={hideBalances ? "password" : "text"} inputMode="decimal" value={filterAmount} onChange={(e) => setFilterAmount(e.target.value)} /></>}
         {filterProblem && <p className="field-help">{filterProblem}</p>}
       </fieldset>
 
@@ -124,10 +128,12 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
         ].filter(([n]) => (n as number) > 0).map(([n, label]) => `${n} ${label}`).join(", ")}.</p>}
       </div>
 
+      {load.status === "error" && (load.error.code === "unavailable" || load.error.code === "rate_limited" || load.error.code === "malformed_response") && <StatusLink />}
+
       {shown.length > 0 && <ol className="incoming-list">
         {shown.map((p) => (
           <li key={p.operationId} data-testid="incoming-payment">
-            <div><strong>{p.amount} {p.asset.code}</strong>{p.asset.type === "issued" && <small> · issuer <code>{p.asset.issuer}</code></small>}</div>
+            <div><strong><SensitiveAmount value={p.amount} unit={p.asset.code} /></strong>{p.asset.type === "issued" && <small> · issuer <code>{p.asset.issuer}</code></small>}</div>
             <dl>
               <dt>From</dt><dd><code>{p.from}</code></dd>
               <dt>Time</dt><dd><time dateTime={p.createdAt}>{p.createdAt}</time></dd>

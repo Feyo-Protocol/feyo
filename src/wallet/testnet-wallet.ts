@@ -9,6 +9,8 @@ import {
 } from "../lib/stellar/network";
 import type { ReviewedUnsignedTestnetPayment } from "../lib/stellar/payment-preview";
 import { signReviewedTestnetPayment, signReviewedTestnetPaymentBatch, type SigningOptions, type SigningResult } from "./payment-signing";
+import { signReviewedTrustline, type ReviewedTrustline } from "../lib/stellar/trustline";
+import { signReviewedRefundablePayment, type ReviewedRefundablePayment } from "../lib/stellar/refundable-payment";
 import { signInTestAnchor, type AnchorSignInOptions, type AnchorAuthResult } from "../lib/anchors/sep10";
 import { signReviewedPath, type PathPreview } from "../lib/stellar/path-preview";
 import {
@@ -308,6 +310,16 @@ export class TestnetWallet implements WalletAdapter {
   /** Authorize one reviewed Testnet envelope in the wallet; never submit it. */
   public signReviewedPayment(review: ReviewedUnsignedTestnetPayment, options: SigningOptions): Promise<SigningResult> {
     return signReviewedTestnetPayment(review, this.provider, () => this.state, options, this.name);
+  }
+
+  /** Separate trustline signing boundary; never submits. */
+  public signReviewedTrustline(review: ReviewedTrustline, options: SigningOptions & { fetchImpl?: typeof fetch }) {
+    return signReviewedTrustline(review, this.provider, () => this.state, options, this.name);
+  }
+
+  /** Sign one reviewed refundable claimable-balance payment; never submits. */
+  public signReviewedRefundable(review: ReviewedRefundablePayment, options: { approved?: boolean; signal?: AbortSignal; fetchImpl?: typeof fetch; now?: () => Date } = {}) {
+    return signReviewedRefundablePayment(review, this.provider, () => this.state, options, this.name);
   }
 
   /** Sign one reviewed, decoded multi-payment batch; never submit it. */

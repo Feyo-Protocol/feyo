@@ -1,5 +1,9 @@
 "use client";
+import { useLocale } from "@/components/LocaleProvider";
 
+import { StatusLink } from "../reliability/StatusLink";
+import { SensitiveAmount } from "../privacy/SensitiveAmount";
+import { usePrivacySettings } from "../privacy/PrivacySettings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { crossCheckPayment, type RpcComparison } from "../../lib/stellar/rpc-cross-check";
 import { VerifiedPaymentReceipt } from "./VerifiedPaymentReceipt";
@@ -17,6 +21,7 @@ import {
   type VerificationInputField,
   type VerificationInputIssue,
 } from "../../lib/stellar/payment-verification";
+import type { PaymentMemo } from "../../lib/payments/memo";
 
 const emptyForm: TestnetPaymentVerificationFormInput = {
   transactionHash: "",
@@ -47,9 +52,13 @@ function issueFor(issues: VerificationInputIssue[], field: VerificationInputFiel
 
 /** Prefill is an untrusted expectation, never a verification result. */
 export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaymentVerificationFormInput } = {}) {
+  const { t } = useLocale();
   const [rpc, setRpc] = useState<RpcComparison | "checking" | null>(null);
   const [unresolvedConflict, setUnresolvedConflict] = useState<Extract<RpcComparison, { status: "conflict" }> | null>(null);
+  const { hideBalances } = usePrivacySettings();
   const [form, setForm] = useState(initialForm ?? emptyForm);
+  const [memoMode, setMemoMode] = useState<"any" | "none" | "text" | "id">(initialForm?.memo === undefined ? "any" : initialForm.memo === null ? "none" : initialForm.memo.type);
+  const [memoValue, setMemoValue] = useState(initialForm?.memo && initialForm.memo !== null ? initialForm.memo.value : "");
   const [issues, setIssues] = useState<VerificationInputIssue[]>([]);
   const [result, setResult] = useState<TestnetPaymentVerificationResult | null>(null);
   const [checking, setChecking] = useState(false);
@@ -88,6 +97,17 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         : {}),
     }));
   }, [invalidate]);
+
+  function updateMemo(mode: "any" | "none" | "text" | "id", value = memoValue) {
+    invalidate();
+    setIssues([]);
+    setResult(null);
+    setCancelled(false);
+    setMemoMode(mode);
+    setMemoValue(value);
+    const memo: PaymentMemo | null | undefined = mode === "any" ? undefined : mode === "none" ? null : mode === "text" ? { type: "text", value } : { type: "id", value };
+    setForm((current) => ({ ...current, memo }));
+  }
 
   const cancel = useCallback(() => {
     if (!activeController.current) return;
@@ -179,9 +199,9 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
       <div className="card-heading">
         <div>
           <p className="card-kicker">05 / NETWORK EVIDENCE</p>
-          <h2 id="verification-title">Verify a Testnet payment</h2>
+          <h2 id="verification-title">{t("verify")}</h2>
         </div>
-        <span className="verification-tag">READ ONLY</span>
+        <span className="verification-tag">{t("readOnly")}</span>
       </div>
       <p className="form-intro">
         Compare one public transaction with the payment you expected. This never creates, signs,
@@ -190,7 +210,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
 
       <form className="verification-form" onSubmit={submit} noValidate aria-busy={checking}>
         <div className="verification-field verification-field-wide">
-          <label htmlFor="verification-hash">Transaction hash</label>
+          <label htmlFor="verification-hash">{t("hash")}</label>
           <input
             id="verification-hash"
             name="transactionHash"
@@ -208,38 +228,47 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         </div>
 
         <div className="verification-field">
-          <label htmlFor="verification-source">Expected source</label>
+          <label htmlFor="verification-source">{t("source")}</label>
           <input id="verification-source" name="source" autoComplete="off" spellCheck={false} placeholder="G…" value={form.source} aria-invalid={!!issueFor(issues, "source")} aria-describedby="verification-source-help" onChange={(event) => updateField("source", event.target.value)} />
           <span className={issueFor(issues, "source") ? "field-error" : "field-help"} id="verification-source-help">{issueFor(issues, "source") ?? "Account that sent the payment operation"}</span>
         </div>
         <div className="verification-field">
-          <label htmlFor="verification-destination">Expected destination</label>
+          <label htmlFor="verification-destination">{t("destination")}</label>
           <input id="verification-destination" name="destination" autoComplete="off" spellCheck={false} placeholder="G…" value={form.destination} aria-invalid={!!issueFor(issues, "destination")} aria-describedby="verification-destination-help" onChange={(event) => updateField("destination", event.target.value)} />
           <span className={issueFor(issues, "destination") ? "field-error" : "field-help"} id="verification-destination-help">{issueFor(issues, "destination") ?? "Account that received the payment operation"}</span>
         </div>
 
         <div className="verification-field">
-          <label htmlFor="verification-asset-type">Asset type</label>
+          <label htmlFor="verification-asset-type">{t("assetType")}</label>
           <select id="verification-asset-type" name="assetType" value={form.assetType} onChange={(event) => updateField("assetType", event.target.value as "native" | "issued")}>
             <option value="native">XLM · Native</option>
             <option value="issued">Issued asset</option>
           </select>
         </div>
         <div className="verification-field">
-          <label htmlFor="verification-amount">Exact amount</label>
-          <input id="verification-amount" name="amount" inputMode="decimal" placeholder="0.0000000" value={form.amount} aria-invalid={!!issueFor(issues, "amount")} aria-describedby="verification-amount-help" onChange={(event) => updateField("amount", event.target.value)} />
+          <label htmlFor="verification-amount">{t("amount")}</label>
+          <input id="verification-amount" name="amount" type={hideBalances ? "password" : "text"} inputMode="decimal" placeholder="0.0000000" value={form.amount} aria-invalid={!!issueFor(issues, "amount")} aria-describedby="verification-amount-help" onChange={(event) => updateField("amount", event.target.value)} />
           <span className={issueFor(issues, "amount") ? "field-error" : "field-help"} id="verification-amount-help">{issueFor(issues, "amount") ?? "Exact decimal value, up to 7 places"}</span>
         </div>
+        <div className="verification-field">
+          <label htmlFor="verification-memo-mode">Memo expectation</label>
+          <select id="verification-memo-mode" value={memoMode} onChange={(event) => updateMemo(event.target.value as "any" | "none" | "text" | "id")}><option value="any">Any memo</option><option value="none">No memo</option><option value="text">Text memo</option><option value="id">ID memo</option></select>
+        </div>
+        {(memoMode === "text" || memoMode === "id") && <div className="verification-field">
+          <label htmlFor="verification-memo">{memoMode === "text" ? "Expected memo text" : "Expected memo ID"}</label>
+          <input id="verification-memo" value={memoValue} autoComplete="off" spellCheck={false} aria-invalid={!!issueFor(issues, "memo")} aria-describedby="verification-memo-help" onChange={(event) => updateMemo(memoMode, event.target.value)} />
+          <span className={issueFor(issues, "memo") ? "field-error" : "field-help"} id="verification-memo-help">{issueFor(issues, "memo") ?? (memoMode === "text" ? "Exact text, up to 28 UTF-8 bytes" : "Exact unsigned 64-bit integer")}</span>
+        </div>}
 
         {form.assetType === "issued" && (
           <>
             <div className="verification-field">
-              <label htmlFor="verification-asset-code">Asset code</label>
+              <label htmlFor="verification-asset-code">{t("assetCode")}</label>
               <input id="verification-asset-code" name="assetCode" autoComplete="off" spellCheck={false} placeholder="USDC" value={form.assetCode} aria-invalid={!!issueFor(issues, "assetCode")} aria-describedby="verification-asset-code-help" onChange={(event) => updateField("assetCode", event.target.value)} />
               <span className={issueFor(issues, "assetCode") ? "field-error" : "field-help"} id="verification-asset-code-help">{issueFor(issues, "assetCode") ?? "Exact on-chain asset code"}</span>
             </div>
             <div className="verification-field">
-              <label htmlFor="verification-issuer">Expected issuer</label>
+              <label htmlFor="verification-issuer">{t("issuer")}</label>
               <input id="verification-issuer" name="issuer" autoComplete="off" spellCheck={false} placeholder="G…" value={form.issuer} aria-invalid={!!issueFor(issues, "issuer")} aria-describedby="verification-issuer-help" onChange={(event) => updateField("issuer", event.target.value)} />
               <span className={issueFor(issues, "issuer") ? "field-error" : "field-help"} id="verification-issuer-help">{issueFor(issues, "issuer") ?? "Required for every issued asset"}</span>
             </div>
@@ -290,6 +319,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
             {result.status === "mismatched" && <p><strong>Fields that did not match:</strong> {result.mismatches.join(", ").replace("operation_type", "operation type")}</p>}
             {result.status === "malformed" && <p><strong>Rejected {result.stage} evidence:</strong> {result.details}</p>}
             {result.status === "unavailable" && result.details && <p><strong>Details:</strong> {result.details}</p>}
+            {(result.status === "unavailable" || result.status === "malformed") && <StatusLink />}
 
             {result.status === "verified" && verified && (
               <dl className="verification-evidence">
@@ -299,8 +329,9 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
                 <div><dt>Closed at</dt><dd>{new Date(result.evidence.ledgerClosedAt).toLocaleString()}</dd></div>
                 <div><dt>Source</dt><dd><code title={result.evidence.source}>{shortValue(result.evidence.source)}</code></dd></div>
                 <div><dt>Destination</dt><dd><code title={result.evidence.destination}>{shortValue(result.evidence.destination)}</code></dd></div>
-                <div><dt>Amount</dt><dd>{form.amount} {result.evidence.asset.code}<br /><small>{result.evidence.amountStroops} stroops</small></dd></div>
+                <div><dt>Amount</dt><dd><SensitiveAmount value={form.amount} unit={result.evidence.asset.code} /><br /><small><SensitiveAmount value={result.evidence.amountStroops} unit="stroops" /></small></dd></div>
                 {result.evidence.asset.type === "issued" && <div><dt>Issuer</dt><dd><code title={result.evidence.asset.issuer}>{shortValue(result.evidence.asset.issuer)}</code></dd></div>}
+                <div><dt>Memo</dt><dd>{result.evidence.memo === null ? "None" : result.evidence.memo.type === "text" ? `Text: ${result.evidence.memo.value}` : `ID: ${result.evidence.memo.value}`}</dd></div>
               </dl>
             )}
             {(result.status === "failed" || result.status === "mismatched") && (

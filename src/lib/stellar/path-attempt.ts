@@ -1,3 +1,4 @@
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 import { withDeadline, limitedJson } from "../async/bounded";
 import { readPathReadiness } from "./path-readiness";
 import { isValidStellarPublicKey } from "./address";
@@ -300,6 +301,8 @@ function submitPath(
       return {status:"blocked",reason:"Wallet account/network changed."};
     const prior=await reconcilePath(attempt,options);
     if(prior.status!=="pending"||prior.lookup!=="not_found")return prior;
+    if(isSavedAttemptFromBeforeReset(options.storage,saved.attempt.createdAt))
+      return {status:"blocked",reason:"This saved attempt is from before the reset and cannot be submitted on the new Testnet."};
     if(Date.now()>=Number(attempt.preview.maxTime)*1000)
       return {status:"pending",transactionHash:attempt.transactionHash,
         reason:"Envelope has expired. Check exact hash instead of resubmitting."};

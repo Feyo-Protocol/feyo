@@ -4,7 +4,7 @@ export const metadata = { title: "Issued assets on Testnet" }
 
 Feyo's workspace can prepare a classic payment for an issued asset identified by its **exact code and issuer public address**. The user reviews that identity, approves signing in Freighter, and separately submits the saved envelope. Feyo then checks the exact transaction and payment operation through Testnet Horizon before showing a receipt. A token code such as `USDC` alone does not establish that a token is official USDC.
 
-This is Testnet software. No issued-asset transfer through Feyo has yet been confirmed with a real wallet and public ledger evidence. A successful fixture test is not a live payment. Mainnet, a published SDK, an external developer API, asset issuance and trustline creation are outside this milestone.
+This is Testnet software. No issued-asset transfer through Feyo has yet been confirmed with a real wallet and public ledger evidence. A successful fixture test is not a live payment. Mainnet, a published SDK, an external developer API and asset issuance are outside this milestone. Feyo can now prepare a **changeTrust** to add or remove a trustline (see below), but that is a separate, explicitly reviewed transaction type; fixture tests are not a live wallet result.
 
 ## Try the workspace
 
@@ -16,6 +16,14 @@ This is Testnet software. No issued-asset transfer through Feyo has yet been con
 6. Share the public transaction hash only if you are comfortable with the linked account activity becoming visible. A `Verified · Testnet` result requires matching ledger evidence; the local receipt is not proof of off-chain delivery.
 
 Feyo currently refuses destinations that require a memo and payments where the issuer is the sender or recipient. An issuer account has different trustline rules; this first issued-asset path handles ordinary non-issuer accounts only.
+
+## Add or remove a trustline
+
+Open **trustlines** in the workspace to add a trustline for an exact code and full issuer, or to remove an empty one. Enter the code, issuer and an optional limit, then build the unsigned `changeTrust` preview. The review shows the **decoded** code, issuer, limit, fee and expiry; these come from the XDR, not the form. Signing uses a **separate wallet boundary** from payments: the payment signer refuses a trustline review, and the trustline signer refuses anything that is not its own in-session reviewed preview. Feyo rechecks the account, exact Testnet passphrase and sequence before and after the wallet prompt. Signing never submits.
+
+Submit is a separate click. Before broadcasting, Feyo rechecks the source sequence, reserve and fee, and the current trustline state; a state that changed after preview stops with no POST. A 400 with `extras.result_codes` is shown as a diagnostic reason but never marks the result failed or allows a replacement envelope. After one POST, Feyo verifies by exact hash **and** rereads the account to confirm the trustline is present (add) or absent (remove). A timeout, HTTP 504, malformed body or lost response stays uncertain until that exact-hash check answers. A trustline with a remaining balance or liabilities cannot be removed; adding one raises the XLM minimum reserve by one base reserve, which is explained before signing.
+
+A saved payment, claim, batch, path or other signed attempt for the same account blocks a trustline change because they share the account sequence, and a saved trustline blocks a new payment. Feyo never calls an asset safe or official; the domain check below is information only. Issuer authorization, pool shares, swaps, issuing assets and Mainnet are outside this flow.
 
 ## Check the issuer's published domain (SEP-1)
 
@@ -39,6 +47,14 @@ For a selected issued asset, the workspace and the unsigned payment preview offe
 Other issuer domains return **Could not check** because they are not enabled by this deployment’s browser policy; that is not evidence against the asset. Adding an origin requires a reviewed policy and test update.
 
 What this proves: only that the issuer account and the domain point at each other. It does **not** prove that an asset is safe, official, redeemable or the token you expect. Anyone can register a domain, including one that looks like a well-known brand. The check is information only. It never allows or blocks a payment and never replaces comparing the full issuer address. Text from the file is compared, never displayed; only the domain name and Feyo's own wording are shown. Each result is written out in words and does not rely on colour.
+
+## Asset order book and open offers
+
+Open [`/app/assets`](/app/assets) (also linked from the workspace balances panel) to inspect read-only Testnet market data:
+
+- **Order book against XLM:** reads Horizon's `/order_book` for an exact issued asset code and issuer against native XLM (supporting both normal and reversed pairs). Prices and totals use Horizon's exact rational fraction (`price_r`), never the rounded decimal, and another issuer with the same code is never mixed in.
+- **My open offers:** when a Testnet wallet is connected, lists the account's open offers from Horizon's `/accounts/{id}/offers` page by page without duplicates, showing the price from `price_r`, the amount remaining, and the balance locked in selling liabilities.
+- **Testnet only, no advice:** Stellar Testnet prices have no real-world monetary value. Creating or cancelling offers is outside this view, and Feyo gives no trading or financial advice.
 
 ## Small in-repository integration example
 

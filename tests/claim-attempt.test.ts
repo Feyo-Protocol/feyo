@@ -81,6 +81,14 @@ test("an unresolved batch blocks claim persistence and broadcast through the sha
       return String(input).includes("/transactions/") ? new Response("{}", { status: 404 }) : fixtures()(input, init);
     } });
     assert.equal(outcome.ok, false); assert.equal(posts, 0);
+    entries.delete("feyo.testnet.payment-attempt.v4." + source);
+    entries.set("feyo.testnet.network-epoch.v1", JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+    const preReset = await resolveClaimAttempt(storage, source, true, async () => true, { ...options, fetchImpl: async (input, init) => {
+      if (init?.method === "POST") posts++;
+      return String(input).includes("/transactions/") ? new Response("{}", { status: 404 }) : fixtures()(input, init);
+    } });
+    assert.equal(preReset.ok, false); assert.match(preReset.ok ? "" : preReset.message, /before the reset/); assert.equal(posts, 0);
+    entries.set("feyo.testnet.payment-attempt.v4." + source, "unresolved-batch");
     entries.delete("feyo.testnet.claim-attempt.v1." + source);
     assert.equal((await saveClaimAttempt(storage, prepared.value, signed.value)).ok, false);
   } finally { if (previous) Object.defineProperty(navigator, "locks", previous); else Reflect.deleteProperty(navigator, "locks"); }

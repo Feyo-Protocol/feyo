@@ -33,6 +33,7 @@ test("balance read falls back only on Horizon network failure or server errors",
   const { fetchTestnetAccountBalances } = await import("../src/lib/stellar/account-balances.js");
   let rpcRequests = 0;
   const fetchImpl: typeof fetch = async (url) => {
+    if (String(url).endsWith("/ledgers?order=desc&limit=1")) return new Response(JSON.stringify({ _embedded: { records: [{ sequence: 100, base_reserve_in_stroops: 5_000_000 }] } }), { status: 200 });
     if (String(url).includes("horizon-testnet")) return new Response(null, { status: 503 });
     rpcRequests++;
     return fixture([entry])(url);

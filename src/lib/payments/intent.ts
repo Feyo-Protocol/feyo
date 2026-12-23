@@ -4,6 +4,8 @@ import {
   type VerifiedTestnetPaymentEvidence,
 } from "../stellar/payment-verification";
 import { parsePaymentAmount, type PaymentAmount } from "./money";
+import { parsePaymentMemo, type PaymentMemo } from "./memo";
+export { parsePaymentMemo, type PaymentMemo } from "./memo";
 
 /**
  * Payment intent domain contract.
@@ -50,6 +52,7 @@ export interface IssuedPaymentAsset {
 
 export type PaymentAsset = NativePaymentAsset | IssuedPaymentAsset;
 
+
 /**
  * Trusted settlement evidence. `verified` is never inferred from a
  * submission; it requires matching network evidence supplied by a verifier.
@@ -61,6 +64,7 @@ export interface PaymentIntent {
   intentId: string;
   amount: PaymentAmount;
   asset: PaymentAsset;
+  memo?: PaymentMemo;
   destination: string;
   network: PaymentNetwork;
   status: PaymentIntentStatus;
@@ -107,6 +111,7 @@ export interface CreatePaymentIntentInput {
   intentId: string;
   amount: string;
   asset: PaymentAsset;
+  memo?: PaymentMemo;
   destination: string;
   network: PaymentNetwork;
   idempotencyKey: string;
@@ -234,7 +239,8 @@ function parseVerification(
   network: PaymentNetwork | undefined,
   amount: PaymentAmount | undefined,
   asset: PaymentAsset | undefined,
-  destination: string | undefined
+  destination: string | undefined,
+  memo: PaymentMemo | undefined
 ): { ok: true; value: SettlementVerification } | { ok: false; issue: PaymentValidationIssue } {
   const invalid = (message: string): { ok: false; issue: PaymentValidationIssue } => ({
     ok: false,
@@ -265,6 +271,9 @@ function parseVerification(
     return invalid("Settlement verification asset and issuer must match the intent asset.");
   }
 
+  if (value.operationType !== "payment" || value.memo?.type !== memo?.type || value.memo?.value !== memo?.value) {
+    return invalid("Settlement evidence must match the exact classic payment memo and operation.");
+  }
   return { ok: true, value };
 }
 
@@ -330,6 +339,11 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
     issues.push(assetResult.issue);
   }
 
+  const memo = parsePaymentMemo(raw.memo);
+  if (memo === null) {
+    issues.push({ field: "memo", code: "invalid_input", message: "Memo must be text of at most 28 UTF-8 bytes or an unsigned 64-bit integer ID. The value is never trimmed, shortened or converted." });
+  }
+
   const destination = isValidStellarDestinationAddress(raw.destination) || (raw.network === "testnet" && isContractDestination(raw.destination)) ? raw.destination : undefined;
   if (destination === undefined) {
     issues.push({
@@ -337,6 +351,10 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
       code: "invalid_destination",
       message: "Destination must be a valid Stellar G..., muxed M..., or Testnet contract C... address.",
     });
+  }
+
+  if (memo !== undefined && memo !== null && destination !== undefined && isContractDestination(destination)) {
+    issues.push({ field: "memo", code: "invalid_input", message: "Memos are supported for classic account payments, not contract transfers. Remove the memo before creating this contract draft." });
   }
 
   const network = isPaymentNetwork(raw.network) ? raw.network : undefined;
@@ -415,7 +433,8 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
         network,
         amount,
         asset,
-        destination
+        destination,
+        memo ?? undefined
       );
       if (verificationResult.ok) {
         verification = verificationResult.value;
@@ -440,7 +459,8 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
     network === undefined ||
     status === undefined ||
     createdAt === undefined ||
-    idempotencyKey === undefined
+    idempotencyKey === undefined ||
+    memo === null
   ) {
     return {
       ok: false,
@@ -463,6 +483,7 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
       intentId,
       amount,
       asset,
+      ...(memo === undefined ? {} : { memo }),
       destination,
       network,
       status,
@@ -481,7 +502,7 @@ export function createPaymentIntent(input: CreatePaymentIntentInput): CreatePaym
 export function hasVerifiedSettlement(
   intent: Pick<
     PaymentIntent,
-    "network" | "status" | "verification" | "amount" | "asset" | "destination"
+    "network" | "status" | "verification" | "amount" | "asset" | "destination" | "memo"
   >
 ): boolean {
   const verification = intent.verification;
@@ -489,6 +510,8 @@ export function hasVerifiedSettlement(
     intent.status === "verified" &&
     isVerifiedTestnetPaymentEvidence(verification) &&
     verification.network === intent.network &&
+    verification.operationType === "payment" &&
+    verification.memo?.type === intent.memo?.type && verification.memo?.value === intent.memo?.value &&
     verification.destination === intent.destination &&
     verification.amountStroops === intent.amount.minorUnits.toString() &&
     verification.asset.type === intent.asset.type &&
@@ -519,6 +542,7 @@ export interface SerializedPaymentIntent {
   /** Canonical decimal string; minor units are derived, never serialized as BigInt. */
   amount: string;
   asset: PaymentAsset;
+  memo?: PaymentMemo;
   destination: string;
   network: PaymentNetwork;
   status: PaymentIntentStatus;
@@ -538,6 +562,7 @@ export function serializePaymentIntent(intent: PaymentIntent): string {
       intent.asset.type === "native"
         ? { type: "native", code: "XLM" }
         : { type: "issued", code: intent.asset.code, issuer: intent.asset.issuer },
+    ...(intent.memo === undefined ? {} : { memo: intent.memo }),
     destination: intent.destination,
     network: intent.network,
     status: intent.status,
@@ -629,6 +654,7 @@ export function deserializePaymentIntent(serialized: string): CreatePaymentInten
     intentId: payload.intentId as string,
     amount: payload.amount as string,
     asset: payload.asset as PaymentAsset,
+    memo: payload.memo as PaymentMemo | undefined,
     destination: payload.destination as string,
     network: payload.network as PaymentNetwork,
     status: payload.status as PaymentIntentStatus,

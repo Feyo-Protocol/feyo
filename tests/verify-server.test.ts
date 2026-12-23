@@ -90,3 +90,135 @@ test("clients are rate limited, health answers and unknown paths are 404", async
   });
   for (const status of observed) assert.ok(documented.includes(status), `undocumented status ${status}`);
 });
+
+interface BatchBody {
+  status?: string; error?: string;
+  results: { index: number; status: string; duplicateOf?: number }[];
+  summary: Record<string, number>;
+}
+const batch = async (url: string, body: unknown) => {
+  const response = await fetch(`${url}/v1/verify/batch`, { method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  return { status: response.status, body: (await response.json()) as BatchBody };
+};
+const verifiedResult = (hash: string): TestnetPaymentVerificationResult => ({
+  status: "verified", network: "testnet",
+  evidence: { transactionHash: hash, ledger: 1, ledgerClosedAt: "2026-11-20T10:00:00Z", operationId: "1", amountStroops: "125000000", asset: { type: "native", code: "XLM" } },
+} as unknown as TestnetPaymentVerificationResult);
+
+test("batch: mixed results keep input order and one bad item does not fail the others", async () => {
+  const hashB = "cd".repeat(32), hashC = "ef".repeat(32);
+  await withServer({
+    verify: async (expected) => {
+      if (expected.transactionHash === HASH) return verifiedResult(HASH);
+      if (expected.transactionHash === hashB) return { status: "not_found", network: "testnet", transactionHash: hashB, message: "m" };
+      return { status: "unavailable", network: "testnet", stage: "transaction", message: "m" };
+    },
+  }, async (url) => {
+    const res = await batch(url, { payments: [
+      { ...valid, transactionHash: hashC },
+      { ...valid, amount: 12.5 },
+      valid,
+      { ...valid, transactionHash: hashB },
+      "not an object",
+    ] });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, "batch_complete");
+    assert.deepEqual(res.body.results.map((r) => r.index), [0, 1, 2, 3, 4]);
+    assert.deepEqual(res.body.results.map((r) => r.status),
+      ["unavailable", "invalid_request", "verified", "not_found", "invalid_request"]);
+    assert.equal(res.body.summary.total, 5);
+    assert.equal(res.body.summary.verified, 1);
+  });
+});
+
+test("batch: the same transaction twice is marked duplicate and checked once", async () => {
+  let calls = 0;
+  await withServer({ verify: async () => { calls += 1; return verifiedResult(HASH); } }, async (url) => {
+    const res = await batch(url, { payments: [valid, { ...valid, amount: "1" }, { ...valid, transactionHash: HASH.toUpperCase() }] });
+    assert.deepEqual(res.body.results.map((r) => r.status), ["verified", "duplicate", "duplicate"]);
+    assert.equal(res.body.results[1].duplicateOf, 0);
+    assert.equal(calls, 1);
+  });
+});
+
+test("batch: a total time limit marks unfinished items could_not_check", async () => {
+  await withServer({
+    batchConcurrency: 1, batchTimeoutMs: 60,
+    verify: async (expected) => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return verifiedResult(expected.transactionHash);
+    },
+  }, async (url) => {
+    const res = await batch(url, { payments: [valid, { ...valid, transactionHash: "cd".repeat(32) }] });
+    assert.deepEqual(res.body.results.map((r) => r.status), ["could_not_check", "could_not_check"]);
+  });
+});
+
+test("batch: concurrency is bounded and order is preserved", async () => {
+  let active = 0, peak = 0;
+  await withServer({
+    batchConcurrency: 2, ratePerMinute: 100,
+    verify: async (expected) => {
+      active += 1; peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      active -= 1;
+      return verifiedResult(expected.transactionHash);
+    },
+  }, async (url) => {
+    const payments = Array.from({ length: 6 }, (_, i) => ({ ...valid, transactionHash: String(i).repeat(64).slice(0, 64) }));
+    const res = await batch(url, { payments });
+    assert.ok(peak <= 2, `peak ${peak}`);
+    assert.deepEqual(res.body.results.map((r) => r.index), [0, 1, 2, 3, 4, 5]);
+  });
+});
+
+test("batch: size and count limits are enforced", async () => {
+  await withServer({ verify: async () => { throw new Error("must not be called"); } }, async (url) => {
+    assert.equal((await batch(url, { payments: Array.from({ length: 51 }, () => valid) })).body.error, "too_many_payments");
+    assert.equal((await batch(url, { payments: [] })).status, 400);
+    assert.equal((await batch(url, { payments: "nope" })).status, 400);
+    assert.equal((await batch(url, { payments: [valid], extra: 1 })).body.error, "unknown_field");
+    assert.equal((await batch(url, "x".repeat(100_000))).status, 413);
+    assert.equal((await fetch(`${url}/v1/verify/batch`)).status, 405);
+  });
+});
+
+test("metrics are off by default, and when on they carry no addresses or hashes", async () => {
+  await withServer({ verify: async () => verifiedResult(HASH) }, async (url) => {
+    assert.equal((await fetch(`${url}/metrics`)).status, 404);
+  });
+  await withServer({
+    metricsEnabled: true,
+    verify: async (expected) => expected.transactionHash === HASH
+      ? verifiedResult(HASH)
+      : { status: "unavailable", network: "testnet", stage: "transaction", message: "m" },
+  }, async (url) => {
+    await post(url, valid);
+    await batch(url, { payments: [{ ...valid, transactionHash: "cd".repeat(32) }, valid] });
+    const response = await fetch(`${url}/metrics`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /text\/plain/);
+    const text = await response.text();
+    assert.match(text, /feyo_verify_requests_total\{route="verify",status="200"\} 1/);
+    assert.match(text, /feyo_verify_results_total\{status="verified"\} 2/);
+    assert.match(text, /feyo_verify_results_total\{status="unavailable"\} 1/);
+    assert.match(text, /feyo_verify_horizon_errors_total\{kind="unavailable"\} 1/);
+    assert.match(text, /feyo_verify_request_duration_seconds_bucket\{route="verify_batch",le="\+Inf"\} 1/);
+    assert.ok(!text.includes(HASH) && !text.includes(SOURCE) && !text.includes(DESTINATION));
+  });
+});
+
+test("openapi describes batch and metrics, matching real response statuses", async () => {
+  assert.ok(openapi.paths["/v1/verify/batch"].post);
+  assert.ok(openapi.paths["/metrics"].get);
+  const batchResponses = Object.keys(openapi.paths["/v1/verify/batch"].post.responses);
+  await withServer({ metricsEnabled: true, verify: async () => verifiedResult(HASH) }, async (url) => {
+    const ok = await batch(url, { payments: [valid] });
+    assert.ok(batchResponses.includes(String(ok.status)));
+    assert.equal(ok.body.results[0].status, "verified");
+    const bad = await batch(url, { payments: [] });
+    assert.ok(batchResponses.includes(String(bad.status)));
+    const metrics = await fetch(`${url}/metrics`);
+    assert.ok(Object.keys(openapi.paths["/metrics"].get.responses).includes(String(metrics.status)));
+  });
+});

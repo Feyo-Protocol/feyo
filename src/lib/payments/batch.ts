@@ -1,4 +1,6 @@
+import { isSavedAttemptFromBeforeReset } from "../stellar/testnet-reset";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { parseCsvRecords } from "./csv";
 import { MAX_STROOPS, parsePaymentAmount } from "./money";
 import type { PaymentAsset } from "./intent";
 import { isValidStellarPublicKey, parseStellarDestination } from "../stellar/address";
@@ -8,6 +10,7 @@ import { hasOtherTestnetAttempt, paymentBatchAttemptStorageKey } from "../stella
 export { paymentBatchAttemptStorageKey } from "../stellar/attempt-keys";
 import { assessIssuedAssetPaymentAccounts } from "../stellar/issued-asset-readiness";
 import { createTestnetHorizonVerificationClient, verifyTestnetPaymentBatch, type TestnetPaymentBatchVerificationResult } from "../stellar/payment-verification";
+import { calculateSpendableXlm } from "../stellar/spendable-xlm";
 
 export const MAX_BATCH_ROWS = 100;
 const MAX_FEE_PER_OPERATION = BigInt(100_000);
@@ -46,55 +49,6 @@ export type ParsePaymentBatchResult =
   | { ok: true; batch: ParsedPaymentBatch }
   | { ok: false; issues: BatchRowIssue[] };
 
-interface CsvRecord { fields: string[]; rowNumber: number }
-
-function parseCsvRecords(input: string): { ok: true; records: CsvRecord[] } | { ok: false; issue: BatchRowIssue } {
-  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const records: CsvRecord[] = [];
-  let fields: string[] = [];
-  let field = "";
-  let quoted = false;
-  let afterQuote = false;
-  let rowNumber = 1;
-  let recordStart = 1;
-  const finishField = () => { fields.push(field); field = ""; afterQuote = false; };
-  const finishRecord = () => {
-    finishField();
-    if (!fields.every((value) => value.trim() === "")) records.push({ fields, rowNumber: recordStart });
-    fields = [];
-    rowNumber += 1;
-    recordStart = rowNumber;
-  };
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (quoted) {
-      if (char === '"') {
-        if (text[index + 1] === '"') { field += '"'; index += 1; }
-        else { quoted = false; afterQuote = true; }
-      } else {
-        if (char === "\r" && text[index + 1] === "\n") { field += "\n"; index += 1; rowNumber += 1; }
-        else { field += char; if (char === "\n" || char === "\r") rowNumber += 1; }
-      }
-      continue;
-    }
-    if (afterQuote && char !== "," && char !== "\r" && char !== "\n" && char.trim() !== "") {
-      return { ok: false, issue: { rowNumber, field: "csv", message: "Unexpected characters after a closing quote." } };
-    }
-    if (char === '"') {
-      if (field.trim() !== "" || afterQuote) return { ok: false, issue: { rowNumber, field: "csv", message: "A quote may only begin an empty CSV field." } };
-      field = "";
-      quoted = true;
-    } else if (char === ",") finishField();
-    else if (char === "\r" || char === "\n") {
-      if (char === "\r" && text[index + 1] === "\n") index += 1;
-      finishRecord();
-    } else if (!afterQuote) field += char;
-  }
-  if (quoted) return { ok: false, issue: { rowNumber: recordStart, field: "csv", message: "A quoted CSV field was not closed." } };
-  if (fields.length > 0 || field.length > 0 || afterQuote) finishRecord();
-  return { ok: true, records };
-}
-
 function assetKey(asset: PaymentAsset): string {
   return asset.type === "native" ? "native:XLM" : `issued:${asset.code}:${asset.issuer}`;
 }
@@ -120,7 +74,7 @@ export function parsePaymentBatchCsv(csv: unknown): ParsePaymentBatchResult {
   if (typeof csv !== "string") return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV input must be text." }] };
   if (new TextEncoder().encode(csv).byteLength > 1_000_000) return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV must be no larger than 1 MB." }] };
   const parsed = parseCsvRecords(csv);
-  if (!parsed.ok) return { ok: false, issues: [parsed.issue] };
+  if (!parsed.ok) return { ok: false, issues: [{ ...parsed.issue, field: "csv" }] };
   const [header, ...records] = parsed.records;
   if (!header) return { ok: false, issues: [{ rowNumber: 1, field: "csv", message: "CSV must include a header and at least one payment row." }] };
   const headers = header.fields.map((value) => value.trim().toLowerCase());
@@ -232,10 +186,6 @@ function balanceEntry(account: Record<string, unknown>, asset: PaymentAsset): Re
     : item.asset_type === (asset.code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12") && item.asset_code === asset.code && item.asset_issuer === asset.issuer));
   return matches.length === 1 && record(matches[0]) ? matches[0] : null;
 }
-function getBalance(account: Record<string, unknown>, asset: PaymentAsset): bigint | null {
-  const entry = balanceEntry(account, asset);
-  return entry ? amountUnits(entry.balance) : null;
-}
 function getAvailableIssuedBalance(account: Record<string, unknown>, asset: Extract<PaymentAsset, { type: "issued" }>): bigint | null {
   const entry = balanceEntry(account, asset);
   if (!entry) return null;
@@ -328,15 +278,21 @@ async function buildBatch(source: unknown, csv: unknown, options: BatchPreviewOp
   }
   for (const group of issuedGroups.values()) {
     const destinationBody = accountIndex.get(group.destination);
-    const readiness = assessIssuedAssetPaymentAccounts(sourceAccount, destinationBody, source, group.destination, group.asset, group.amount.toString(), fee.toString());
+    const readiness = assessIssuedAssetPaymentAccounts(sourceAccount, destinationBody, source, group.destination, group.asset, group.amount.toString(), fee.toString(), String(reserveValue));
     if (!readiness.ok) issues.push({ rowNumber: group.row, field: "asset", message: readiness.message });
   }
   const totals = parsed.batch.totals;
   const nativeTotal = totals.find((total) => total.asset.type === "native")?.amountStroops ?? BigInt(0);
-  const sourceNative = getBalance(sourceAccount, { type: "native", code: "XLM" });
   const nativeEntry = balanceEntry(sourceAccount, { type: "native", code: "XLM" });
-  const nativeSelling = nativeEntry ? amountUnits(nativeEntry.selling_liabilities) : null;
-  if (sourceNative === null || nativeSelling === null || sourceNative - nativeSelling - BigInt(reserveValue) * reserveEntries < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts and fees exceed available XLM after selling liabilities and minimum reserve." });
+  const spendable = nativeEntry ? calculateSpendableXlm({
+    balance: nativeEntry.balance,
+    sellingLiabilities: nativeEntry.selling_liabilities,
+    subentryCount: sourceAccount.subentry_count,
+    numSponsoring: sourceAccount.num_sponsoring,
+    numSponsored: sourceAccount.num_sponsored,
+    baseReserveInStroops: String(reserveValue),
+  }) : null;
+  if (!spendable || spendable.spendableStroops < nativeTotal + totalFee) issues.push({ rowNumber: rows.find((row) => row.asset.type === "native")?.rowNumber ?? rows[0].rowNumber, field: "amount", message: "Combined XLM payouts and fees exceed available XLM after selling liabilities and minimum reserve." });
   for (const total of totals) {
     if (total.asset.type === "issued") {
       const available = getAvailableIssuedBalance(sourceAccount, total.asset);
@@ -587,6 +543,7 @@ async function resolveBatch(options: ResolveBatchOptions, submit?: SubmitBatchOp
     const classified = await classifyBatch(attempt, prior, options);
     if (!submit || classified.status !== "pending" || prior.status !== "not_found" || options.signal?.aborted ||
         (options.now ?? (() => new Date()))().getTime() >= Number(attempt.preview.maxTime) * 1000) return classified;
+    if (isSavedAttemptFromBeforeReset(options.storage, attempt.createdAt)) return { status: "blocked", message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet." };
     if (hasOtherTestnetAttempt(options.storage, options.source, key) || !await submit(options.source)) return blocked;
     // Only a fresh readiness check is rebuilt. Its envelope is never signed, stored or broadcast.
     const csv = "recipient,amount,asset\n" + attempt.preview.rows.map(row => `${row.destination},${row.amount},${row.asset.type === "native" ? "XLM" : `${row.asset.code}:${row.asset.issuer}`}`).join("\n");
