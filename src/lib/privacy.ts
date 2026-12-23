@@ -22,6 +22,7 @@ export type PrivacyStorageCategoryId =
   | "sales-counter"
   | "watched-accounts"
   | "transaction-labels"
+  | "refundable-sent"
   | "preferences"
   | "unclassified";
 
@@ -47,6 +48,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
     "feyo.testnet.extended-attempt.v5.",
     "feyo.testnet.smart-wallet-attempt.v1.",
     "feyo.testnet.trustline-attempt.v1.",
+    "feyo.testnet.refundable-attempt.v1.",
   ], protected: true },
   { id: "passkey-wallet", label: "Passkey wallet setup", description: "Public passkey and deployment metadata saved by this browser.", prefixes: ["feyo.testnet.passkey-wallet.v1"] },
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
@@ -55,6 +57,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "sales-counter", label: "Sales counter", description: "Counter setup and the sales recorded on this device, with their amounts and matched payments. Export the daily summary first if you need it.", prefixes: [COUNTER_STORAGE_KEY] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "transaction-labels", label: "Transaction labels and notes", description: "Private labels and notes you added to account movements. They exist only in this browser and are not on the ledger.", prefixes: ["feyo.testnet.transaction-labels.v1."] },
+  { id: "refundable-sent", label: "Sent refundable payments", description: "Local records of claimable balances you created so you can see waiting, claimed, or ready-to-take-back status.", prefixes: ["feyo.testnet.refundable-sent.v1."] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
 ];
 
