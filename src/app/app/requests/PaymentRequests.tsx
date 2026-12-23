@@ -22,6 +22,7 @@ import {
   type SentRequestRecord,
 } from "@/lib/payments/sent-requests";
 import { createSep7Link, parseSep7Link } from "@/lib/payments/sep7";
+import { shareOrCopy } from "@/lib/payments/share";
 import { parseStellarDestination } from "@/lib/stellar/address";
 import { appendPage, fetchIncomingPayments, type IncomingPaymentList } from "@/lib/stellar/incoming-payments";
 import Workspace from "../Workspace";
@@ -212,6 +213,17 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
     }
   }
 
+  async function shareRequest(value: string) {
+    const current = generation.current.value;
+    const result = await shareOrCopy({
+      title: "Feyo Testnet payment request",
+      url: value,
+      copyValue: value,
+      copyLabel: "Request link",
+    });
+    if (generation.current.value === current) setFeedback(result.message);
+  }
+
   async function copySentLink(id: string, value: string) {
     const token = (itemCopyTokens.current[id] ?? 0) + 1;
     itemCopyTokens.current[id] = token;
@@ -224,6 +236,20 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
       if (itemCopyTokens.current[id] === token) {
         setItemFeedback((prev) => ({ ...prev, [id]: "Could not copy. Open the link or scan the QR code instead." }));
       }
+    }
+  }
+
+  async function shareSentLink(id: string, value: string) {
+    const token = (itemCopyTokens.current[id] ?? 0) + 1;
+    itemCopyTokens.current[id] = token;
+    const result = await shareOrCopy({
+      title: "Feyo Testnet payment request",
+      url: value,
+      copyValue: value,
+      copyLabel: "Request link",
+    });
+    if (itemCopyTokens.current[id] === token) {
+      setItemFeedback((prev) => ({ ...prev, [id]: result.message }));
     }
   }
 
@@ -356,7 +382,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
         <button className="create-draft-button" type="submit">Create request link</button>
       </form>
       <p role="status">{feedback}</p>
-      {link && <div className="draft-form">{hideBalances ? <p>Request link and QR are hidden by your privacy setting. Turn off hiding to view or copy this request.</p> : <><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button><a href={link}>Open request for review</a>{linkHasExpiry && assetType === "native" && <p className="field-help">SEP-7 links do not carry an expiry date, so only the Feyo request link is shown.</p>}<PaymentQr value={link} label="QR code for this Testnet payment request" /></>}</div>}
+      {link && <div className="draft-form">{hideBalances ? <p>Request link and QR are hidden by your privacy setting. Turn off hiding to view or copy this request.</p> : <><label htmlFor="generated-request">Shareable request link</label><textarea id="generated-request" readOnly value={link} rows={4} /><div className="sent-request-actions"><button type="button" className="refresh-button" onClick={() => void shareRequest(link)}>Share</button><button type="button" className="refresh-button" onClick={() => void copy(link)}>Copy request link</button></div><a href={link}>Open request for review</a>{linkHasExpiry && assetType === "native" && <p className="field-help">SEP-7 links do not carry an expiry date, so only the Feyo request link is shown.</p>}<PaymentQr value={link} label="QR code for this Testnet payment request" /></>}</div>}
       {sep7Link && <div className="draft-form">{hideBalances ? <p>SEP-7 payment link hidden by your privacy setting.</p> : <>
         <label htmlFor="generated-sep7">SEP-7 payment link</label>
         <textarea id="generated-sep7" readOnly value={sep7Link} rows={3} />
@@ -422,6 +448,7 @@ export default function PaymentRequests({ asset }: { asset?: { code: string; iss
                 </dl>
                 <div className="sent-request-actions">
                   <a className="refresh-button sent-request-link" href={itemUrl}>Open review</a>
+                  <button type="button" className="refresh-button" onClick={() => void shareSentLink(item.id, itemUrl)}>Share</button>
                   <button type="button" className="refresh-button" onClick={() => void copySentLink(item.id, itemUrl)}>Copy link</button>
                   <button type="button" className="refresh-button" aria-expanded={qrOpen} onClick={() => setQrOpenId(qrOpen ? null : item.id)}>
                     {qrOpen ? "Hide QR code" : "Show QR code"}
