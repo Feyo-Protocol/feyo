@@ -7,6 +7,7 @@ import { amountToStroops } from "./statement";
 import { hasOtherTestnetAttempt, claimAttemptStorageKey } from "./attempt-keys";
 import type { WalletProvider } from "../../wallet/types";
 import { calculateSpendableXlm, formatStroopsAsXlm } from "./spendable-xlm";
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 
 type ReadOptions = { fetchImpl?: typeof fetch; signal?: AbortSignal; now?: () => Date };
 type StorageAccess = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -192,6 +193,9 @@ export async function resolveClaimAttempt(storage: StorageAccess, source: string
       }
     }
     if (!submit || outcome !== "absent" || attempt.broadcastRequested) return { ok: true, value: "uncertain" };
+    // The signed envelope's lower time bound is when this claim was prepared.
+    const preparedAt = Number(matchingEnvelope(attempt.preview, attempt.signedXdr, true)?.timeBounds?.minTime);
+    if (isSavedAttemptFromBeforeReset(storage, Number.isFinite(preparedAt) ? new Date(preparedAt * 1000).toISOString() : undefined)) return failed("This saved claim attempt is from before the reset and cannot be submitted on the new Testnet.");
     if (hasOtherTestnetAttempt(storage, source, claimAttemptStorageKey(source)) || !await confirmWallet() || clock(options) >= BigInt(attempt.preview.expires) || options.signal?.aborted) return failed("Existing payment, changed wallet or expired review. Nothing was submitted.");
     try {
       const check = await preflight(source, attempt.preview.balance, options, BigInt(attempt.preview.fee));

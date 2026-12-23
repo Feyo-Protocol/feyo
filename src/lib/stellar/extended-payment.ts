@@ -1,3 +1,4 @@
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 import { Address, Keypair, StrKey, Transaction, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { withDeadline, limitedJson } from "../async/bounded";
 import type { PaymentAsset, PaymentIntent } from "../payments/intent";
@@ -253,6 +254,7 @@ async function submitAttempt(attempt: ExtendedAttempt, options: ReadOptions & Lo
         initial.attempt.transactionHash !== attempt.transactionHash || hasOtherTestnetAttempt(options.storage, attempt.source, key)) throw Error("Saved attempt changed or another attempt exists");
     const previous = await reconcileExtended(initial.attempt, options);
     if (previous.status !== "pending" || previous.lookup !== "not_found") return previous;
+    if (isSavedAttemptFromBeforeReset(options.storage, initial.attempt.createdAt)) throw Error("This saved attempt is from before the reset and cannot be submitted on the new Testnet.");
     const { summary, account } = await freshPolicy(initial.attempt.pkg, options);
     const checked = combine(initial.attempt.pkg, [initial.attempt.signedXdr], account, clock(options));
     if (!checked.ready || checked.signedXdr !== initial.attempt.signedXdr) throw Error("Current signature threshold not reached");

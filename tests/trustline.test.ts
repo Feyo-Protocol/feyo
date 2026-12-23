@@ -183,6 +183,16 @@ function submitFetch(attempt: StoredTrustlineAttempt, options: { exists?: boolea
   return { fetchImpl, posts };
 }
 
+test("a trustline attempt from before a Testnet reset is never sent", async () => {
+  const { attempt, store } = await saved();
+  store.setItem("feyo.testnet.network-epoch.v1", JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+  const { fetchImpl, posts } = submitFetch(attempt);
+  const outcome = await submitPersistedTrustlineAttempt(attempt, { storage: store, confirmWallet: async () => true, fetchImpl, now: () => now, withLock: async (_name, work) => work() });
+  assert.equal(outcome.status, "blocked");
+  assert.match(outcome.status === "blocked" ? outcome.message : "", /before the reset/);
+  assert.equal(posts.length, 0);
+});
+
 test("broadcast refuses a changed trustline state and sends no POST", async () => {
   const { attempt, store } = await saved();
   const { fetchImpl, posts } = submitFetch(attempt, { exists: true });

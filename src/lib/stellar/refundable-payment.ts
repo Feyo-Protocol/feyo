@@ -1,3 +1,4 @@
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 import {
   Account,
   Asset,
@@ -1065,6 +1066,9 @@ export async function submitPersistedRefundableAttempt(
       }
       const existing = await reconcileRefundablePaymentAttempt(stored.attempt, options);
       if (existing.status !== "pending") return existing;
+      if (isSavedAttemptFromBeforeReset(options.storage, stored.attempt.createdAt)) {
+        return { status: "blocked", message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet." };
+      }
       if (stored.attempt.broadcastRequested) {
         return {
           status: "pending",

@@ -1,3 +1,4 @@
+import { isSavedAttemptFromBeforeReset } from "../stellar/testnet-reset";
 import { Account, Asset, Keypair, Operation, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { parseCsvRecords } from "./csv";
 import { MAX_STROOPS, parsePaymentAmount } from "./money";
@@ -542,6 +543,7 @@ async function resolveBatch(options: ResolveBatchOptions, submit?: SubmitBatchOp
     const classified = await classifyBatch(attempt, prior, options);
     if (!submit || classified.status !== "pending" || prior.status !== "not_found" || options.signal?.aborted ||
         (options.now ?? (() => new Date()))().getTime() >= Number(attempt.preview.maxTime) * 1000) return classified;
+    if (isSavedAttemptFromBeforeReset(options.storage, attempt.createdAt)) return { status: "blocked", message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet." };
     if (hasOtherTestnetAttempt(options.storage, options.source, key) || !await submit(options.source)) return blocked;
     // Only a fresh readiness check is rebuilt. Its envelope is never signed, stored or broadcast.
     const csv = "recipient,amount,asset\n" + attempt.preview.rows.map(row => `${row.destination},${row.amount},${row.asset.type === "native" ? "XLM" : `${row.asset.code}:${row.asset.issuer}`}`).join("\n");

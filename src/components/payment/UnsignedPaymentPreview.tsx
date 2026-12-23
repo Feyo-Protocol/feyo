@@ -1,6 +1,8 @@
 "use client";
 
 import { StatusLink } from "../reliability/StatusLink";
+import { isFromBeforeReset, readObservedTestnetEpoch, TESTNET_RESET_STORAGE_KEY } from "@/lib/stellar/testnet-reset";
+import Link from "next/link";
 import { observationLabel } from "@/lib/stellar/read-provider";
 import { useEffect, useRef, useState } from "react";
 import type { PaymentIntent } from "@/lib/payments/intent";
@@ -93,6 +95,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
   const [timeAnnouncement, setTimeAnnouncement] = useState("");
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
   const [historyFeedback, setHistoryFeedback] = useState("");
+  const [resetEpochVersion, setResetEpochVersion] = useState(0);
   const controllerRef = useRef<AbortController | null>(null);
   const signingControllerRef = useRef<AbortController | null>(null);
   const attemptControllerRef = useRef<AbortController | null>(null);
@@ -144,6 +147,9 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
     };
     queueMicrotask(refresh);
     const onStorage = (event: StorageEvent) => {
+      if (event.key === TESTNET_RESET_STORAGE_KEY) {
+        setResetEpochVersion((v) => v + 1);
+      }
       if (source && event.key === paymentAttemptStorageKey(source)) {
         setAttemptOutcome(null);
         refresh();
@@ -473,9 +479,18 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
       {attempt.status === "invalid" ? (
         <div className="recipient-readiness__result" data-tone="error" role="alert"><strong>Stored attempt needs investigation</strong><p>{attempt.message}</p></div>
       ) : attempt.status === "stored" ? (
-        <>
-          <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite">
-            <strong>{attemptOutcome?.status === "verified" ? attempt.attempt.operationType === "create_account" ? "Account creation verified on Testnet" : "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
+        (() => {
+          void resetEpochVersion;
+          const resetEpoch = readObservedTestnetEpoch(browserStorage());
+          const preResetAttempt = isFromBeforeReset({ createdAt: attempt.attempt.createdAt }, resetEpoch);
+          return <>
+          <div className="recipient-readiness__result" data-tone={attemptOutcome?.status === "verified" ? "positive" : "warning"} role="status" aria-live="polite" data-pre-reset={preResetAttempt ? "true" : undefined}>
+            <strong>{preResetAttempt ? "From before the reset" : attemptOutcome?.status === "verified" ? attempt.attempt.operationType === "create_account" ? "Account creation verified on Testnet" : "Payment verified on Testnet" : attemptOutcome?.status === "failed" ? "Transaction failed on Testnet" : attemptOutcome?.status === "expired" ? "Signed attempt expired without settlement" : attempt.attempt.broadcastRequested ? "Submission requested · result uncertain" : "Signed · not submitted"}</strong>
+            {preResetAttempt && (
+              <p role="alert" data-testid="attempt-pre-reset-notice">
+                This saved attempt is from before the reset and cannot be submitted on the new Testnet. Check its exact hash to confirm it never settled, then clear it to continue. Feyo kept your other saved data; review it on <Link href="/app/privacy">Privacy &amp; saved data</Link>.
+              </p>
+            )}
             <p>{attempt.attempt.operationType === "create_account" ? "Saved account creation:" : "Saved payment:"} {stroopsToXlm(attempt.attempt.amountStroops)} {assetLabel(attempt.attempt.asset ?? { type: "native", code: "XLM" })} to <code>{attempt.attempt.destination}</code>.</p>
             {attempt.attempt.memo && <p>Memo: {attempt.attempt.memo.type === "text" ? `Text: ${attempt.attempt.memo.value}` : `ID: ${attempt.attempt.memo.value}`}</p>}
             <p>Maximum network fee bid: {stroopsToXlm(attempt.attempt.feeStroops)} XLM. The fee actually charged may be lower. Expires: {formatUnix(attempt.attempt.maxTime)}.</p>
@@ -505,7 +520,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
             )}
             <div className="unsigned-preview__review">
               <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(false)}>{attemptBusy ? "Checking…" : "Check exact hash"}</button>
-              {attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
+              {!preResetAttempt && attemptOutcome?.status !== "verified" && attemptOutcome?.status !== "failed" && attemptOutcome?.status !== "mismatched" && attemptOutcome?.status !== "expired" && (
                 <button className="recipient-readiness__retry" type="button" disabled={attemptBusy} onClick={() => void checkAttempt(true)}>{attempt.attempt.broadcastRequested ? "Retry same signed envelope" : "Submit signed payment"}</button>
               )}
               {(attemptOutcome?.status === "verified" || attemptOutcome?.status === "failed" || attemptOutcome?.status === "expired") && (
@@ -515,7 +530,8 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
             <p className="recipient-readiness__caveat">The signed XDR is kept in this browser until you clear a resolved attempt. Never use a shared browser for this step.</p>
           </div>
           {verifiedAttemptEvidence && <VerifiedPaymentReceipt key={`${verifiedAttemptEvidence.transactionHash}:${verifiedAttemptEvidence.verifiedAt}`} evidence={verifiedAttemptEvidence} />}
-        </>
+        </>;
+        })()
       ) : null}
 
       {historyFeedback && <p role="status" aria-live="polite">{historyFeedback}</p>}

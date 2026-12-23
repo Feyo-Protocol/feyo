@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #226 Testnet reset detection and start-again recovery (Stellar Wave, Queen-tech-dev)
+
+- Branch `feat/testnet-reset` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
+- **Feature 1 (Detect a reset):** Added `src/lib/stellar/testnet-reset.ts` comparing live Horizon root data (`network_passphrase`, `history_latest_ledger`, `history_elder_ledger`, and recorded ledger hash continuity) against browser-recorded observations (`feyo.testnet.network-epoch.v1`, registered in `src/lib/privacy.ts`). Unfunded accounts (404) and Horizon outages never cause false alarms. Added `src/components/reliability/TestnetResetNotice.tsx` (mounted in `Workspace.tsx` and `ReceiptCheck.tsx`) linking to the Stellar Testnet reset docs/announcements.
+- **Feature 2 (Start again & safe data handling):** Displays the "Start again" checklist (re-fund with Friendbot, re-add trustlines, review/clear local data via `/app/privacy`, and note that recipient addresses still work though accounts may not exist yet). Never deletes user data automatically. Blocks submitting pre-reset saved attempts in `payment-attempt.ts`, `claim-attempt.ts`, and `UnsignedPaymentPreview.tsx` (0 POSTs sent), and marks pre-reset saved attempts, payment history receipts (`PaymentHistoryPanel.tsx`), and receipt checks (`ReceiptCheck.tsx`) as `"from before the reset"` instead of `"not found"` or `"failed"`.
+- **Tests:** Added `tests/testnet-reset.test.ts` and `tests/browser/testnet-reset.spec.mjs`. No live wallet, Mainnet action, or deployment occurred.
+- **Maintainer follow-up before merge:** every flow that can resend a saved transaction (payment, claim, batch, path, trustline, refundable, shared/contract) now refuses one from before the reset. Checking an old attempt still reads the ledger, so it can be proven expired and cleared instead of blocking the account. A Horizon server that is only slightly behind is no longer reported as a reset. The check runs after a wallet connects, not on page load.
+
 ## 2026-12-23 — Issue #225 refundable claimable-balance payments and take-back (Stellar Wave, Queen-tech-dev)
 
 - Branch `feat/refundable-payment` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
