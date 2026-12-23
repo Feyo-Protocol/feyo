@@ -102,4 +102,9 @@ export interface WalletAdapter {
     review: import("../lib/stellar/trustline").ReviewedTrustline,
     options: import("./payment-signing").SigningOptions & { fetchImpl?: typeof fetch }
   ): Promise<{ ok: true; signedXdr: string } | { ok: false; code: string; message: string }>;
+  /** Refundable claimable-balance payment signing; never submits. */
+  signReviewedRefundable?(
+    review: import("../lib/stellar/refundable-payment").ReviewedRefundablePayment,
+    options: { approved?: boolean; signal?: AbortSignal; fetchImpl?: typeof fetch; now?: () => Date }
+  ): Promise<import("../lib/stellar/refundable-payment").RefundableResult<string>>;
 }
