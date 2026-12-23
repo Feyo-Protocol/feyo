@@ -12,6 +12,8 @@ export interface StatementEntry {
   /** Signed integer stroops; positive is credit, negative is debit. */
   deltaStroops: bigint;
   details: string;
+  /** Horizon operation id (TOID) when the entry came from an effect. */
+  operationId?: string;
 }
 export interface StatementUnknownEffect {
   id: string;
@@ -171,7 +173,7 @@ export function parseStatementEffects(rows: unknown[], source: string, understoo
       const add = (asset: StatementAsset, delta: bigint, details = type) => {
         // Issuer credit issuance is not held in its own trustline.
         if (asset.type === "issued" && asset.issuer === source) return;
-        deltas.push({ id: id + ":" + deltas.length, createdAt: at, operation: type, asset, deltaStroops: delta, details });
+        deltas.push({ id: id + ":" + deltas.length, createdAt: at, operation: type, asset, deltaStroops: delta, details, operationId: opId(row) });
       };
       if (type === "account_created") add(native, amount(row.starting_balance));
       else if (type === "account_credited" || type === "account_debited") add(assetFields(row), (type === "account_debited" ? -BigInt(1) : BigInt(1)) * amount(row.amount));

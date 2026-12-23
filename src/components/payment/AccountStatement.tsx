@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { fetchAccountStatement, statementCsv, stroopsToAmount, type StatementReport } from "../../lib/stellar/statement";
+import { labelStorageKey, labelTotals, labeledStatementCsv, parseLabelStore } from "../../lib/payments/transaction-labels";
 
 export function AccountStatement({ account }: { account: string }) {
   const [start, setStart] = useState("");
@@ -20,9 +21,12 @@ export function AccountStatement({ account }: { account: string }) {
     if (result.ok) setReport(result.value); else setMessage(result.message);
   }
   function cancel() { active.current?.abort(); setBusy(false); setMessage("Statement request cancelled."); }
-  function download() {
+  function download(labeled = false) {
     if (!report) return;
-    const url = URL.createObjectURL(new Blob([statementCsv(report.statement)], { type: "text/csv;charset=utf-8" }));
+    const csv = labeled
+      ? labeledStatementCsv(report.statement, parseLabelStore(window.localStorage.getItem(labelStorageKey(account))))
+      : statementCsv(report.statement);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = "feyo-testnet-statement-" + report.start + "-" + report.end + ".csv";
     anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -48,7 +52,13 @@ export function AccountStatement({ account }: { account: string }) {
       <h3>Entries ({report.statement.entries.length})</h3>
       {report.statement.entries.slice(0, 50).map((x,i) => <p key={i}>{x.createdAt} · {x.operation} · {stroopsToAmount(x.deltaStroops)} {x.asset.code} {x.asset.type === "issued" ? x.asset.issuer : x.asset.type === "pool" ? x.asset.poolId : ""}</p>)}
       {report.statement.entries.length > 50 && <p>First 50 entries shown; CSV contains every entry.</p>}
-      <button type="button" className="refresh-button" onClick={download}>Download statement CSV</button>
+      <h3>Totals by label</h3>
+      <p>Labels and notes are stored in this browser only and are not on the ledger. Unlabeled movements appear as No label, so these totals match the statement above.</p>
+      <table><thead><tr><th>Label</th><th>Asset</th><th>Money in</th><th>Money out</th><th>Movements</th></tr></thead>
+      <tbody>{labelTotals(report.statement, parseLabelStore(window.localStorage.getItem(labelStorageKey(account)))).map((total, i) =>
+        <tr key={i}><td>{total.label}</td><td>{total.asset.code}{total.asset.type === "issued" ? ` (${total.asset.issuer})` : total.asset.type === "pool" ? ` (${total.asset.poolId})` : ""}</td><td>{stroopsToAmount(total.moneyInStroops)}</td><td>{stroopsToAmount(total.moneyOutStroops)}</td><td>{total.count}</td></tr>)}</tbody></table>
+      <button type="button" className="refresh-button" onClick={() => download()}>Download statement CSV</button>
+      <button type="button" className="refresh-button" onClick={() => download(true)}>Download CSV with labels</button>
     </section>}
   </section>;
 }
