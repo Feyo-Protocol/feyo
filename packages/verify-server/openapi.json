@@ -158,6 +158,122 @@
           }
         }
       }
+    },
+    "/v1/verify/batch": {
+      "post": {
+        "summary": "Verify up to 50 Testnet payments in one request",
+        "description": "Results come back in input order, one per payment. A 200 here only means the batch was processed; each result's own status says whether that payment verified. The same transaction twice is marked duplicate, unfinished items after the total time limit are could_not_check, and one bad item never fails the others.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "batch_complete: one result per payment, in input order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchVerifyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid batch envelope: not an object, unknown field, payments not an array, empty, or more than 50 payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method not allowed; use POST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "content type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate limited; a batch counts once per item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Prometheus metrics (only when enabled with FEYO_METRICS=1)",
+        "description": "Request counts, result counts by status, Horizon error counts and a request duration histogram. Labels never contain addresses, hashes or amounts. Answers 404 when metrics are not enabled.",
+        "responses": {
+          "200": {
+            "description": "Prometheus text exposition format",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "metrics are not enabled on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "method not allowed; use GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -221,6 +337,88 @@
               "issuer": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "BatchVerifyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "payments"
+        ],
+        "properties": {
+          "payments": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/VerifyRequest"
+            }
+          }
+        }
+      },
+      "BatchVerifyResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "network",
+          "results",
+          "summary"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "batch_complete"
+            ]
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "status"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "verified",
+                    "not_found",
+                    "failed",
+                    "mismatched",
+                    "invalid_request",
+                    "unavailable",
+                    "malformed",
+                    "duplicate",
+                    "could_not_check"
+                  ]
+                },
+                "duplicateOf": {
+                  "type": "integer",
+                  "description": "For duplicate results, the index of the first occurrence."
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
             }
           }
         }
