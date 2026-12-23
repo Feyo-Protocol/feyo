@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createVerifiedTestnetReceipt, shareableTestnetReceipt } from "../../lib/payments/receipt";
 import { receiptFragment } from "../../lib/payments/receipt-link";
+import { shareOrCopy } from "../../lib/payments/share";
 import { receiptLiveCheckUrl } from "../../lib/payments/bulk-receipts";
 import { parseStellarDestination } from "../../lib/stellar/address";
 import { PaymentQr } from "./PaymentQr";
@@ -57,6 +58,20 @@ export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPa
     }
   }
 
+  async function shareReceiptLink() {
+    if (!fragment) return;
+    const request = ++copyRequest.current;
+    setCopyFeedback("");
+    const receiptUrl = window.location.origin + "/app/receipt" + fragment;
+    const result = await shareOrCopy({
+      title: "Feyo Testnet payment receipt",
+      url: receiptUrl,
+      copyValue: receiptUrl,
+      copyLabel: "Receipt link",
+    });
+    if (request === copyRequest.current) setCopyFeedback(result.message);
+  }
+
   return (
     <section className="verified-receipt printable-receipt" aria-label="Verified Testnet payment receipt" data-testid="verified-receipt">
       <p className="verified-receipt__eyebrow">INDEPENDENT LEDGER EVIDENCE</p>
@@ -96,6 +111,7 @@ export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPa
         <p><a href={ledgerUrl} target="_blank" rel="noopener noreferrer">Open public Testnet ledger record (opens in a new tab)</a></p>
         <div className="sent-request-actions">
           <button className="verified-receipt__copy" type="button" onClick={() => void copyReceipt()}>Copy shareable receipt</button>
+          {fragment && <button className="verified-receipt__copy" type="button" onClick={() => void shareReceiptLink()}>Share</button>}
           {fragment && <button className="verified-receipt__copy" type="button" onClick={() => void copyReceipt(true)}>Copy receipt link</button>}
           <button className="verified-receipt__copy" type="button" onClick={() => window.print()}>Print receipt</button>
         </div>

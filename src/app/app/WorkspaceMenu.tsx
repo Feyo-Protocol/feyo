@@ -19,6 +19,7 @@ const pages = [
   { group: "Get paid", name: "Donations", path: "/app/donate" },
   { group: "Check", name: "Transaction inspector", path: "/app/inspect" },
   { group: "Check", name: "Receipt verification", path: "/app/receipt" },
+  { group: "Check", name: "Open shared link", path: "/app/share" },
   { group: "Check", name: "Service status", path: "/app/status" },
   { group: "Account", name: "Activity", path: "/app/activity" },
   { group: "Account", name: "Assets", path: "/app/assets" },
