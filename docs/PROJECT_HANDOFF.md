@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #206 sales counter screen with daily summary
+
+- Branch `feat/sales-counter-daily-summary-206` is based on upstream `main` at `9fbaeac`.
+- Adds `/app/counter` (`src/app/app/counter/page.tsx`, `src/app/app/counter/SalesCounter.tsx`) and pure exact-stroop domain logic in `src/lib/payments/sales-counter.ts`.
+- Supports one-time recipient + asset setup (`feyo.testnet.counter-setup.v1`), large touch-friendly number pad, full-screen dark-on-light QR code, live incoming payment watching via `src/lib/stellar/payment-watcher.ts`, explicit lost-connection reporting (never leaving "waiting" visible when disconnected), reload persistence of active sales (`feyo.testnet.counter-sales.v1`), 1-to-1 operation ID claiming so one payment can never complete two equal sales, ledger verification via `verifyTestnetPaymentWithTimeout` / `isVerifiedTestnetPaymentEvidence`, and a daily summary keeping verified, unverified and cancelled totals strictly apart with formula-safe CSV export.
+- Registered `/app/counter` in `src/app/app/WorkspaceMenu.tsx` and the `sales-counter` storage category in `src/lib/privacy.ts`.
+- No live Mainnet funds, custody, wallet signing, or new dependencies were added. All tests use deterministic fixtures.
+
 ## 2026-12-22 — Issue #159 MCP transaction explanation and account activity (PR #217)
 
 - Branch `Jiggyfavour001/feyo:feat/mcp-explain-activity` is based on upstream `main` at `13f519e47463db56664dbaf7dcaf31876b73ab9b`. Commit `e5d927e1c6d546ef58cc9e542d1d87931dfa46db` is pushed; upstream PR #217 is open against `Feyo-Protocol/feyo:main`, not merged or deployed.

@@ -388,3 +388,63 @@
   .privacy-confirm { justify-content: flex-start; }
   .privacy-confirm p { text-align: left; }
 }
+
+/* Sales counter screen and daily summary (#206). */
+.counter-shell { padding-bottom: 36px; }
+.counter-heading { padding-bottom: 18px; }
+.counter-pad-card, .counter-summary-card, .counter-fullscreen-sale { width: 100%; max-width: 620px; margin: 16px auto; overflow-wrap: anywhere; }
+.counter-setup-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.counter-setup-line { margin: 0; font-size: .86rem; }
+.counter-setup-form h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.counter-keypad-section { display: grid; min-width: 0; gap: 14px; margin-top: 16px; }
+.counter-amount-display { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 10px; padding: 10px 14px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface-soft); }
+.counter-amount-input { width: 100%; flex: 1 1 0%; min-width: 0; border: 0; background: transparent; color: var(--foreground); font-size: clamp(1.75rem, 7vw, 2.4rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.counter-amount-input:focus { outline: none; }
+.counter-amount-display:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(21, 215, 160, .2); }
+.counter-amount-unit { flex: 0 0 auto; color: var(--muted); font-size: 1rem; font-weight: 800; }
+.counter-keypad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.counter-key { min-height: 60px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-soft); color: var(--foreground); font: inherit; font-size: 1.45rem; font-weight: 750; cursor: pointer; touch-action: manipulation; }
+.counter-key:hover { background: var(--surface-hover); border-color: var(--control-line); }
+.counter-key:active { transform: scale(.98); }
+.counter-pad-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.counter-clear-button { min-height: 54px; padding-inline: 18px; font-size: .85rem; }
+.counter-charge-button { min-height: 54px; margin-top: 0; justify-content: center; font-size: 1rem; }
+.counter-fullscreen-sale { display: grid; gap: 16px; min-height: min(680px, calc(100dvh - 120px)); align-content: start; }
+.counter-sale-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.counter-sale-amount { margin: 0; font-size: clamp(1.9rem, 8vw, 2.75rem); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.counter-state-pill { padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.counter-state-pill.verified { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-text); }
+.counter-state-pill.possible_match { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn-text); }
+.counter-state-pill.waiting, .counter-state-pill.unverified { border-color: var(--line-strong); background: var(--surface-soft); color: var(--text-strong); }
+.counter-state-pill.cancelled { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger-text); }
+.counter-banner { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; background: var(--surface-soft); }
+.counter-banner strong { font-size: .92rem; }
+.counter-banner p { margin: 0; font-size: .8rem; line-height: 1.5; }
+.counter-banner.waiting { border-color: var(--line-strong); border-left-color: var(--accent); }
+.counter-banner.warning { border-color: var(--warn-line); border-left-color: var(--warn-strong); background: var(--warn-bg); color: var(--warn-text); }
+.counter-banner.danger { border-color: var(--danger-line); border-left-color: var(--danger-strong); background: var(--danger-bg); color: var(--danger-text); }
+.counter-banner.verified { border-color: var(--ok-line); border-left-color: var(--ok-strong); background: var(--ok-bg); color: var(--ok-text); }
+.counter-banner-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; }
+.counter-banner-actions .create-draft-button { margin-top: 0; justify-content: center; }
+.counter-qr-stage { display: grid; justify-items: center; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff; color: #0b1426; }
+.counter-qr-stage svg { width: min(320px, 78vw); height: auto; }
+.counter-qr-caption { margin: 0; color: #334155; text-align: center; }
+.counter-qr-caption code { color: #0b1426; }
+.counter-sale-footer-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--line); }
+.counter-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.counter-summary-tile { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+.counter-summary-tile h3 { margin: 0; font-size: .78rem; }
+.counter-summary-tile.verified { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-text); }
+.counter-summary-tile.unverified { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn-text); }
+.counter-summary-tile.cancelled { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger-text); }
+.counter-summary-totals { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.counter-summary-empty { margin: 0; font-size: .9rem; font-weight: 700; }
+.counter-sales-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.counter-sale-row { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+.counter-sale-row-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.counter-sale-time { color: var(--muted); font-size: .74rem; }
+.counter-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) {
+  .counter-summary-grid { grid-template-columns: 1fr; }
+  .counter-key { min-height: 56px; }
+}

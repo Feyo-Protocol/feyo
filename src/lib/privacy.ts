@@ -18,6 +18,7 @@ export type PrivacyStorageCategoryId =
   | "contract-tokens"
   | "sent-requests"
   | "bill-splits"
+  | "sales-counter"
   | "watched-accounts"
   | "preferences"
   | "unclassified";
@@ -49,6 +50,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
   { id: "sent-requests", label: "Sent payment requests", description: "Requests you created, with their recipient, exact amount and optional expiry. Deleting them does not cancel a link someone already has.", prefixes: ["feyo.testnet.sent-requests.v1"] },
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
+  { id: "sales-counter", label: "Sales counter", description: "Counter recipient setup, active sale and local daily sales summary.", prefixes: ["feyo.testnet.counter-setup.v1", "feyo.testnet.counter-sales.v1"] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
 ];
@@ -78,6 +80,16 @@ function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly st
   if (keys.length === 0) return 0;
   // The balance snapshot belongs to the watched list; count accounts, not storage keys.
   if (category.id === "watched-accounts") keys = [keys.find(key => key === watchedAccountsKey) ?? keys[0]];
+  if (category.id === "sales-counter") {
+    const salesKey = keys.find(key => key === "feyo.testnet.counter-sales.v1");
+    if (salesKey) {
+      try {
+        const parsed: unknown = JSON.parse(storage.getItem(salesKey) ?? "");
+        if (isRecord(parsed) && Array.isArray(parsed.sales)) return parsed.sales.length + (keys.length > 1 ? 1 : 0);
+      } catch { /* fall through */ }
+    }
+    return keys.length;
+  }
   if (keys.length > 1 || category.id === "attempts" || category.id === "passkey-wallet" || category.id === "preferences") return keys.length;
   const raw = storage.getItem(keys[0]);
   if (raw === null) return 0;

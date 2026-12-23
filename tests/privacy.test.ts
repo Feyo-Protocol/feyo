@@ -52,6 +52,7 @@ test("the privacy page counts every known category and includes unknown Feyo key
   storage.setItem("feyo.unknown.v1", "record");
   storage.setItem("feyo.testnet.sent-requests.v1", JSON.stringify({ version: 1, requests: [{}, {}] }));
   storage.setItem("feyo.testnet.bill-splits.v1", JSON.stringify({ version: 1, splits: [{}] }));
+  storage.setItem("feyo.testnet.counter-sales.v1", JSON.stringify({ version: 1, activeSaleId: null, sales: [{}, {}] }));
   storage.setItem("feyo.testnet.watched-accounts.v1", JSON.stringify([{}, {}, {}]));
   storage.setItem("feyo.testnet.watch-snapshot.v1", JSON.stringify([{}, {}, {}]));
   const snapshot = readPrivacyStorageSnapshot(storage);
@@ -60,6 +61,7 @@ test("the privacy page counts every known category and includes unknown Feyo key
   assert.equal(snapshot.categories.find(category => category.id === "unclassified")?.count, 1);
   assert.equal(snapshot.categories.find(category => category.id === "sent-requests")?.count, 2);
   assert.equal(snapshot.categories.find(category => category.id === "bill-splits")?.count, 1);
+  assert.equal(snapshot.categories.find(category => category.id === "sales-counter")?.count, 2);
   assert.equal(snapshot.categories.find(category => category.id === "watched-accounts")?.count, 3);
   assert.ok(snapshot.categories.every(category => category.label && category.description));
 });
