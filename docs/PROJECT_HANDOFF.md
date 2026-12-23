@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #224 "Pay me" profile page and home-domain proof (Stellar Wave, Queen-tech-dev)
+
+- Branch `feat/pay-me-profile` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
+- **Feature 1 (Profile link):** Added `src/lib/payments/pay-me-profile.ts` and `/app/pay-me` (`src/app/app/pay-me/page.tsx`, `PayMeProfile.tsx`, registered in `WorkspaceMenu.tsx` and linked from `PaymentRequests.tsx`). Profiles encode a display name, full G/M Stellar address, accepted assets (XLM and/or exact issued assets with full issuers), and optional note strictly after `#` (`#profile=...&checksum=...`) so profile data is never sent to Feyo's server. Changed, damaged, oversized, or secret-bearing links return clear errors. Choosing an asset and amount opens the normal `/app/requests#...` review flow; old v1/v2/v3 request links remain unchanged.
+- **Feature 2 (Domain proof):** Added `checkAccountHomeDomain`, `listsAccountInToml`, and `describeAccountDomainProof` in `src/lib/stellar/asset-domain.ts`, reusing `isAcceptableHomeDomain`, `hasPunycodeLabel`, `allowsAssetInformationDomain`, and the SEP-1 `stellar.toml` resolver. Shows `"this domain lists this account"` next to the display name only when the account's `home_domain` `stellar.toml` lists the account in `ACCOUNTS`, and `"name not checked"` otherwise with distinct details for wrong domain, unreachable domain, and no domain, plus a punycode lookalike warning when `xn--` labels appear.
+- **Tests:** Added `tests/pay-me-profile.test.ts` and `tests/browser/pay-me-profile.spec.mjs`. No live wallet, Mainnet action, or deployment occurred.
+
 ## 2026-12-23 — Issue #223 PWA share out and share target (Stellar Wave, Queen-tech-dev)
 
 - Branch `feat/share-sheet` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
