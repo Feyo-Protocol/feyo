@@ -19,6 +19,8 @@ import {
 import { VerifiedPaymentReceipt } from "@/components/payment/VerifiedPaymentReceipt";
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
 import { StatusLink } from "@/components/reliability/StatusLink";
+import { TestnetResetNotice } from "@/components/reliability/TestnetResetNotice";
+import { readObservedTestnetEpoch } from "@/lib/stellar/testnet-reset";
 import { PaymentQr } from "@/components/payment/PaymentQr";
 import { SensitiveAmount } from "@/components/privacy/SensitiveAmount";
 
@@ -53,6 +55,7 @@ export default function ReceiptCheck() {
         </nav>
         <span className="network-pill">Stellar Testnet</span>
       </header>
+      <TestnetResetNotice />
       {fragment !== null && (
         fragment === "" ? (
           <PanelBoundary title="Bulk receipt check">
@@ -326,7 +329,16 @@ function Claim({ fragment }: { fragment: string }) {
               ? "Could not check with Horizon. Please retry."
               : result.status === "mismatched"
                 ? "Payment mismatch. Check the claimed details."
-                : result.message)}
+                : result.status === "not_found" &&
+                    (() => {
+                      try {
+                        return !!readObservedTestnetEpoch(window.localStorage)?.resetDetectedAt;
+                      } catch {
+                        return false;
+                      }
+                    })()
+                  ? "This receipt may be from before the reset — Stellar Testnet resets erase earlier transactions."
+                  : result.message)}
         </p>
         {result && result !== "checking" && result.status === "unavailable" && <StatusLink />}
         <p><Link href="/app/receipt">Check many receipts</Link></p>

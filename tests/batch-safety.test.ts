@@ -140,6 +140,10 @@ test("recovery is read-only; original exact hash is checked before any identical
   };
   const common = { storage: f.store, source, now, withLock: lock, fetchImpl };
   assert.equal((await reconcilePersistedTestnetPaymentBatchAttempt(common)).status, "pending"); assert.equal(posts, 0);
+  f.store.setItem("feyo.testnet.network-epoch.v1", JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+  const preReset = await submitPersistedTestnetPaymentBatchAttempt({ ...common, confirmWallet: async () => true });
+  assert.equal(preReset.status, "blocked"); assert.match(preReset.status === "blocked" ? preReset.message : "", /before the reset/); assert.equal(posts, 0);
+  f.store.removeItem("feyo.testnet.network-epoch.v1"); calls.length = 0;
   const first = await submitPersistedTestnetPaymentBatchAttempt({ ...common, confirmWallet: async () => true });
   assert.equal(first.status, "verified"); assert.equal(posts, 1);
   assert.equal(calls[0], `GET https://horizon-testnet.stellar.org/transactions/${f.attempt.transactionHash}`);

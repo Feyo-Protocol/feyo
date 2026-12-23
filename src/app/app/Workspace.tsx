@@ -6,6 +6,7 @@ import { FundAccount, GettingStarted, ReceiveAccount, type PaymentProgress } fro
 import { useStoredTools, StoredAttemptNotice } from "@/components/payment/StoredTools";
 import { PanelBoundary } from "@/components/reliability/PanelBoundary";
 import { StatusLink } from "@/components/reliability/StatusLink";
+import { TestnetResetNotice } from "@/components/reliability/TestnetResetNotice";
 import { DeferredPanel } from "@/components/payment/DeferredPanel";
 
 import Link from "next/link";
@@ -345,6 +346,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
       </section>
 
+      <TestnetResetNotice check={!!activeAddress} />
       <StoredAttemptNotice present={storedTools.any} />
       <PanelBoundary title="Getting started"><GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} /></PanelBoundary>
       <Link href="/app/receive">Receive Testnet assets</Link>

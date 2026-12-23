@@ -62,6 +62,13 @@ test("caller-supplied payment kind cannot change broadcast or resolution paths",
   assert.equal(readExtendedAttempt(f.options.storage, f.source).status, "stored");
 });
 
+test("a shared authorization from before a Testnet reset is never sent", async () => {
+  const f = fixture(), saved = await persistExtendedAttempt(f.pkg, f.copies, f.options);
+  f.values.set("feyo.testnet.network-epoch.v1", JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+  await assert.rejects(submitExtended(saved, { ...f.options, signer: f.source, confirmWallet: async () => true }), /before the reset/);
+  assert.equal(f.state.posts, 0);
+});
+
 test("failed durable broadcast-intent write never sends and uncertain provider results preserve the original hash", async () => {
   const f = fixture(), saved = await persistExtendedAttempt(f.pkg, f.copies, f.options);
   const storage = { ...f.options.storage, setItem: () => { throw Error("Storage full"); } };

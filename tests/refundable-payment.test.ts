@@ -312,6 +312,13 @@ test("saved attempt protects against sending twice", async () => {
   assert.equal(duplicateSave.ok, false);
   if (!duplicateSave.ok) assert.match(duplicateSave.message, /avoid sending twice/i);
 
+  storage.setItem("feyo.testnet.network-epoch.v1", JSON.stringify({ version: 1, networkPassphrase: "Test SDF Network ; September 2015", highestLedger: 1, observedAt: "2100-01-01T00:00:00Z", resetDetectedAt: "2100-01-01T00:00:00Z" }));
+  const preReset = await submitPersistedRefundableAttempt(saved.value, { storage, fetchImpl, confirmWallet: async () => true, now: () => NOW_DATE, withLock: fakeLock });
+  assert.equal(preReset.status, "blocked");
+  assert.match(preReset.status === "blocked" ? preReset.message : "", /before the reset/);
+  assert.equal(posts.length, 0);
+  storage.removeItem("feyo.testnet.network-epoch.v1");
+
   // First submission posts once; second submission while pending does NOT post again
   const firstSubmit = await submitPersistedRefundableAttempt(saved.value, {
     storage,

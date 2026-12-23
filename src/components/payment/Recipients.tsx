@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { saveRecipients } from "../../lib/payments/recipient-groups";
 import { announceRecipientChange, useContacts } from "./recipient-store";
 import {
@@ -12,6 +12,20 @@ import {
   type Contact,
 } from "../../lib/payments/contacts";
 import { isValidStellarDestinationAddress, parseStellarDestination } from "../../lib/stellar/address";
+import { readObservedTestnetEpoch, TESTNET_RESET_STORAGE_KEY } from "../../lib/stellar/testnet-reset";
+
+function subscribeResetKey(change: () => void) {
+  window.addEventListener("storage", change);
+  return () => window.removeEventListener("storage", change);
+}
+
+function readHasTestnetReset(): boolean {
+  try {
+    return !!readObservedTestnetEpoch(window.localStorage)?.resetDetectedAt;
+  } catch {
+    return false;
+  }
+}
 
 function MuxedAddressDetails({ address }: { address: string }) {
   const parsed = parseStellarDestination(address);
@@ -51,6 +65,8 @@ export function Recipients({
   choose: (address: string) => void;
 }) {
   const contacts = useContacts();
+  const hasTestnetReset = useSyncExternalStore(subscribeResetKey, readHasTestnetReset, () => false);
+  void TESTNET_RESET_STORAGE_KEY;
   const [label, setLabel] = useState("");
   const [message, setMessage] = useState("");
   const saved = contacts.find((c) => c.address === address);
@@ -101,6 +117,11 @@ export function Recipients({
           Only in this browser. Labels are personal notes and do not verify
           identity.
         </p>
+        {hasTestnetReset && (
+          <p className="field-help" data-testid="recipients-reset-note">
+            Recipient addresses still work after a Testnet reset, but those accounts may not exist on the new Testnet yet until funded.
+          </p>
+        )}
         <p>
           <Link href="/app/recipients" target="_blank">
             Import, export or group recipients (opens in a new tab)

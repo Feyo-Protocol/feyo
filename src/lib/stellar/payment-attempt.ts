@@ -23,6 +23,7 @@ import {
 import { hasOtherTestnetAttempt, paymentAttemptStorageKey } from "./attempt-keys";
 import { fetchTestnetAccountBalances } from "./account-balances";
 import { formatStroopsAsXlm } from "./spendable-xlm";
+import { isSavedAttemptFromBeforeReset } from "./testnet-reset";
 export { paymentAttemptStorageKey } from "./attempt-keys";
 const HASH = /^[0-9a-f]{64}$/;
 const INTEGER = /^[1-9]\d*$/;
@@ -522,6 +523,12 @@ async function submitUnderLock(
   if (stored.status !== "stored" || stored.attempt.attemptId !== attempt.attemptId ||
     stored.attempt.transactionHash !== attempt.transactionHash || stored.attempt.signedXdr !== attempt.signedXdr) {
     return { status: "blocked", message: "The saved attempt changed or is unavailable. Nothing was submitted." };
+  }
+  if (isSavedAttemptFromBeforeReset(options.storage, stored.attempt.createdAt)) {
+    return {
+      status: "blocked",
+      message: "This saved attempt is from before the reset and cannot be submitted on the new Testnet. Check its exact hash to confirm it never settled, then clear it.",
+    };
   }
   if (!(await options.confirmWallet())) return { status: "blocked", message: "The active wallet account or network changed. Nothing was submitted." };
   if (options.signal?.aborted) return { status: "blocked", message: "Submission was cancelled before a network request." };
