@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #204 statement balance chart and two-period comparison
+
+- Branch `feat/reports-balance-comparison-204` is based on upstream `main` at `9fbaeac`.
+- Adds exact-stroop reporting primitives in `src/lib/stellar/statement-reports.ts`, a zero-dependency step-function SVG chart (`src/components/payment/StatementBalanceChart.tsx`), and side-by-side two-period comparison (`src/components/payment/StatementComparison.tsx`) inside `AccountStatement.tsx`.
+- Uses strictly orthogonal SVG step paths (`M`/`H`/`V`), exact BigInt stroops for every total and difference, keyboard arrow/Home/End inspection, an accessible screen-reader summary + data table, non-hidden unreconciled warnings and closing discrepancy markers, and explicit warnings when comparing periods of different lengths.
+- Handles empty periods, single payments, and hundreds of payments cleanly in both light and dark themes at 390px viewport.
+- No new dependencies, custody, signing, or live Mainnet calls were added. All tests use deterministic fixtures.
+
 ## 2026-12-22 — Issue #159 MCP transaction explanation and account activity (PR #217)
 
 - Branch `Jiggyfavour001/feyo:feat/mcp-explain-activity` is based on upstream `main` at `13f519e47463db56664dbaf7dcaf31876b73ab9b`. Commit `e5d927e1c6d546ef58cc9e542d1d87931dfa46db` is pushed; upstream PR #217 is open against `Feyo-Protocol/feyo:main`, not merged or deployed.

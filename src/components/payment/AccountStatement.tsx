@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { fetchAccountStatement, statementCsv, stroopsToAmount, type StatementReport } from "../../lib/stellar/statement";
+import { StatementBalanceChart } from "./StatementBalanceChart";
+import { StatementComparison } from "./StatementComparison";
 
 export function AccountStatement({ account }: { account: string }) {
   const [start, setStart] = useState("");
@@ -30,16 +32,27 @@ export function AccountStatement({ account }: { account: string }) {
   return <section className="workspace-card" aria-label="Account statement" style={{overflowWrap:"anywhere"}}>
     <div className="card-heading"><div><p className="card-kicker">STATEMENT</p><h2>Account statement</h2></div></div>
     <p>A summary of Testnet ledger data, not a tax or audit document. Dates are UTC; end date is inclusive. Only the connected account is queried.</p>
-    <form onSubmit={generate}>
-      <label htmlFor="statement-start">Start date (UTC)</label><input id="statement-start" required type="date" value={start} onChange={e => { setStart(e.target.value); setReport(null); }} disabled={busy}/>
-      <label htmlFor="statement-end">End date (UTC)</label><input id="statement-end" required type="date" value={end} onChange={e => { setEnd(e.target.value); setReport(null); }} disabled={busy}/>
-      <button type="submit" className="refresh-button" disabled={busy}>Generate statement</button>
-      {busy && <button type="button" className="refresh-button" onClick={cancel}>Cancel</button>}
+    <form className="statement-form" onSubmit={generate}>
+      <div className="statement-date-pair">
+        <div>
+          <label htmlFor="statement-start">Start date (UTC)</label>
+          <input id="statement-start" required type="date" value={start} onChange={e => { setStart(e.target.value); setReport(null); }} disabled={busy}/>
+        </div>
+        <div>
+          <label htmlFor="statement-end">End date (UTC)</label>
+          <input id="statement-end" required type="date" value={end} onChange={e => { setEnd(e.target.value); setReport(null); }} disabled={busy}/>
+        </div>
+      </div>
+      <div className="statement-compare-actions">
+        <button type="submit" className="refresh-button" disabled={busy}>Generate statement</button>
+        {busy && <button type="button" className="refresh-button" onClick={cancel}>Cancel</button>}
+      </div>
     </form>
     {message && <p role="status">{message}</p>}
     {report && <section aria-label="Statement results">
       <p role="status">{report.statement.reconciled ? "Reconciled against observed ledger balance" : "Not reconciled — review differences and unknown effects"}</p>
       <p>Snapshot ledger {report.snapshotLedger}, closed at {report.snapshotAt}. Opening is reconstructed from account creation; historical closing is the observed snapshot minus later entries.</p>
+      <StatementBalanceChart report={report} />
       {report.statement.positions.map(p => <article key={p.asset.type === "pool" ? p.asset.poolId : p.asset.type === "issued" ? p.asset.code + p.asset.issuer : "XLM"}>
         <h3>{p.asset.code}</h3>{p.asset.type === "issued" && <p>Issuer: {p.asset.issuer}</p>}{p.asset.type === "pool" && <p>Pool: {p.asset.poolId}</p>}
         <dl><dt>Opening</dt><dd>{stroopsToAmount(p.openingStroops)}</dd><dt>Credits</dt><dd>{stroopsToAmount(p.creditsStroops)}</dd><dt>Debits (including fees)</dt><dd>{stroopsToAmount(p.debitsStroops)}</dd><dt>Closing from ledger snapshot</dt><dd>{stroopsToAmount(p.actualClosingStroops)}</dd><dt>Difference</dt><dd>{stroopsToAmount(p.differenceStroops)}</dd></dl>
@@ -50,5 +63,6 @@ export function AccountStatement({ account }: { account: string }) {
       {report.statement.entries.length > 50 && <p>First 50 entries shown; CSV contains every entry.</p>}
       <button type="button" className="refresh-button" onClick={download}>Download statement CSV</button>
     </section>}
+    <StatementComparison account={account} primaryReport={report} />
   </section>;
 }
