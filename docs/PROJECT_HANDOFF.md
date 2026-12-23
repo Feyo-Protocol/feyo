@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #204 balance chart and period comparison (Stellar Wave, BloosomNet)
+
+- Branch `feat/statement-charts` from upstream `main` `9fbaeac`. Assigned to @BloosomNet on 2026-12-23; contributor PR for review, not merged or deployed. Note: PR #219 by another contributor also targets #204; the maintainer chooses.
+- `src/lib/stellar/statement-chart.ts`: exact-stroop balance series (last point equals the statement closing balance), step-only SVG path (M/H/V, rounding only for drawing), exact two-period money in/out/fees comparison, and inclusive period lengths.
+- Statement panel: asset picker, accessible step chart (keyboard-focusable, labelled, table version for screen readers), a plain warning on the chart when the statement does not reconcile, empty/single/hundreds-of-movements handling, theme-aware colors, and a second-period comparison that marks different period lengths.
+- Validation actually run locally (Node 24.22.1; CI baseline 22.23.3): unit tests for closing-balance equality, step-only path at 0/1/500 movements and exact comparison; Playwright Chromium tests for table version, keyboard focus, comparison, 390px width and both themes; lint, docs checks, typecheck and build recorded in the PR. No live wallet, Mainnet action or deployment occurred.
+
 ## 2026-12-20 — Docker deployment stack, watcher health check, and fake-Horizon CI E2E (#158)
 
 - Branch `feat/docker-deploy-158` adds `packages/webhook-watcher/Dockerfile`, `packages/webhook-watcher/receiver-main.ts`, root `docker-compose.yml`, `scripts/test-docker-stack.mjs`, and `.github/workflows/docker.yml`.
