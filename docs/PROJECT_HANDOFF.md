@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #225 refundable claimable-balance payments and take-back (Stellar Wave, Queen-tech-dev)
+
+- Branch `feat/refundable-payment` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
+- **Feature 1 (Send refundable):** Added `src/lib/stellar/refundable-payment.ts` and `src/components/payment/RefundablePayments.tsx` (wired into `Workspace.tsx`, `StoredTools.tsx`, `wallet/types.ts`, `wallet/testnet-wallet.ts`, `attempt-keys.ts`, `privacy.ts`). Builds a Testnet `Operation.createClaimableBalance` for XLM or an issued asset with exactly two claimants: recipient (`Claimant.predicateBeforeAbsoluteTime`) and sender (`Claimant.predicateNot(before)`), verified by decoding the built XDR. Surfaces the 2-base-reserve XLM lock before signing, explains deadlines in the user's timezone alongside UTC (noting Stellar checks ledger close time), displays the decoded transaction-inspector claimants breakdown, and enforces explicit review, wallet signing, and saved-attempt double-send protection (`feyo.testnet.refundable-attempt.v1.<source>`).
+- **Transaction inspector:** Updated `src/lib/stellar/transaction-inspector.ts` (`describeClaimPredicate`) to render `createClaimableBalance` claimant predicates in plain words in the user's timezone instead of raw base64 XDR.
+- **Feature 2 (My sent payments & take back):** Lists sent refundable payments as `Waiting`, `Claimed`, or `Ready to take back`, never calling waiting payments "cancelled". Refuses reclaiming before the deadline with a clear reason (`canTakeBackRefundablePayment`), and runs post-deadline `"Take back"` actions through the existing #91 claim flow (`prepareClaim`, `signReviewedClaim`, `saveClaimAttempt`, `resolveClaimAttempt`).
+- **Tests:** Added `tests/refundable-payment.test.ts` and `tests/browser/refundable-payment.spec.mjs`. No live wallet, Mainnet action, or deployment occurred.
+
 ## 2026-12-23 — Issue #204 balance chart and period comparison (Stellar Wave, BloosomNet)
 
 - Branch `feat/statement-charts` from upstream `main` `9fbaeac`. Assigned to @BloosomNet on 2026-12-23; contributor PR for review, not merged or deployed. Note: PR #219 by another contributor also targets #204; the maintainer chooses.
