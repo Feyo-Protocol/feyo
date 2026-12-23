@@ -29,7 +29,7 @@ export default function Gallery() {
   useEffect(() => {
     let active = true;
     void verifyTestnetPayment({ network: "testnet", transactionHash: hash, source, destination,
-      amountStroops: 10_000_000n, asset: { type: "native", code: "XLM" } },
+      amountStroops: BigInt(10_000_000), asset: { type: "native", code: "XLM" } },
       { client: fakeClient, now: () => new Date("2026-11-20T10:01:00Z") }).then(result => {
         if (active && result.status === "verified") setVerified(paymentStatusFromVerifiedEvidence(result.evidence));
       });

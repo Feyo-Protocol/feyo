@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { createPublicKey, verify } from "node:crypto";
 import { createBotDeps, describeVerification, looksLikeSecret } from "../telegram-bot/bot";
 import { parseReceiptFragment } from "../../src/lib/payments/receipt-link";
