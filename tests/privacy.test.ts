@@ -54,8 +54,10 @@ test("the privacy page counts every known category and includes unknown Feyo key
   storage.setItem("feyo.testnet.bill-splits.v1", JSON.stringify({ version: 1, splits: [{}] }));
   storage.setItem("feyo.testnet.watched-accounts.v1", JSON.stringify([{}, {}, {}]));
   storage.setItem("feyo.testnet.watch-snapshot.v1", JSON.stringify([{}, {}, {}]));
+  storage.setItem("feyo.counter.v1", JSON.stringify({ config: { recipient: "public", asset: "XLM" }, activeSaleId: null, sales: [{}, {}] }));
   const snapshot = readPrivacyStorageSnapshot(storage);
   assert.equal(snapshot.available, true);
+  assert.equal(snapshot.categories.find(category => category.id === "sales-counter")?.count, 3);
   assert.equal(snapshot.categories.find(category => category.id === "contacts")?.count, 1);
   assert.equal(snapshot.categories.find(category => category.id === "unclassified")?.count, 1);
   assert.equal(snapshot.categories.find(category => category.id === "sent-requests")?.count, 2);

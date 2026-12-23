@@ -32,7 +32,7 @@ test("two equal sales and one payment complete only one sale (as possible_match)
   assert.equal(s2.ok, true);
   if (!s1.ok || !s2.ok) return;
 
-  let state: CounterState = {
+  const state: CounterState = {
     config: CONFIG,
     activeSaleId: s1.sale.id,
     sales: [s1.sale, s2.sale],
