@@ -19,6 +19,7 @@ export type PrivacyStorageCategoryId =
   | "sent-requests"
   | "bill-splits"
   | "watched-accounts"
+  | "transaction-labels"
   | "preferences"
   | "unclassified";
 
@@ -50,6 +51,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "sent-requests", label: "Sent payment requests", description: "Requests you created, with their recipient, exact amount and optional expiry. Deleting them does not cancel a link someone already has.", prefixes: ["feyo.testnet.sent-requests.v1"] },
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
+  { id: "transaction-labels", label: "Transaction labels and notes", description: "Private labels and notes you added to account movements. They exist only in this browser and are not on the ledger.", prefixes: ["feyo.testnet.transaction-labels.v1."] },
   { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
 ];
 
@@ -90,6 +92,7 @@ function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly st
     if (category.id === "history" && isRecord(parsed) && Array.isArray(parsed.entries)) return parsed.entries.length;
     if (category.id === "sent-requests" && isRecord(parsed) && Array.isArray(parsed.requests)) return parsed.requests.length;
     if (category.id === "bill-splits" && isRecord(parsed) && Array.isArray(parsed.splits)) return parsed.splits.length;
+    if (category.id === "transaction-labels" && isRecord(parsed) && isRecord(parsed.assignments)) return Object.keys(parsed.assignments).length;
     if ((category.id === "contract-tokens" || category.id === "watched-accounts") && Array.isArray(parsed)) return parsed.length;
   } catch { /* A damaged record still counts as saved data. */ }
   return 1;
