@@ -1,6 +1,6 @@
 import { allowsAssetInformationDomain } from "./asset-info-policy";
 import { StellarToml } from "@stellar/stellar-sdk";
-import { isValidStellarPublicKey } from "./address";
+import { isValidStellarPublicKey, parseStellarDestination } from "./address";
 import { STELLAR_TESTNET_HORIZON_URL } from "./network";
 
 /**
@@ -143,5 +143,202 @@ export function describeAssetDomainResult(result: AssetDomainResult, code: strin
       return { title: "Could not read the published information", detail: result.reason };
     case "cancelled":
       return { title: "Check cancelled", detail: "The asset or account changed before the check finished." };
+  }
+}
+
+export type AccountDomainProofResult =
+  | { status: "matched"; domain: string; punycode: boolean }
+  | { status: "not_listed"; domain: string; punycode: boolean }
+  | { status: "no_domain" }
+  | { status: "account_not_found" }
+  | { status: "unreachable"; domain?: string; punycode: boolean; reason: string }
+  | { status: "malformed"; domain?: string; punycode: boolean; reason: string }
+  | { status: "cancelled" };
+
+export interface AccountDomainProofOptions extends AssetDomainCheckOptions {
+  /** Override domain connection policy in deterministic unit tests. */
+  allowDomain?: (domain: string) => boolean;
+}
+
+/** Exact account public key match in a parsed SEP-1 `stellar.toml` `ACCOUNTS` list. */
+export function listsAccountInToml(
+  toml: unknown,
+  account: string,
+): { ok: true; listed: boolean } | { ok: false; reason: string } {
+  if (!isRecord(toml)) return { ok: false, reason: "The stellar.toml file is not a table." };
+  const accounts = toml.ACCOUNTS;
+  if (accounts === undefined) return { ok: true, listed: false };
+  if (!Array.isArray(accounts)) return { ok: false, reason: "ACCOUNTS in stellar.toml is not a list." };
+  return { ok: true, listed: accounts.some((entry) => entry === account) };
+}
+
+/**
+ * Checks whether a Stellar Testnet account sets a home_domain whose `stellar.toml`
+ * explicitly lists this account in `ACCOUNTS`. Reuses the same domain validation,
+ * punycode check, and SEP-1 TOML resolver as `checkAssetDomain`.
+ */
+export async function checkAccountHomeDomain(
+  address: string,
+  options: AccountDomainProofOptions = {},
+): Promise<AccountDomainProofResult> {
+  const { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const parsedAddress = parseStellarDestination(address);
+  if (!parsedAddress) {
+    return { status: "malformed", punycode: false, reason: "The Stellar address is not valid." };
+  }
+  const baseAddress = parsedAddress.baseAddress;
+  if (signal?.aborted) return { status: "cancelled" };
+
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  const base = options.horizonUrl ?? STELLAR_TESTNET_HORIZON_URL;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  let account: unknown;
+  try {
+    const response = await fetchImpl(`${base}/accounts/${baseAddress}`, {
+      headers: { Accept: "application/json" },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    if (response.status === 404) return signal?.aborted ? { status: "cancelled" } : { status: "account_not_found" };
+    if (!response.ok) {
+      return signal?.aborted
+        ? { status: "cancelled" }
+        : { status: "unreachable", punycode: false, reason: `Testnet Horizon answered with HTTP ${response.status}.` };
+    }
+    account = await response.json();
+  } catch {
+    return signal?.aborted
+      ? { status: "cancelled" }
+      : { status: "unreachable", punycode: false, reason: "Testnet Horizon could not be reached." };
+  }
+  if (signal?.aborted) return { status: "cancelled" };
+  if (!isRecord(account) || account.account_id !== baseAddress) {
+    return { status: "malformed", punycode: false, reason: "Testnet Horizon returned an unexpected account record." };
+  }
+
+  const domain = account.home_domain;
+  if (domain === undefined || domain === "") return { status: "no_domain" };
+  if (!isAcceptableHomeDomain(domain)) {
+    return {
+      status: "malformed",
+      punycode: false,
+      reason: "The account's home domain is not a plain domain name, so it was not fetched.",
+    };
+  }
+
+  const punycode = hasPunycodeLabel(domain);
+  const domainAllowed = options.allowDomain ?? allowsAssetInformationDomain;
+  if (!domainAllowed(domain)) {
+    return {
+      status: "unreachable",
+      domain,
+      punycode,
+      reason: "This home domain is not enabled by this site's browser connection policy.",
+    };
+  }
+
+  let toml: unknown;
+  try {
+    toml = await (options.resolveToml ?? defaultResolveToml)(domain, timeoutMs);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/invalid - Parsing error|exceeds allowed size/.test(message)) {
+      return signal?.aborted
+        ? { status: "cancelled" }
+        : {
+            status: "malformed",
+            domain,
+            punycode,
+            reason: /size/.test(message)
+              ? "The stellar.toml file is larger than the 100 KB SEP-1 limit."
+              : "The stellar.toml file is not valid TOML.",
+          };
+    }
+    return signal?.aborted
+      ? { status: "cancelled" }
+      : {
+          status: "unreachable",
+          domain,
+          punycode,
+          reason: "The stellar.toml file could not be downloaded over HTTPS in time.",
+        };
+  }
+  if (signal?.aborted) return { status: "cancelled" };
+
+  const match = listsAccountInToml(toml, baseAddress);
+  if (!match.ok) return { status: "malformed", domain, punycode, reason: match.reason };
+  return match.listed
+    ? { status: "matched", domain, punycode }
+    : { status: "not_listed", domain, punycode };
+}
+
+export interface AccountDomainProofDescription {
+  /** Exact short badge shown next to the profile display name. */
+  readonly badge: "this domain lists this account" | "name not checked";
+  /** Distinct status heading for matching, wrong, unreachable, no domain, etc. */
+  readonly statusLabel: string;
+  readonly detail: string;
+  readonly domain?: string;
+  readonly punycodeWarning?: string;
+}
+
+export function describeAccountDomainProof(
+  result: AccountDomainProofResult,
+): AccountDomainProofDescription {
+  const punycodeWarning =
+    "punycode" in result && result.punycode
+      ? "Lookalike domain warning: this domain uses an internationalised (xn--) punycode name, which can imitate another domain. Inspect it carefully."
+      : undefined;
+
+  switch (result.status) {
+    case "matched":
+      return {
+        badge: "this domain lists this account",
+        statusLabel: `Domain match (${result.domain})`,
+        detail: `${result.domain} — this domain lists this account in its stellar.toml. Anyone can own a domain, so still check the full Stellar address.`,
+        domain: result.domain,
+        ...(punycodeWarning ? { punycodeWarning } : {}),
+      };
+    case "not_listed":
+      return {
+        badge: "name not checked",
+        statusLabel: `Wrong domain (${result.domain})`,
+        detail: `The account sets ${result.domain} as its home domain, but ${result.domain}/.well-known/stellar.toml does not list this account.`,
+        domain: result.domain,
+        ...(punycodeWarning ? { punycodeWarning } : {}),
+      };
+    case "unreachable":
+      return {
+        badge: "name not checked",
+        statusLabel: result.domain ? `Unreachable domain (${result.domain})` : "Domain check unavailable",
+        detail: `Could not reach ${result.domain ?? "Testnet Horizon"}: ${result.reason}`,
+        ...(result.domain ? { domain: result.domain } : {}),
+        ...(punycodeWarning ? { punycodeWarning } : {}),
+      };
+    case "no_domain":
+      return {
+        badge: "name not checked",
+        statusLabel: "No home domain",
+        detail: "This Testnet account does not set a home domain, so the display name could not be checked against a domain.",
+      };
+    case "account_not_found":
+      return {
+        badge: "name not checked",
+        statusLabel: "Account not found on Testnet",
+        detail: "No funded account was found for this address on Stellar Testnet, so no home domain could be read.",
+      };
+    case "malformed":
+      return {
+        badge: "name not checked",
+        statusLabel: "Unreadable domain information",
+        detail: result.reason,
+        ...(result.domain ? { domain: result.domain } : {}),
+        ...(punycodeWarning ? { punycodeWarning } : {}),
+      };
+    case "cancelled":
+      return {
+        badge: "name not checked",
+        statusLabel: "Domain check cancelled",
+        detail: "The profile changed before the domain check finished.",
+      };
   }
 }

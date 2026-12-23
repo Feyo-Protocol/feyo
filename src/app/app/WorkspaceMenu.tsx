@@ -14,6 +14,7 @@ const pages = [
   { group: "Pay", name: "Batch payouts", path: "/app/batch" },
   { group: "Pay", name: "Split bill", path: "/app/split" },
   { group: "Get paid", name: "Payment requests", path: "/app/requests" },
+  { group: "Get paid", name: "Pay me profile", path: "/app/pay-me" },
   { group: "Get paid", name: "Receive", path: "/app/receive" },
   { group: "Get paid", name: "Invoices", path: "/app/invoice" },
   { group: "Get paid", name: "Donations", path: "/app/donate" },
