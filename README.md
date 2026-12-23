@@ -16,7 +16,7 @@ Integrating payments requires clear authorization, precise asset and amount hand
 
 Requests are reusable and do not authenticate a merchant or track a unique invoice. Check earlier payments before paying again. For feedback, describe the step that was unclear and the expected result in a [bug report](https://github.com/Feyo-Protocol/feyo/issues/new?template=bug_report.yml); never include secrets or signed XDR.
 
-**Branch verification:** [Live payment checks](docs/LIVE_PAYMENTS.md) exercised XLM and a test asset using temporary signers. The [local MCP server](packages/mcp-server/README.md) exposes four read-only tools. Receipt links disclose both addresses and require a fresh ledger check. See the [wallet guide](src/wallet/README.md) for experimental Scopuly support and the outstanding manual check.
+**Branch verification:** [Live payment checks](docs/LIVE_PAYMENTS.md) exercised XLM and a test asset using temporary signers. The [local MCP server](packages/mcp-server/README.md) exposes six read-only tools. Receipt links disclose both addresses and require a fresh ledger check. See the [wallet guide](src/wallet/README.md) for experimental Scopuly support and the outstanding manual check.
 
 **Release evidence:** [issued-asset implementation #59](https://github.com/Feyo-Protocol/feyo/pull/59) and [payment requests #61](https://github.com/Feyo-Protocol/feyo/pull/61) merged on 2026-12-12. [Merged-main CI](https://github.com/Feyo-Protocol/feyo/actions/runs/48936625909) passed 165 deterministic tests and 62 browser tests. The deployed request creator/review/import flow was observed without signing or submitting; it is not a funded request-flow test. [Independent review and live Testnet validation](https://github.com/Feyo-Protocol/feyo/issues/63) remain open.
 
@@ -58,7 +58,7 @@ On 2026-12-04, a user reviewed and signed a native-XLM payment in the wallet, th
 | MDX docs, search, and CI checks | Implemented | Developer documentation and automated validation |
 | Authorization model and execution contracts | In progress | Product and interface design, not an execution service |
 | Stellar transaction lifecycle | In progress | Native-XLM lifecycle has live Testnet evidence; issued-asset lifecycle has automated Testnet coverage, with no real-wallet transfer yet |
-| Public payment API and MCP payment tools | Planned | Developer and agent integrations |
+| Public payment API and MCP payment execution | Planned | Developer and agent integrations |
 | Nigerian bank payouts | Planned | Requires regulated providers and reviewed integrations |
 
 ## Local setup

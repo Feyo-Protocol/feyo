@@ -1,5 +1,17 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — Issue #159 MCP transaction explanation and account activity (PR #217)
+
+- Branch `Jiggyfavour001/feyo:feat/mcp-explain-activity` is based on upstream `main` at `13f519e47463db56664dbaf7dcaf31876b73ab9b`. Commit `e5d927e1c6d546ef58cc9e542d1d87931dfa46db` is pushed; upstream PR #217 is open against `Feyo-Protocol/feyo:main`, not merged or deployed.
+- Adds read-only Testnet MCP tools for local transaction/fee-bump XDR explanation and paginated account activity, reusing `inspectTransactionXdr` and `fetchActivityPage`. Tool descriptions document the input/output contract; inputs reject extra properties and bound XDR size, page size and cursor.
+- Never returns signatures. Memo and operation field text is bounded and marked as untrusted; secret-key-shaped text is redacted before serialization. Activity preserves unknown operations as "not explained" rows, includes malformed counts and exposes the next cursor.
+- Adds MCP-client fixture coverage and updates the MCP guide, package README, root README and architecture table. No network, wallet, signing or submission is used by tests.
+- Node 22.23.3 validation passed for the standalone MCP build/client/read-only-boundary tests (6/6), lint (zero errors; two existing warnings in unchanged workspace files), docs links (16 pages/43 links), docs search, Next type generation, TypeScript, production build and `git diff --check`. The docs search index was regenerated for the new MCP guide.
+- Root `npm test` completed with 584 passes, 11 failures and one skipped test. Failures are in unchanged API-reference line-ending, account-creation, playground-snippet, release-workflow, RPC-recorded-observation and webhook-watcher `fsync` tests. The browser suite was not run; this MCP-only change adds no browser UI. Exact-head GitHub Actions remain pending.
+- No live ledger request, external wallet, signing, Mainnet or deployment action was performed. The MCP test uses generated in-memory fixture keys and an injected Horizon fixture; no secret is logged or persisted.
+- GitHub Actions were queued on the initial PR head; the Vercel status requires deployment authorization and is not a test result. Check the final PR head's Actions before making any CI claim.
+- Upstream PR #168 also proposes this issue scope from another contributor. PR #217 discloses the overlap; maintainers should compare and retain one implementation. Next: monitor exact-head Actions and coordinate with maintainers about the competing PRs.
+
 ## 2026-12-22 — DeSaint007 assigned batch draft (#191, #192, #193, #196)
 
 - Branch desaint/issues-191-192-193-196 starts from 297bc33 on upstream main. PR #216 is open and unreviewed; it is not merged or deployed.
