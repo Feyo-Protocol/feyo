@@ -33,7 +33,10 @@
     "telegram:build": "tsc -p packages/telegram-bot/tsconfig.json",
     "telegram:start": "npm run telegram:build && node packages/telegram-bot/dist/packages/telegram-bot/main.js",
     "demo-shop:build": "tsc -p examples/demo-shop/tsconfig.json",
-    "demo-shop:start": "npm run demo-shop:build && node examples/demo-shop/.build/examples/demo-shop/main.js"
+    "demo-shop:start": "npm run demo-shop:build && node examples/demo-shop/.build/examples/demo-shop/main.js",
+    "discord:build": "tsc -p packages/discord-bot/tsconfig.json",
+    "discord:start": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/main.js",
+    "discord:register": "npm run discord:build && node packages/discord-bot/dist/packages/discord-bot/register.js"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

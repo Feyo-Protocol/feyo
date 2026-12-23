@@ -47,3 +47,5 @@ yarn-error.log*
 next-env.d.ts
 
 /packages/telegram-bot/dist/
+/packages/discord-bot/dist/
+/packages/github-action/dist/

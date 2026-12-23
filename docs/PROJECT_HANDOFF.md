@@ -1,5 +1,16 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-22 — DeSaint007 assigned batch draft (#191, #192, #193, #196)
+
+- Branch desaint/issues-191-192-193-196 starts from 297bc33 on upstream main. PR #216 is open and unreviewed; it is not merged or deployed.
+- Adds an initial shared menu and local quick search, using new tabs to preserve in-progress wallet requests; a production-404 development gallery with a small number of real sample components; a signed-interaction Discord service using the shared verifier; and an initial composite Testnet payment/balance checker action.
+- Test fixture source has been written for Discord signatures, the menu, and action checker modes. An unexecuted fake-Horizon workflow is configured to exercise the composite action in payment and balance modes as well as the checker core. No tests or builds were run, per contributor instruction. No real wallet, payment, bot token or public network verification was used.
+- The gallery now uses a verifier-backed synthetic evidence fixture and more real components, but does not yet have ten different panels each with error states, approved screenshot baselines or CI stability evidence. Quick search now has explicit Testnet account lookup and route coverage source; accessibility and signing-flow review remain outstanding. Discord replay protection is process-local and needs shared coordination for multi-instance deployment. An unexecuted CLI fixture now checks mismatch, missing and unavailable statuses and that malicious ledger command text is not emitted; CI evidence and output/timeout review remain outstanding.
+- These are drafts. Do not close #191, #192, #193 or #196 until each issue's acceptance criteria and maintainer review are satisfied. No deployment or Mainnet support is claimed.
+
+- Integrated upstream main 13f519e on this branch, retaining the privacy provider and current upstream handoff. Tests and builds were not run during this update.
+- Maintainer merge update (2026-12-23): merged main 694d7e1 and fixed a BigInt literal that failed the type check, generated-output lint errors, and account fixtures missing the ledger reserve. TypeScript, lint, the production build, the action, Discord and menu-route unit tests, and the action command-line fixture were then run and passed. The remaining work listed above is unchanged.
+
 ## 2026-12-22 — Issue #165 asset order book and open offers (PR #215)
 
 - Branch `feat/asset-market` incorporates upstream `main` at `13f519e47463db56664dbaf7dcaf31876b73ab9b`. Merge-resolution commit `bed3d95f60de38310444f996b1fc8647d3b7bf8f` is pushed to `Is-ojo/feyo`; it resolves conflicts in this handoff and `src/app/app/workspace.css` while retaining both the #165 styles and upstream request-expiry, sent-request, split-payment and print styles. Implementation commits `cdaec3180d318a8d728c27c141191b1af962f891` and `f26dd5402ea08feb335d62cdc4cb8229862c27d0` remain on the branch. PR #215 is open; GitHub reports it as ready for review (the agent did not change its draft status). It has not been reviewed, merged, or deployed.
