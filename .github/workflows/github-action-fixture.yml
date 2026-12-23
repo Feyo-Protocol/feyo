@@ -1,0 +1,57 @@
+name: Testnet action fixture
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/github-action/**"
+      - "tests/github-action.test.ts"
+      - "tests/fixtures/action-*.cjs"
+      - ".github/workflows/github-action-fixture.yml"
+permissions:
+  contents: read
+jobs:
+  fake-horizon:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: node tests/fixtures/action-fake-server.cjs > /tmp/feyo-fake-horizon.log 2>&1 &
+      - name: Await local fixture
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:18765/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - id: payment
+        uses: ./packages/github-action
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/fixtures/action-fake-fetch.cjs
+        with:
+          mode: payment
+          hash: abababababababababababababababababababababababababababababababab
+          source: GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+          destination: GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ
+          amount: "12.5"
+          asset: native
+      - id: balance
+        uses: ./packages/github-action
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/tests/fixtures/action-fake-fetch.cjs
+        with:
+          mode: balance
+          destination: GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ
+          amount: "1"
+          asset: native
+      - name: Check fixture results
+        env:
+          PAYMENT_STATUS: ${{ steps.payment.outputs.status }}
+          BALANCE_STATUS: ${{ steps.balance.outputs.status }}
+        run: test "$PAYMENT_STATUS" = verified && test "$BALANCE_STATUS" = verified
+      - name: Check failure statuses and log safety
+        run: node tests/fixtures/action-cli-fixture.cjs
+      - run: ./node_modules/.bin/tsc -p tsconfig.test.json
+      - run: node --test .test-build/tests/github-action.test.js

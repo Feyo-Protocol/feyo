@@ -222,6 +222,12 @@
     "summary": "For a selected issued asset, the workspace and the unsigned payment preview offer an optional Check issuer domain button. Nothing is fetched until you select it. Feyo then:"
   },
   {
+    "href": "/docs/issued-assets#asset-order-book-and-open-offers",
+    "title": "Issued assets on Testnet",
+    "section": "Asset order book and open offers",
+    "summary": "Open /app/assets (also linked from the workspace balances panel) to inspect read-only Testnet market data:"
+  },
+  {
     "href": "/docs/issued-assets#small-in-repository-integration-example",
     "title": "Issued assets on Testnet",
     "section": "Small in-repository integration example",
