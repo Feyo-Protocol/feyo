@@ -1,4 +1,5 @@
 import { contactKey } from "./payments/contacts";
+import { COUNTER_STORAGE_KEY } from "./payments/counter";
 import { groupKey, saveRecipients, validStoredGroups } from "./payments/recipient-groups";
 import { watchedAccountsKey } from "./stellar/watched-accounts";
 import { TESTNET_RESET_STORAGE_KEY } from "./stellar/testnet-reset";
@@ -19,6 +20,7 @@ export type PrivacyStorageCategoryId =
   | "contract-tokens"
   | "sent-requests"
   | "bill-splits"
+  | "sales-counter"
   | "watched-accounts"
   | "transaction-labels"
   | "refundable-sent"
@@ -53,6 +55,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "contract-tokens", label: "Saved contract tokens", description: "Testnet contract addresses saved for read-only balance checks.", prefixes: ["feyo.testnet.contract-tokens.v1"] },
   { id: "sent-requests", label: "Sent payment requests", description: "Requests you created, with their recipient, exact amount and optional expiry. Deleting them does not cancel a link someone already has.", prefixes: ["feyo.testnet.sent-requests.v1"] },
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
+  { id: "sales-counter", label: "Sales counter", description: "Counter setup and the sales recorded on this device, with their amounts and matched payments. Export the daily summary first if you need it.", prefixes: [COUNTER_STORAGE_KEY] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "transaction-labels", label: "Transaction labels and notes", description: "Private labels and notes you added to account movements. They exist only in this browser and are not on the ledger.", prefixes: ["feyo.testnet.transaction-labels.v1."] },
   { id: "refundable-sent", label: "Sent refundable payments", description: "Local records of claimable balances you created so you can see waiting, claimed, or ready-to-take-back status.", prefixes: ["feyo.testnet.refundable-sent.v1."] },
@@ -96,6 +99,8 @@ function dataCount(category: PrivacyStorageCategoryDefinition, keys: readonly st
     if (category.id === "history" && isRecord(parsed) && Array.isArray(parsed.entries)) return parsed.entries.length;
     if (category.id === "sent-requests" && isRecord(parsed) && Array.isArray(parsed.requests)) return parsed.requests.length;
     if (category.id === "bill-splits" && isRecord(parsed) && Array.isArray(parsed.splits)) return parsed.splits.length;
+    // The setup counts too, so it can be deleted before any sale exists.
+    if (category.id === "sales-counter" && isRecord(parsed) && Array.isArray(parsed.sales)) return parsed.sales.length + (parsed.config ? 1 : 0);
     if (category.id === "transaction-labels" && isRecord(parsed) && isRecord(parsed.assignments)) return Object.keys(parsed.assignments).length;
     if ((category.id === "contract-tokens" || category.id === "watched-accounts") && Array.isArray(parsed)) return parsed.length;
   } catch { /* A damaged record still counts as saved data. */ }

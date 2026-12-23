@@ -9,7 +9,7 @@ test('privacy center lists saved-data categories and protects signed attempts', 
   await page.evaluate(({ contactsKey }) => localStorage.setItem(contactsKey, JSON.stringify({ version: 1, contacts: [{ label: 'Recipient', address: 'GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ' }] })), { contactsKey });
   await page.reload();
 
-  const categories = ['contacts', 'groups', 'history', 'templates', 'reminders', 'attempts', 'passkey-wallet', 'contract-tokens', 'sent-requests', 'bill-splits', 'watched-accounts', 'preferences'];
+  const categories = ['contacts', 'groups', 'history', 'templates', 'reminders', 'attempts', 'passkey-wallet', 'contract-tokens', 'sent-requests', 'bill-splits', 'sales-counter', 'watched-accounts', 'preferences'];
   for (const category of categories) await expect(page.getByTestId(`privacy-category-${category}`)).toBeVisible();
   await expect(page.getByTestId('privacy-category-contacts')).toContainText('1 saved item');
   await expect(page.getByTestId('privacy-category-attempts').getByRole('button', { name: 'Protected: Saved transaction attempts' })).toBeDisabled();

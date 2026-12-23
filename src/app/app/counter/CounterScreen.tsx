@@ -77,21 +77,28 @@ export function CounterScreen() {
   const [reconnectTick, setReconnectTick] = useState(0);
 
   useEffect(() => {
-    const loaded = loadCounterState();
-    setState(loaded);
-    if (loaded.config) {
-      setRecipientInput(loaded.config.recipient);
-      if (isIssuedRequestAsset(loaded.config.asset)) {
-        setAssetType("issued");
-        setAssetCodeInput(loaded.config.asset.code);
-        setAssetIssuerInput(loaded.config.asset.issuer);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const loaded = loadCounterState();
+      setState(loaded);
+      if (loaded.config) {
+        setRecipientInput(loaded.config.recipient);
+        if (isIssuedRequestAsset(loaded.config.asset)) {
+          setAssetType("issued");
+          setAssetCodeInput(loaded.config.asset.code);
+          setAssetIssuerInput(loaded.config.asset.issuer);
+        } else {
+          setAssetType("native");
+        }
       } else {
-        setAssetType("native");
+        setEditingSetup(true);
       }
-    } else {
-      setEditingSetup(true);
-    }
-    setHydrated(true);
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -131,59 +138,70 @@ export function CounterScreen() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated || !activeSale || activeSale.state !== "waiting") {
-      setConnectionStatus("idle");
-      return;
-    }
+    let active = true;
+    let stopWatching: (() => void) | undefined;
+    const connect = (): (() => void) | undefined => {
+      if (!hydrated || !activeSale || activeSale.state !== "waiting") {
+        setConnectionStatus("idle");
+        return;
+      }
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setConnectionStatus("disconnected");
-      setConnectionError("Connection lost — device is offline. Live watching paused.");
-      return;
-    }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setConnectionStatus("disconnected");
+        setConnectionError("Connection lost — device is offline. Live watching paused.");
+        return;
+      }
 
-    const parsedDestination = parseStellarDestination(activeSale.recipient);
-    if (!parsedDestination) {
-      setConnectionStatus("disconnected");
-      setConnectionError("Invalid recipient address.");
-      return;
-    }
+      const parsedDestination = parseStellarDestination(activeSale.recipient);
+      if (!parsedDestination) {
+        setConnectionStatus("disconnected");
+        setConnectionError("Invalid recipient address.");
+        return;
+      }
 
-    const baseAccount = parsedDestination.baseAddress;
-    const controller = new AbortController();
-    setConnectionStatus("watching");
-    setConnectionError(null);
+      const baseAccount = parsedDestination.baseAddress;
+      const controller = new AbortController();
+      setConnectionStatus("watching");
+      setConnectionError(null);
 
-    const watcher = createPaymentWatcher({
-      intervalMs: 4_000,
-      maxIntervalMs: 15_000,
-      read: async (cursor) => {
-        const result = await fetchIncomingPayments(baseAccount, {
-          cursor,
-          signal: controller.signal,
-        });
-        if (!result.ok) {
-          setConnectionStatus("disconnected");
-          setConnectionError(`Connection lost — ${result.error.message}`);
-        } else {
-          setConnectionStatus("watching");
-          setConnectionError(null);
-        }
-        return result;
-      },
-      onNewPayments: (payments) => {
-        const candidates = payments
-          .map(toCounterCandidate)
-          .filter((c): c is CounterPaymentCandidate => c !== null);
-        if (candidates.length === 0) return;
-        setState((prev) => applyIncomingCounterPayments(prev, candidates).state);
-      },
+      const watcher = createPaymentWatcher({
+        intervalMs: 4_000,
+        maxIntervalMs: 15_000,
+        read: async (cursor) => {
+          const result = await fetchIncomingPayments(baseAccount, {
+            cursor,
+            signal: controller.signal,
+          });
+          if (!result.ok) {
+            setConnectionStatus("disconnected");
+            setConnectionError(`Connection lost — ${result.error.message}`);
+          } else {
+            setConnectionStatus("watching");
+            setConnectionError(null);
+          }
+          return result;
+        },
+        onNewPayments: (payments) => {
+          const candidates = payments
+            .map(toCounterCandidate)
+            .filter((c): c is CounterPaymentCandidate => c !== null);
+          if (candidates.length === 0) return;
+          setState((prev) => applyIncomingCounterPayments(prev, candidates).state);
+        },
+      });
+
+      watcher.start();
+      return () => {
+        controller.abort();
+        watcher.stop();
+      };
+    };
+    queueMicrotask(() => {
+      if (active) stopWatching = connect();
     });
-
-    watcher.start();
     return () => {
-      controller.abort();
-      watcher.stop();
+      active = false;
+      stopWatching?.();
     };
   }, [hydrated, activeSale?.id, activeSale?.state, activeSale?.recipient, reconnectTick]);
 

@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Sales counter follow-ups after PR #228
+
+- Branch `fix/counter-followups` from `main` `a872cbc`. Maintainer fix, not a contributor issue.
+- `/app/counter` is now in the shared workspace menu and quick search. `feyo.counter.v1` has its own "Sales counter" category in the privacy center, so its setup and sales can be counted and deleted there.
+- The counter's two effects no longer set state synchronously; behavior is unchanged. This clears the three lint errors from #228.
+- Validation on Node 22.23.3: TypeScript, lint (0 errors), production build, the unit suite (only the 5 failures already on `main`) and a new Chromium test for the counter. No live wallet or network was used.
+
 ## 2026-12-23 — Issue #226 Testnet reset detection and start-again recovery (Stellar Wave, Queen-tech-dev)
 
 - Branch `feat/testnet-reset` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
