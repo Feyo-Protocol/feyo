@@ -30,3 +30,17 @@ curl -s -X POST http://127.0.0.1:8787/v1/verify \
 | 400 | `invalid_request` | The request was invalid; nothing was checked. |
 | 503 | `unavailable` | Could not check. Not proof that nothing was paid. |
 | 502 | `malformed` | Horizon sent unreadable evidence. Not verified. |
+
+## Check many payments at once
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/v1/verify/batch \
+  -H 'Content-Type: application/json' \
+  -d '{"payments":[{"transactionHash":"<64 hex characters>","source":"G...","destination":"G...","amount":"12.5","asset":{"type":"native"}}]}'
+```
+
+Up to 50 payments per request. Results come back in input order, one per payment; a 200 only means the batch was processed, so read each result's own `status`. Items are checked a few at a time under a total time limit: unfinished items are `could_not_check`, the same transaction twice is `duplicate`, and one bad item never fails the others. A batch counts once per item against the rate limit, and batch bodies over 64 KB are refused.
+
+## Metrics
+
+Off by default. Start with `FEYO_METRICS=1` to serve Prometheus text at `GET /metrics`: request counts by route and status, result counts by status, Horizon error counts, and a request duration histogram. Labels never contain addresses, hashes or amounts.

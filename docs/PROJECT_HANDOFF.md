@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #204 balance chart and period comparison (Stellar Wave, BloosomNet)
+
+- Branch `feat/statement-charts` from upstream `main` `9fbaeac`. Assigned to @BloosomNet on 2026-12-23; contributor PR for review, not merged or deployed. Note: PR #219 by another contributor also targets #204; the maintainer chooses.
+- `src/lib/stellar/statement-chart.ts`: exact-stroop balance series (last point equals the statement closing balance), step-only SVG path (M/H/V, rounding only for drawing), exact two-period money in/out/fees comparison, and inclusive period lengths.
+- Statement panel: asset picker, accessible step chart (keyboard-focusable, labelled, table version for screen readers), a plain warning on the chart when the statement does not reconcile, empty/single/hundreds-of-movements handling, theme-aware colors, and a second-period comparison that marks different period lengths.
+- Validation actually run locally (Node 24.22.1; CI baseline 22.23.3): unit tests for closing-balance equality, step-only path at 0/1/500 movements and exact comparison; Playwright Chromium tests for table version, keyboard focus, comparison, 390px width and both themes; lint, docs checks, typecheck and build recorded in the PR. No live wallet, Mainnet action or deployment occurred.
+
 ## 2026-12-20 — Docker deployment stack, watcher health check, and fake-Horizon CI E2E (#158)
 
 - Branch `feat/docker-deploy-158` adds `packages/webhook-watcher/Dockerfile`, `packages/webhook-watcher/receiver-main.ts`, root `docker-compose.yml`, `scripts/test-docker-stack.mjs`, and `.github/workflows/docker.yml`.
@@ -174,9 +181,9 @@ Next: merge original #183, confirm the four actual issue closures and bot result
 - Activity page gains label management, per-operation label/note editing and label filtering; the account statement shows totals by label and a labeled CSV download. Notes state plainly that they live in this browser only and are not on the ledger.
 - Validation actually run locally (Node 24.22.1; CI baseline is 22.23.3): new unit tests for reconciliation, reload round-trip, rename/delete, CSV formula safety and backup/restore pass; `npm run lint` has 0 errors (2 pre-existing warnings); docs/search/API checks, `next typegen` + `tsc --noEmit` and `npm run build` pass; the new Playwright Chromium test covers labeling, filtering, reload persistence and the statement summary. Full `npm test`: 604 passed, 1 skipped, 5 failures that also fail on unmodified `main` (rpc-recorded provider observations and a saved-attempt v6 case), verified by running those suites on a clean `main` worktree.
 - Next: maintainer review of the PR; no live wallet, Mainnet action or deployment occurred.
-## 2026-12-23 — Issue #204 balance chart and period comparison (Stellar Wave, BloosomNet)
+## 2026-12-23 — Issue #203 verify-server batch and metrics (Stellar Wave, BloosomNet)
 
-- Branch `feat/statement-charts` from upstream `main` `9fbaeac`. Assigned to @BloosomNet on 2026-12-23; contributor PR for review, not merged or deployed. Note: PR #219 by another contributor also targets #204; the maintainer chooses.
-- `src/lib/stellar/statement-chart.ts`: exact-stroop balance series (last point equals the statement closing balance), step-only SVG path (M/H/V, rounding only for drawing), exact two-period money in/out/fees comparison, and inclusive period lengths.
-- Statement panel: asset picker, accessible step chart (keyboard-focusable, labelled, table version for screen readers), a plain warning on the chart when the statement does not reconcile, empty/single/hundreds-of-movements handling, theme-aware colors, and a second-period comparison that marks different period lengths.
-- Validation actually run locally (Node 24.22.1; CI baseline 22.23.3): unit tests for closing-balance equality, step-only path at 0/1/500 movements and exact comparison; Playwright Chromium tests for table version, keyboard focus, comparison, 390px width and both themes; lint, docs checks, typecheck and build recorded in the PR. No live wallet, Mainnet action or deployment occurred.
+- Branch `feat/verify-server-bulk` from upstream `main` `9fbaeac`. Assigned to @BloosomNet on 2026-12-23; contributor PR for review, not merged or deployed.
+- `POST /v1/verify/batch`: up to 50 payments, results in input order, bounded concurrency (default 5) under a total time limit (default 30s), per-item failure isolation, in-request duplicate transaction hashes marked `duplicate` and checked once, unfinished items `could_not_check`, count/body limits enforced, batch counts per item against the rate limit. Single `POST /v1/verify` behavior is unchanged (shared field validation, existing tests pass unmodified).
+- `GET /metrics`: Prometheus text (requests, results by status, Horizon errors, duration histogram), off by default, enabled with `FEYO_METRICS=1`; labels never contain addresses, hashes or amounts. OpenAPI describes both additions and a test compares documented statuses with real responses.
+- Validation actually run locally (Node 24.22.1; CI baseline 22.23.3): verify-server suite 11/11 including mixed results/order, duplicate, timeout, concurrency bound, limits, metrics on/off and OpenAPI comparison; lint, docs checks, typecheck and build recorded in the PR. No live network, wallet, Mainnet action or deployment occurred.
