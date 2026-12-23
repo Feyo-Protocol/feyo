@@ -173,6 +173,14 @@
 .draft-form .request-asset-choice input { width: auto; min-height: 0; }
 .request-asset-status { padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
 .request-panel textarea { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; overflow-wrap: anywhere; }
+.market-card { margin: 18px 0; overflow-wrap: anywhere; }
+.market-card .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: .78rem; }
+.market-card .check-row input { width: 18px; height: 18px; min-height: 0; flex: 0 0 18px; margin-top: 2px; }
+.market-notice { margin-top: 10px; }
+.order-book-results { display: grid; gap: 14px; margin-top: 16px; }
+.order-book-sides { display: grid; gap: 16px; }
+.order-book-side h3 { margin: 0 0 8px; font-size: .95rem; }
+.my-offers-body { display: grid; gap: 12px; margin-top: 14px; }
 .request-expiry-badge { font-weight: 750; color: var(--ok-text); }
 .request-expiry-badge.expired { color: var(--danger-text); }
 .request-expiry-alert { padding: 12px; border: 1px solid var(--danger-line); border-radius: 8px; background: var(--danger-bg); color: var(--danger-text); font-weight: 700; }
