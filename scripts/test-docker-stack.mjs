@@ -63,6 +63,7 @@ function makePaymentRecord(id, hash, amount) {
     paging_token: id,
     transaction_hash: hash,
     transaction_successful: true,
+    source_account: SENDER,
     type: "payment",
     from: SENDER,
     to: ACCOUNT,
