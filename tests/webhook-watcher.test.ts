@@ -8,8 +8,20 @@ import { createExampleReceiver } from "../packages/webhook-watcher/example-recei
 import { signPayload, verifySignature } from "../packages/webhook-watcher/signing";
 import { createSharedRateLimiter, loadAccounts } from "../packages/webhook-watcher/settings";
 import { fileStore, type WatcherStore } from "../packages/webhook-watcher/store";
-import { buildMessage, checkTargetUrl, deliverWithRetry, processAccounts, processOnce, RETRY_DELAYS_MS } from "../packages/webhook-watcher/watch";
+import {
+  buildMessage,
+  checkTargetUrl,
+  createWatcherHealthServer,
+  createWatcherHealthTracker,
+  createWatcherRunner,
+  deliverWithRetry,
+  processAccounts,
+  processOnce,
+  resolveRuntimeHorizonUrl,
+  RETRY_DELAYS_MS,
+} from "../packages/webhook-watcher/watch";
 import type { IncomingPayment, IncomingPaymentPage, IncomingPaymentsError } from "../src/lib/stellar/incoming-payments";
+import { STELLAR_TESTNET_HORIZON_URL } from "../src/lib/stellar/network";
 
 const ACCOUNT = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const SENDER = "GCEZWKCA5VLDNRLN3RPRJMRZOX3Z6G5CHCGSNFHEYVXM3XOJMDS674JZ";
@@ -316,4 +328,182 @@ test("webhook URL permits HTTPS or local HTTP only and refuses URL credentials",
   assert.equal(checkTargetUrl("https://user:pass@shop.example/hook"), null);
   assert.equal(checkTargetUrl("ftp://localhost/hook"), null);
   assert.equal(checkTargetUrl("nope"), null);
+});
+
+test("watcher health check fails when ledger has not been read, fails, or goes stale", async () => {
+  let clock = 1_000_000;
+  const tracker = createWatcherHealthTracker({ maxStaleMs: 60_000, now: () => clock });
+  const server = createWatcherHealthServer(tracker);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    // Initially unhealthy before any successful ledger read.
+    const initial = await fetch(`${base}/health`);
+    assert.equal(initial.status, 503);
+    assert.equal((await initial.json()).healthy, false);
+
+    // Becomes healthy after a successful read.
+    tracker.recordReadSuccess(clock);
+    const ok = await fetch(`${base}/health`);
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).status, "ok");
+
+    // Stays healthy within maxStaleMs, then fails when stale.
+    clock += 60_000;
+    assert.equal((await fetch(`${base}/health`)).status, 200);
+    clock += 1;
+    const stale = await fetch(`${base}/health`);
+    assert.equal(stale.status, 503);
+    assert.match((await stale.json()).reason, /ago/);
+
+    // Recovers on read success, then immediately fails when a read fails.
+    tracker.recordReadSuccess(clock);
+    assert.equal((await fetch(`${base}/health`)).status, 200);
+    tracker.recordReadFailure("Horizon unavailable");
+    const failed = await fetch(`${base}/health`);
+    assert.equal(failed.status, 503);
+    assert.equal((await failed.json()).reason, "Horizon unavailable");
+
+    assert.equal((await fetch(`${base}/other`)).status, 404);
+    assert.equal((await fetch(`${base}/health`, { method: "POST" })).status, 405);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("test Horizon override is allowed only in test mode and internal HTTP target hosts are opt-in", () => {
+  assert.equal(resolveRuntimeHorizonUrl({}), STELLAR_TESTNET_HORIZON_URL);
+  assert.throws(
+    () => resolveRuntimeHorizonUrl({ FEYO_TEST_HORIZON_URL: "http://127.0.0.1:9999" }),
+    /FEYO_TEST_MODE=1/,
+  );
+  assert.throws(
+    () => resolveRuntimeHorizonUrl({ FEYO_TEST_MODE: "1", FEYO_TEST_HORIZON_URL: "https://evil.example" }),
+    /localhost or a local test container/,
+  );
+  assert.equal(
+    resolveRuntimeHorizonUrl({ FEYO_TEST_MODE: "1", FEYO_TEST_HORIZON_URL: "http://127.0.0.1:9999/" }),
+    "http://127.0.0.1:9999",
+  );
+  assert.equal(
+    resolveRuntimeHorizonUrl({ FEYO_TEST_MODE: "1", FEYO_TEST_HORIZON_URL: "http://fake-horizon:8000" }),
+    "http://fake-horizon:8000",
+  );
+
+  assert.equal(checkTargetUrl("http://example-receiver:8789/hooks/feyo"), null);
+  assert.ok(checkTargetUrl("http://example-receiver:8789/hooks/feyo", ["example-receiver"]));
+  assert.equal(checkTargetUrl("http://shop.example/hook", ["shop.example"]), null);
+});
+
+test("clean runner shutdown finishes in-flight delivery and preserves position across restarts", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "feyo-watcher-test-"));
+  const statePath = join(dir, "state.json");
+  const received: Array<Record<string, unknown>> = [];
+  const receiver = createExampleReceiver(SECRET, (msg) => received.push(msg));
+  await new Promise<void>((resolve) => receiver.listen(0, "127.0.0.1", resolve));
+  const receiverUrl = new URL(`http://127.0.0.1:${(receiver.address() as AddressInfo).port}/hooks/feyo`);
+
+  try {
+    const ids = [10];
+    const health1 = createWatcherHealthTracker({ maxStaleMs: 60_000 });
+    let releaseSend!: () => void;
+    const sendStarted = new Promise<void>((resolve) => {
+      releaseSend = resolve;
+    });
+    let unblockSend!: () => void;
+    const sendGate = new Promise<void>((resolve) => {
+      unblockSend = resolve;
+    });
+
+    const runner1 = createWatcherRunner({
+      deps: {
+        accounts: [ACCOUNT],
+        read: (_account, cursor) => horizon(ids)(cursor),
+        store: fileStore(statePath),
+        send: async (payment) => {
+          releaseSend();
+          await sendGate;
+          return deliverWithRetry(payment, { url: receiverUrl, secret: SECRET, sleep: async () => undefined });
+        },
+      },
+      health: health1,
+      pollIntervalMs: 60_000,
+    });
+
+    // Baseline pass records 10 and skips announcing it.
+    await runner1.runPass();
+    assert.equal(health1.snapshot().healthy, true);
+    assert.equal(received.length, 0);
+
+    // Emit payment 11, start pass, trigger graceful stop mid-delivery, then unblock delivery.
+    ids.push(11);
+    const passPromise = runner1.runPass();
+    await sendStarted;
+    const stopPromise = runner1.stop();
+    unblockSend();
+    await Promise.all([passPromise, stopPromise]);
+
+    assert.equal(received.length, 1);
+    assert.equal(received[0].operationId, "11");
+    assert.equal(await fileStore(statePath).loadPosition(ACCOUNT), "11");
+
+    // Emit payment 12 while watcher is stopped, then restart a new runner on the same state file.
+    ids.push(12);
+    const health2 = createWatcherHealthTracker({ maxStaleMs: 60_000 });
+    const runner2 = createWatcherRunner({
+      deps: {
+        accounts: [ACCOUNT],
+        read: (_account, cursor) => horizon(ids)(cursor),
+        store: fileStore(statePath),
+        send: (payment) => deliverWithRetry(payment, { url: receiverUrl, secret: SECRET, sleep: async () => undefined }),
+      },
+      health: health2,
+      pollIntervalMs: 60_000,
+    });
+    await runner2.runPass();
+    await runner2.stop();
+
+    assert.deepEqual(received.map((m) => m.operationId), ["11", "12"]);
+    assert.equal(await fileStore(statePath).loadPosition(ACCOUNT), "12");
+  } finally {
+    await new Promise<void>((resolve) => receiver.close(() => resolve()));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Dockerfiles and docker-compose.yml enforce non-root user, state volume, healthchecks, and no baked secrets", async () => {
+  const [verifyDf, watcherDf, compose] = await Promise.all([
+    readFile("packages/verify-server/Dockerfile", "utf8"),
+    readFile("packages/webhook-watcher/Dockerfile", "utf8"),
+    readFile("docker-compose.yml", "utf8"),
+  ]);
+  assert.match(verifyDf, /^USER node$/m);
+  assert.match(watcherDf, /^USER node$/m);
+  assert.match(watcherDf, /^VOLUME \["\/data"\]$/m);
+  assert.match(watcherDf, /^HEALTHCHECK /m);
+  assert.match(compose, /watcher_state:\/data/);
+  assert.match(compose, /FEYO_WEBHOOK_SECRET:\s*"\$\{FEYO_WEBHOOK_SECRET:\?/);
+  assert.doesNotMatch(compose, /FEYO_TEST_MODE/);
+});
+
+test("one unreadable account keeps the watcher unhealthy even when another account is read", async () => {
+  const health = createWatcherHealthTracker({ maxStaleMs: 60_000 });
+  let offline = true;
+  const runner = createWatcherRunner({
+    deps: {
+      accounts: [ACCOUNT, SENDER],
+      read: async (account, cursor) => account === ACCOUNT && offline
+        ? { ok: false, error: { code: "unavailable", message: "first account offline" } }
+        : horizon([1], account)(cursor),
+      store: new MemoryStore(),
+      send: async () => true,
+    },
+    health,
+  });
+  await runner.runPass();
+  assert.equal(health.snapshot().healthy, false);
+  assert.equal(health.snapshot().reason, "first account offline");
+  offline = false;
+  await runner.runPass();
+  assert.equal(health.snapshot().healthy, true);
 });

@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "packages/github-action/dist/**",
     "packages/verifier/dist/**",
     "packages/checkout/dist/**",
+    "packages/verify-server/dist/**",
+    "packages/webhook-watcher/dist/**",
     "next-env.d.ts",
   ]),
 ]);

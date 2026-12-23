@@ -1,5 +1,13 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-20 — Docker deployment stack, watcher health check, and fake-Horizon CI E2E (#158)
+
+- Branch `feat/docker-deploy-158` adds `packages/webhook-watcher/Dockerfile`, `packages/webhook-watcher/receiver-main.ts`, root `docker-compose.yml`, `scripts/test-docker-stack.mjs`, and `.github/workflows/docker.yml`.
+- `packages/webhook-watcher/watch.ts` and `main.ts` add ledger-read health tracking (`GET /health` returning 503 before the first read, on read failure, or past `FEYO_HEALTH_MAX_STALE_MS`), graceful `SIGTERM`/`SIGINT` draining of in-flight passes, opt-in single-label container HTTP hosts for Compose, and a strict test-only `FEYO_TEST_HORIZON_URL` guard (requiring `FEYO_TEST_MODE=1` and loopback/local container host; normal runtime stays pinned to public Testnet Horizon). `packages/verify-server/main.ts` mirrors the same test-only guard and graceful shutdown.
+- All three containers run as non-root `USER node`, store watcher position on the `watcher_state:/data` volume, and require secrets from the environment only (`${FEYO_WEBHOOK_SECRET:?...}`).
+- Verification run locally: `tsc` builds for `verify-server` and `webhook-watcher`, `npm test`, `npm run lint`, `npm run docs:check`, `npm run docs:search:check`, `npx next typegen && npx tsc --noEmit`, `npm run build`, `node --check scripts/test-docker-stack.mjs`, `git diff --check`. Docker daemon image build + fake-Horizon E2E run in GitHub Actions (`.github/workflows/docker.yml`).
+- Maintainer merge update (2026-12-23): merged main 9fbaeac. Main's multi-account watcher, durable failed queue and shared limiter are kept; the health check, clean shutdown, test-only Horizon and container host allowlist from PR #170 now run on top of them. Every configured account must be readable for the watcher to be healthy, and outside Docker the health check listens on loopback only. TypeScript, lint and the 17 watcher tests passed locally; see the PR's `docker-e2e` job for the container test.
+
 ## 2026-12-22 — Issue #159 MCP transaction explanation and account activity (PR #217)
 
 - Branch `Jiggyfavour001/feyo:feat/mcp-explain-activity` is based on upstream `main` at `13f519e47463db56664dbaf7dcaf31876b73ab9b`. Commit `e5d927e1c6d546ef58cc9e542d1d87931dfa46db` is pushed; upstream PR #217 is open against `Feyo-Protocol/feyo:main`, not merged or deployed.

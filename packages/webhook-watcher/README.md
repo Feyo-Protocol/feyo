@@ -6,6 +6,23 @@ Testnet accounts** and sends a signed message for each new incoming payment.
 never "invoice paid": confirm a payment with the verifier before treating an
 order as paid.
 
+## Run with Docker Compose (recommended)
+
+Start the verify server (`:8787`), webhook watcher (`:8788`), and example receiver (`:8789`) together with one command from the repository root:
+
+```bash
+FEYO_ACCOUNT=G... FEYO_WEBHOOK_SECRET="replace-with-16-plus-random-chars" docker compose up --build
+```
+
+- All three containers run as the non-root `node` user.
+- Secrets are read from your environment only and are never baked into images, `docker-compose.yml`, or logs.
+- The watcher saves its last delivered `operationId` to the `watcher_state` Docker volume (`/data/feyo-watcher-state.json`) so a restart continues where it stopped. As described below, a crash between delivery and saving can repeat a message, never skip one.
+- `GET http://127.0.0.1:8788/health` returns `200` only after a recent successful Testnet Horizon read, and returns `503` when the ledger cannot be read or becomes stale. With several accounts, every one must be readable.
+- Normal use stays pinned to the fixed public Testnet Horizon (`FEYO_TEST_HORIZON_URL` is rejected unless `FEYO_TEST_MODE=1` and pointing to localhost or a local test container).
+- Outside Docker the health check listens on this machine only. `FEYO_HEALTH_HOST`, `FEYO_HEALTH_PORT`, `FEYO_HEALTH_MAX_STALE_MS` and `FEYO_POLL_INTERVAL_MS` change the defaults.
+- `SIGTERM` and `SIGINT` wait for an in-flight pass to save its position before exit.
+- List failed messages with `docker compose exec webhook-watcher node dist/packages/webhook-watcher/main.js failed list`.
+
 ## Run one account (legacy configuration)
 
 ```bash
@@ -86,4 +103,4 @@ replay. A receiver must ignore an operation ID it has already handled.
 
 ## Receiving
 
-`example-receiver.ts` shows a receiver. It refuses a wrong signature and a timestamp more than 5 minutes old. A message may arrive twice, so **ignore an `operationId` you already handled**.
+`example-receiver.ts` (`receiver-main.ts` in Docker) shows a receiver. It refuses a wrong signature and a timestamp more than 5 minutes old. A message may arrive twice, so **ignore an `operationId` you already handled**.

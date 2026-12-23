@@ -1,5 +1,13 @@
 import { fetchIncomingPayments } from "../../src/lib/stellar/incoming-payments";
-import { checkTargetUrl, deliverWithRetry, processAccounts, type DeliveryOptions } from "./watch";
+import {
+  checkTargetUrl,
+  createWatcherHealthServer,
+  createWatcherHealthTracker,
+  createWatcherRunner,
+  deliverWithRetry,
+  resolveRuntimeHorizonUrl,
+  type DeliveryOptions,
+} from "./watch";
 import { createSharedRateLimiter, loadAccounts } from "./settings";
 import { fileStore } from "./store";
 
@@ -12,13 +20,17 @@ const USAGE = [
 
 async function main(): Promise<void> {
   const legacyAccount = process.env.FEYO_ACCOUNT;
+  const allowedHttpHosts = (process.env.FEYO_WEBHOOK_ALLOW_HTTP_HOST ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
   const safeUrl = process.env.FEYO_WEBHOOK_URL
-    ? checkTargetUrl(process.env.FEYO_WEBHOOK_URL)
+    ? checkTargetUrl(process.env.FEYO_WEBHOOK_URL, allowedHttpHosts)
     : null;
   const secret = process.env.FEYO_WEBHOOK_SECRET ?? "";
   const stateFile = process.env.FEYO_STATE_FILE ?? "feyo-watcher-state.json";
   if (!safeUrl || secret.length < 16) {
-    console.error("Set FEYO_WEBHOOK_URL (https, or http for localhost) and FEYO_WEBHOOK_SECRET (16+ characters).");
+    console.error("Set FEYO_WEBHOOK_URL (https, or http for localhost or an allowed local service) and FEYO_WEBHOOK_SECRET (16+ characters).");
     process.exitCode = 1;
     return;
   }
@@ -45,32 +57,61 @@ async function main(): Promise<void> {
     return;
   }
 
+  const pollIntervalMs = Number(process.env.FEYO_POLL_INTERVAL_MS ?? 30_000);
+  const maxStaleMs = Number(process.env.FEYO_HEALTH_MAX_STALE_MS ?? Math.max(90_000, pollIntervalMs * 3));
+  const healthPort = Number(process.env.FEYO_HEALTH_PORT ?? 8788);
+  if (!Number.isSafeInteger(pollIntervalMs) || pollIntervalMs < 250) {
+    throw new Error("FEYO_POLL_INTERVAL_MS must be an integer >= 250.");
+  }
+  if (!Number.isSafeInteger(maxStaleMs) || maxStaleMs < 500) {
+    throw new Error("FEYO_HEALTH_MAX_STALE_MS must be an integer >= 500.");
+  }
+  if (!Number.isSafeInteger(healthPort) || healthPort < 1 || healthPort > 65_535) {
+    throw new Error("FEYO_HEALTH_PORT must be a port number.");
+  }
+  const horizonUrl = resolveRuntimeHorizonUrl(process.env);
+
   const limitRequest = createSharedRateLimiter({ minimumIntervalMs: 250 });
-  let running = false;
-  const pass = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const outcomes = await processAccounts({
-        accounts,
-        read: (account, cursor) =>
-          limitRequest(() => fetchIncomingPayments(account, { cursor })),
-        store,
-        send: (payment) => deliverWithRetry(payment, deliveryOptions),
-      });
+  const health = createWatcherHealthTracker({ maxStaleMs });
+  const healthServer = createWatcherHealthServer(health);
+  const runner = createWatcherRunner({
+    deps: {
+      accounts,
+      read: (account, cursor) =>
+        limitRequest(() => fetchIncomingPayments(account, { cursor, horizonUrl })),
+      store,
+      send: (payment) => deliverWithRetry(payment, deliveryOptions),
+    },
+    health,
+    pollIntervalMs,
+    onOutcomes(outcomes) {
       for (const { account, outcome } of outcomes) {
         if (outcome.delivered > 0) console.log(`Delivered ${outcome.delivered} incoming payment message(s) for ${account}.`);
         if (outcome.failed > 0) console.error(`${outcome.failed} message(s) for ${account} were saved for replay; run "failed list" to inspect them.`);
         if (outcome.error) console.error(`Watcher error for ${account}: ${outcome.error}`);
       }
-    } finally {
-      running = false;
-    }
-  };
+    },
+  });
 
-  console.log("Feyo webhook watcher started (Stellar Testnet, no real value).");
-  await pass();
-  setInterval(() => void pass(), 30_000);
+  let shuttingDown = false;
+  const shutdown = async (signalName: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Stopping Feyo webhook watcher cleanly (${signalName})...`);
+    await runner.stop();
+    healthServer.close();
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+
+  await new Promise<void>((resolve, reject) => {
+    healthServer.once("error", reject);
+    // The Docker image sets 0.0.0.0; outside a container the health check stays on this machine.
+    healthServer.listen(healthPort, process.env.FEYO_HEALTH_HOST ?? "127.0.0.1", resolve);
+  });
+  console.log(`Feyo webhook watcher started (Stellar Testnet, no real value; health on :${healthPort}/health).`);
+  runner.start();
 }
 
 async function runFailedCommand(
