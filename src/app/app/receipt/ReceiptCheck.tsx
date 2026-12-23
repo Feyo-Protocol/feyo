@@ -11,6 +11,7 @@ import {
   type BulkReceiptItem,
 } from "@/lib/payments/bulk-receipts";
 import { parseReceiptFragment } from "@/lib/payments/receipt-link";
+import { shareOrCopy } from "@/lib/payments/share";
 import {
   verifyTestnetPaymentWithTimeout,
   type TestnetPaymentVerificationResult,
@@ -208,6 +209,7 @@ function Claim({ fragment }: { fragment: string }) {
   const [result, setResult] = useState<
     TestnetPaymentVerificationResult | "checking" | null
   >(null);
+  const [shareFeedback, setShareFeedback] = useState("");
   const active = useRef<AbortController | null>(null);
   const origin = useSyncExternalStore(
     () => () => {},
@@ -285,18 +287,38 @@ function Claim({ fragment }: { fragment: string }) {
             </>
           )}
         </dl>
-        <button
-          type="button"
-          className="refresh-button"
-          disabled={result === "checking"}
-          onClick={check}
-        >
-          {result === "checking"
-            ? "Checking…"
-            : result
-              ? "Retry"
-              : "Check payment"}
-        </button>
+        <div className="sent-request-actions">
+          <button
+            type="button"
+            className="refresh-button"
+            disabled={result === "checking"}
+            onClick={check}
+          >
+            {result === "checking"
+              ? "Checking…"
+              : result
+                ? "Retry"
+                : "Check payment"}
+          </button>
+          {shareUrl && (
+            <button
+              type="button"
+              className="refresh-button"
+              onClick={async () => {
+                const outcome = await shareOrCopy({
+                  title: "Feyo Testnet receipt link",
+                  url: shareUrl,
+                  copyValue: shareUrl,
+                  copyLabel: "Receipt link",
+                });
+                setShareFeedback(outcome.message);
+              }}
+            >
+              Share
+            </button>
+          )}
+        </div>
+        {shareFeedback && <p role="status" data-testid="receipt-claim-share-feedback">{shareFeedback}</p>}
         <p role="status">
           {result &&
             result !== "checking" &&
