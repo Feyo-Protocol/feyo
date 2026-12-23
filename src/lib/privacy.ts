@@ -1,6 +1,7 @@
 import { contactKey } from "./payments/contacts";
 import { groupKey, saveRecipients, validStoredGroups } from "./payments/recipient-groups";
 import { watchedAccountsKey } from "./stellar/watched-accounts";
+import { TESTNET_RESET_STORAGE_KEY } from "./stellar/testnet-reset";
 import { THEME_STORAGE_KEY } from "./theme";
 
 export const HIDE_BALANCES_STORAGE_KEY = "feyo.privacy.hide-balances.v1";
@@ -52,7 +53,7 @@ export const PRIVACY_STORAGE_CATEGORIES: readonly PrivacyStorageCategoryDefiniti
   { id: "bill-splits", label: "Bill splits", description: "Split titles, names, shares and the payments you confirmed for them.", prefixes: ["feyo.testnet.bill-splits.v1"] },
   { id: "watched-accounts", label: "Watched accounts", description: "View-only public addresses, their names and the last balance snapshot.", prefixes: [watchedAccountsKey, "feyo.testnet.watch-snapshot.v1"] },
   { id: "transaction-labels", label: "Transaction labels and notes", description: "Private labels and notes you added to account movements. They exist only in this browser and are not on the ledger.", prefixes: ["feyo.testnet.transaction-labels.v1."] },
-  { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY] },
+  { id: "preferences", label: "Workspace preferences", description: "Theme, getting-started checklist, Testnet reset observation and privacy display choices. Deleting these restores default display settings.", prefixes: [THEME_STORAGE_KEY, "feyo.checklist.hidden", HIDE_BALANCES_STORAGE_KEY, TESTNET_RESET_STORAGE_KEY] },
 ];
 
 export type PrivacyStorageRead = Pick<Storage, "getItem" | "key" | "length">;

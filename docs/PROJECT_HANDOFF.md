@@ -1,5 +1,12 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-23 — Issue #226 Testnet reset detection and start-again recovery (Stellar Wave, Queen-tech-dev)
+
+- Branch `feat/testnet-reset` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
+- **Feature 1 (Detect a reset):** Added `src/lib/stellar/testnet-reset.ts` comparing live Horizon root data (`network_passphrase`, `history_latest_ledger`, `history_elder_ledger`, and recorded ledger hash continuity) against browser-recorded observations (`feyo.testnet.network-epoch.v1`, registered in `src/lib/privacy.ts`). Unfunded accounts (404) and Horizon outages never cause false alarms. Added `src/components/reliability/TestnetResetNotice.tsx` (mounted in `Workspace.tsx` and `ReceiptCheck.tsx`) linking to the Stellar Testnet reset docs/announcements.
+- **Feature 2 (Start again & safe data handling):** Displays the "Start again" checklist (re-fund with Friendbot, re-add trustlines, review/clear local data via `/app/privacy`, and note that recipient addresses still work though accounts may not exist yet). Never deletes user data automatically. Blocks submitting pre-reset saved attempts in `payment-attempt.ts`, `claim-attempt.ts`, and `UnsignedPaymentPreview.tsx` (0 POSTs sent), and marks pre-reset saved attempts, payment history receipts (`PaymentHistoryPanel.tsx`), and receipt checks (`ReceiptCheck.tsx`) as `"from before the reset"` instead of `"not found"` or `"failed"`.
+- **Tests:** Added `tests/testnet-reset.test.ts` and `tests/browser/testnet-reset.spec.mjs`. No live wallet, Mainnet action, or deployment occurred.
+
 ## 2026-12-23 — Issue #223 PWA share out and share target (Stellar Wave, Queen-tech-dev)
 
 - Branch `feat/share-sheet` from upstream `main`. Assigned to @Queen-tech-dev; contributor PR for review, not merged or deployed.
