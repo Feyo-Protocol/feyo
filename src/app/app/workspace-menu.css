@@ -1,11 +1,38 @@
-.feyo-menu { display:flex; align-items:center; gap:.75rem; padding:.6rem 1rem; color:var(--foreground); background:var(--panel); border-bottom:1px solid var(--line); }
-.feyo-menu details { position:relative; }
-.feyo-menu summary,.feyo-menu button { cursor:pointer; min-height:44px; }
-.feyo-menu-list { position:absolute; z-index:20; left:0; top:100%; max-height:70vh; overflow:auto; width:min(20rem,85vw); padding:1rem; border:1px solid var(--line); background:var(--panel); }
-.feyo-menu-list ul,.feyo-menu dialog ul { padding-left:1.2rem; }
-.feyo-menu a { color:var(--foreground); overflow-wrap:anywhere; }
-.feyo-menu a[aria-current="page"] { font-weight:800; }
-.feyo-menu dialog { max-width:min(36rem,90vw); max-height:85vh; overflow:auto; color:var(--foreground); background:var(--panel); border:1px solid var(--line); }
-.feyo-menu dialog::backdrop { background:rgba(0,0,0,.55); }
-.feyo-menu input { display:block; width:100%; min-height:44px; }
-.feyo-menu :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+/* One workspace top bar: brand, page directory, quick search and the network. */
+.feyo-menu { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px clamp(18px, 5vw, 76px); color: var(--foreground); background: color-mix(in srgb, var(--background) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.feyo-menu-brand { display: inline-flex; align-items: center; gap: 9px; margin-right: 8px; color: var(--foreground); font-size: 1.15rem; font-weight: 850; letter-spacing: -.06em; text-decoration: none; }
+.feyo-menu-brand span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ws-emerald); color: var(--navy); font-size: 1.2rem; }
+.feyo-menu details { position: relative; }
+.feyo-menu summary, .feyo-menu-search { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--text-strong); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; list-style: none; }
+.feyo-menu summary::-webkit-details-marker { display: none; }
+.feyo-menu summary::after { content: ""; width: 7px; height: 7px; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.feyo-menu details[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.feyo-menu summary:hover, .feyo-menu-search:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+.feyo-menu-search kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: 600 .65rem var(--font-mono, monospace); }
+.feyo-menu-network { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; padding: 7px 12px; border: 1px solid var(--ok-line); border-radius: 999px; background: var(--ok-bg); color: var(--ok-text); font-size: .72rem; font-weight: 750; white-space: nowrap; }
+.feyo-menu-network i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-dot) 25%, transparent); }
+.feyo-menu-list { position: absolute; z-index: 40; left: 0; top: calc(100% + 8px); width: min(760px, calc(100vw - 36px)); max-height: 75vh; overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 24px 60px rgba(8, 20, 40, .18); }
+.feyo-menu-note { margin: 0 0 14px; color: var(--muted); font-size: .72rem; }
+.feyo-menu-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.feyo-menu-groups strong { display: block; margin-bottom: 8px; color: var(--accent); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; }
+.feyo-menu-groups ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.feyo-menu-groups a { display: block; padding: 7px 8px; border-radius: 7px; color: var(--text-strong); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.feyo-menu-groups a:hover { background: var(--surface-hover); color: var(--foreground); }
+.feyo-menu a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 800; }
+.feyo-menu dialog { width: min(36rem, calc(100vw - 32px)); max-height: 85vh; overflow: auto; padding: 22px; color: var(--foreground); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 80px rgba(8, 20, 40, .3); }
+.feyo-menu dialog::backdrop { background: rgba(6, 14, 28, .55); backdrop-filter: blur(2px); }
+.feyo-menu dialog h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.03em; }
+.feyo-menu dialog > p { margin: 4px 0 14px; color: var(--muted); font-size: .75rem; }
+.feyo-menu dialog label { display: block; margin-bottom: 6px; color: var(--text-strong); font-size: .72rem; font-weight: 750; }
+.feyo-menu dialog input { display: block; width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--surface-soft); color: var(--foreground); font: inherit; font-size: .9rem; }
+.feyo-menu dialog ul { display: grid; gap: 4px; margin: 14px 0; padding: 0; list-style: none; }
+.feyo-menu dialog li { padding: 8px 10px; border-radius: 8px; font-size: .82rem; overflow-wrap: anywhere; }
+.feyo-menu dialog li:hover { background: var(--surface-hover); }
+.feyo-menu dialog li a { color: var(--foreground); font-weight: 650; text-decoration: none; }
+.feyo-menu dialog li button, .feyo-menu-close { min-height: 36px; margin: 4px 4px 0 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text-strong); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.feyo-menu-close { width: 100%; min-height: 42px; }
+.feyo-menu [role="alert"] { padding: 9px 12px; border: 1px solid var(--warn-line); border-radius: 9px; background: var(--warn-bg); color: var(--warn-text); font-size: .78rem; }
+.feyo-menu a { color: var(--foreground); overflow-wrap: anywhere; }
+.feyo-menu :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) { .feyo-menu-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .feyo-menu-search kbd { display: none; } }
+@media (max-width: 520px) { .feyo-menu { gap: 8px; padding-inline: 13px; } .feyo-menu-brand { margin-right: 0; font-size: 0; gap: 0; } .feyo-menu-network { padding: 7px; font-size: 0; gap: 0; } .feyo-menu summary, .feyo-menu-search { padding: 0 10px; font-size: .74rem; } .feyo-menu-list { position: fixed; left: 13px; right: 13px; top: 64px; width: auto; } .feyo-menu-groups { grid-template-columns: 1fr 1fr; gap: 12px; } }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { contactKey, parseContacts, type Contact } from "@/lib/payments/contacts";
 import { isValidStellarPublicKey } from "@/lib/stellar/address";
@@ -86,12 +87,14 @@ export default function WorkspaceMenu() {
   }
   const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return <nav className="feyo-menu" aria-label="Workspace menu">
-    <details><summary>Workspace pages</summary><div className="feyo-menu-list">
-      <p>Links open in a new tab so an active draft or wallet request remains open.</p>
-      {groups.map(group => <section key={group}><strong>{group}</strong><ul>{pages.filter(p => p.group === group).map(p =>
-        <li key={p.path}><a href={p.path} aria-current={path === p.path ? "page" : undefined} {...external}>{p.name}{path === p.path ? " (current)" : ""}</a></li>)}</ul></section>)}
+    <Link className="feyo-menu-brand" href="/"><span aria-hidden="true">f</span> feyo</Link>
+    <details className="feyo-menu-pages"><summary>Workspace pages</summary><div className="feyo-menu-list">
+      <p className="feyo-menu-note">Pages open in a new tab, so an active draft or wallet request stays open.</p>
+      <div className="feyo-menu-groups">{groups.map(group => <section key={group}><strong>{group}</strong><ul>{pages.filter(p => p.group === group).map(p =>
+        <li key={p.path}><a href={p.path} aria-current={path === p.path ? "page" : undefined} {...external}>{p.name}{path === p.path ? " (current)" : ""}</a></li>)}</ul></section>)}</div>
     </div></details>
-    <button ref={trigger} type="button" onClick={show}>Quick search</button>
+    <button ref={trigger} type="button" className="feyo-menu-search" onClick={show}>Quick search <kbd aria-hidden="true">Ctrl K</kbd></button>
+    <span className="feyo-menu-network"><i aria-hidden="true" /> Stellar Testnet</span>
     <dialog ref={dialog} aria-labelledby="feyo-search-title" onClose={() => { lookupSequence.current++; setLookup(null); setQuery(""); trigger.current?.focus(); }}>
       <h2 id="feyo-search-title">Quick search</h2><p>Search stays in this browser. Links open in a new tab.</p>
       <label htmlFor="feyo-quick-search">Pages, saved recipients or public Testnet data</label>
@@ -116,7 +119,7 @@ export default function WorkspaceMenu() {
         <p>Account existence does not mean it is safe. The lookup contacts Stellar Testnet Horizon or RPC only after you choose it.</p>
       </section>}
       {!matches.length && !people.length && !hash && !address && !link && <p role="status">No matching pages or recipients.</p>}
-      <button type="button" onClick={() => dialog.current?.close()}>Close search</button>
+      <button type="button" className="feyo-menu-close" onClick={() => dialog.current?.close()}>Close search</button>
     </dialog>
   </nav>;
 }

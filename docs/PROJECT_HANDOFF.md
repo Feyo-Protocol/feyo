@@ -1,5 +1,14 @@
 # Feyo — project continuity and engineering handoff
 
+## 2026-12-24 — Landing page and workspace redesign (maintainer-approved)
+
+- Branch `design/redesign-audit` from `main` `d09cb40`. Maintainer-requested redesign, not a contributor issue. Design rules and measured reference values are in `context/design/DESIGN.md` (status: proposed until the maintainer approves it on screen).
+- Landing page rebuilt: hero with a sample review screen, scrolling "Works with" row, 20 features in four groups linking to real pages, five-step flow, developer section with a verifier sample and 12 package links, closing call to action and footer. Outdated claims ("signing not live", "API and MCP planned") are gone. Hero text updated in English, French and Arabic.
+- Workspace: one top bar menu; on screens 1100px and wider the section links become a sticky left sidebar that highlights the current section and links to the main tool pages. Panels are grouped into Your account, Send a payment, Track and verify, More tools. Deferred tools are described tiles. Uppercase panel labels are now sentence case. Light colours match the landing page; dark mode kept.
+- Fixes: five doubled page titles ("| Feyo | Feyo"), `/app/receive` now has an h1 and layout, `/examples/checkout` no longer scrolls sideways at 390px.
+- Validation on Node 22.23.3: TypeScript, lint (0 errors, 3 existing warnings), production build, docs checks, unit suite (only the 5 failures already on `main`). Full Chromium suite: 307 passed, 7 failed. Re-run on this branch and on unchanged `main`: accessibility.spec:17 (both themes), share-sheet.spec:59, extended-payment.spec:75 and payment-requests.spec:207 also fail on `main`; unsigned-payment-preview.spec:162 and :186 passed on re-run. unsigned-payment-preview.spec:36 (countdown reads 0:55, expected 1:00) is time-sensitive and fails 1 of 3 on `main` but 3 of 3 here, so it needs a look before merge. No live wallet or network was used.
+- Next step: maintainer review of the preview on screen, then fix the countdown test's timing and go through the remaining `/app/*` pages in the same style.
+
 ## 2026-12-23 — Sales counter follow-ups after PR #228
 
 - Branch `fix/counter-followups` from `main` `a872cbc`. Maintainer fix, not a contributor issue.

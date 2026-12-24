@@ -139,6 +139,18 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       setSharedRecipientNotice("Shared recipient address loaded for review. Check the full address and enter the amount yourself.");
     });
   }, [paymentRequest, receiveOnly]);
+  useEffect(() => {
+    if (receiveOnly || typeof IntersectionObserver === "undefined") return;
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Workspace navigation"] a[href^="#"]')];
+    const targets = links.map((link) => document.getElementById(link.hash.slice(1))).filter((el): el is HTMLElement => !!el);
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (!visible) return;
+      for (const link of links) link.classList.toggle("is-active", link.hash === `#${visible.target.id}`);
+    }, { rootMargin: "-20% 0px -60% 0px" });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [receiveOnly]);
 
   function updateRecipient(value: string) {
     recipientRef.current = value;
@@ -318,7 +330,7 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
   const fieldError = (field: string) => { const issue = issues.find(item => item.field === field); const key = issue && validationKey(issue.message); return key ? t(key) : issue?.message; };
   const currentAsset: PaymentAsset = selectedAsset() ?? (requestAsset && assetKey === requestAssetKey ? { type: "issued", ...requestAsset } : { type: "native", code: "XLM" });
 
-  if (receiveOnly) return <main className="workspace"><PanelBoundary title="Wallet connection"><WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} /></PanelBoundary><PanelBoundary title="Receive assets"><ReceiveAccount key={verificationContextKey} account={activeAddress} balances={balances} /></PanelBoundary></main>;
+  if (receiveOnly) return <main className="workspace workspace-receive"><header className="workspace-heading"><div><p className="workspace-eyebrow"><i className="workspace-dot" aria-hidden="true" />Stellar Testnet <span>·</span> Test assets have no monetary value</p><h1>Receive on Stellar Testnet</h1><p>Connect your wallet to show your receiving address and QR code, then share them with whoever is paying you.</p></div></header><div className="workspace-grid"><PanelBoundary title="Wallet connection"><WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} /></PanelBoundary><PanelBoundary title="Receive assets"><ReceiveAccount key={verificationContextKey} account={activeAddress} balances={balances} /></PanelBoundary></div></main>;
 
   return (
     <main className="workspace-shell">
@@ -331,27 +343,27 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           document.getElementById(href.slice(1))?.scrollIntoView();
         }
       }}>
-        <Link className="workspace-brand" href="/"><span>f</span> feyo</Link>
         <nav aria-label="Workspace navigation">
-          <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a>
-          <Link href="/app/requests">Request payment</Link><Link href="/app/watch">Watch accounts</Link><Link href="/app/invoice">Invoices</Link><Link href="/app/donate">Donations</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/app/privacy">Privacy</Link><Link href="/docs/stellar">Docs</Link>
+          <p className="workspace-nav-label">On this page</p>
+          <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><a href="#more-tools">More tools</a>
+          <p className="workspace-nav-label">Tools</p>
+          <Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link className="workspace-nav-extra" href="/app/requests">Payment requests</Link><Link className="workspace-nav-extra" href="/app/invoice">Invoices</Link><Link className="workspace-nav-extra" href="/app/receive">Receive</Link><Link className="workspace-nav-extra" href="/app/activity">Activity</Link>
+          <p className="workspace-nav-label workspace-nav-extra">Testnet only</p><p className="workspace-nav-note">Test assets have no monetary value. You sign every payment in your own wallet.</p>
         </nav>
-        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><Link href="/app/requests">Request payment</Link><Link href="/app/watch">Watch accounts</Link><Link href="/app/invoice">Invoices</Link><Link href="/app/donate">Donations</Link><Link href="/app/activity">Activity</Link><Link href="/app/assets">Explore assets</Link><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link href="/app/privacy">Privacy</Link><Link href="/docs/stellar">Docs</Link></div></details>
-        <span className="network-pill"><i /> Stellar Testnet</span>
+        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><a href="#more-tools">More tools</a><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link></div></details>
       </header>
 
       <section className="workspace-heading" id="overview">
-        <div><p className="workspace-eyebrow">Testnet workspace <span>•</span> Explicit submission</p><h1>{t("workspace")}</h1>
-          <p>Read public balances, check a recipient, review an XLM payment, sign it in your wallet, then deliberately submit the saved envelope and verify its exact hash on Testnet.</p></div>
-        <div className="workspace-heading-meta"><span className="meta-label">NETWORK</span><strong>Stellar Testnet</strong><small>Test assets have no monetary value</small></div>
+        <div><p className="workspace-eyebrow"><i className="workspace-dot" aria-hidden="true" />Stellar Testnet <span>·</span> Test assets have no monetary value</p><h1>{t("workspace")}</h1>
+          <p>Connect a Testnet wallet, prepare a payment, sign it in your wallet, then submit it yourself and check the result on the ledger. Nothing moves without your click.</p></div>
       </section>
 
       <TestnetResetNotice check={!!activeAddress} />
       <StoredAttemptNotice present={storedTools.any} />
       <PanelBoundary title="Getting started"><GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} /></PanelBoundary>
-      <Link href="/app/receive">Receive Testnet assets</Link>
+      <Link className="workspace-quick-link" href="/app/receive">Receive Testnet assets <span aria-hidden="true">→</span></Link>
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
-        <p className="card-kicker">SHARED REQUEST · STELLAR TESTNET</p><h2 id="incoming-request-title">Review this payment request</h2>
+        <p className="card-kicker">Shared request</p><h2 id="incoming-request-title">Review this payment request</h2>
         {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}
         <dl><dt>Recipient</dt><dd><code>{paymentRequest.destination}</code>{requestDestination?.muxedId !== undefined && <small>Muxed destination · base account <code>{requestDestination.baseAddress}</code> · recipient ID <code>{requestDestination.muxedId}</code></small>}</dd>{requestAsset ? <><dt>Requested amount</dt><dd>{paymentRequest.amount} {requestAsset.code} · Issued asset</dd><dt>Asset issuer</dt><dd><code>{requestAsset.issuer}</code></dd></> : <><dt>Requested amount</dt><dd>{paymentRequest.amount} XLM · Native asset</dd></>}{paymentRequest.expiresAt && <><dt>Expires (UTC)</dt><dd><time dateTime={paymentRequest.expiresAt}>{paymentRequest.expiresAt}</time>{requestTimeLeft && <span className={requestExpired ? "request-expiry-badge expired" : "request-expiry-badge"} data-testid="request-time-left">{requestExpired ? " · Expired" : ` · ${requestTimeLeft.label}`}</span>}</dd></>}</dl>
         {requestExpired && <p className="request-expiry-alert" role="alert">This payment request has expired and cannot fill in the payment form. Ask the sender for a new request link.</p>}
@@ -363,19 +375,17 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
         <button type="button" className="refresh-button" disabled={requestExpired} onClick={() => { if (isRequestExpired(paymentRequest)) { setRequestNowMs(Date.now()); return; } updateRecipient(paymentRequest.destination); setAmount(paymentRequest.amount); setAssetKey(requestAssetKey ?? NATIVE_KEY); setRequestedAssetKey(requestAssetKey); setIssues([]); document.getElementById("recipient")?.focus(); }}>Use request details</button>
         <p>Next, create a local draft below. Check the details again before wallet approval. Editing the form creates a payment with your edited details; Feyo does not track invoice completion.</p>
       </section>}
-      <PanelBoundary title="Test anchor"><DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} /></PanelBoundary>
-      <div className="workspace-grid">
+            <section className="workspace-section" id="account" aria-labelledby="account-title">
+        <div className="workspace-section-heading"><h2 id="account-title">Your account</h2><p>Connect a Testnet wallet, see what it holds and check its settings.</p></div>
+        <div className="workspace-grid">
         <PanelBoundary title="Wallet connection"><section className="workspace-card wallet-panel" aria-labelledby="wallet-title">
-          <div className="card-heading"><div><p className="card-kicker">01 / ACCOUNT</p><h2 id="wallet-title">{t("wallet")}</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? t("connected") : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? t("wrongNetwork") : wallet.status === "error" ? t("connectionIssue") : wallet.status === "connecting" ? t("connecting") : t("disconnected")}</span></div>
+          <div className="card-heading"><div><p className="card-kicker">Account</p><h2 id="wallet-title">{t("wallet")}</h2></div><span className={`connection-indicator ${wallet.status}`}>{wallet.status === "connected" ? t("connected") : wallet.status === "error" && wallet.error?.code === "unsupported_network" ? t("wrongNetwork") : wallet.status === "error" ? t("connectionIssue") : wallet.status === "connecting" ? t("connecting") : t("disconnected")}</span></div>
           <WalletConnection onSelectWallet={select} adapter={walletAdapter} onStateChange={handleWalletState} />
-          {wallet.status === "connected" && wallet.account && <p className="connected-account"><span>ACTIVE ACCOUNT</span><code title={wallet.account.address}>{shortAddress(wallet.account.address)}</code></p>}
+          {wallet.status === "connected" && wallet.account && <p className="connected-account"><span>Active account</span><code title={wallet.account.address}>{shortAddress(wallet.account.address)}</code></p>}
         </section></PanelBoundary>
 
-        <SecurityCheckup key={`checkup|${verificationContextKey}`} account={activeAddress} />
-        <ContractTokenPanel key={`tokens|${verificationContextKey}`} account={activeAddress} />
-
         <PanelBoundary title="Testnet balances"><section className="workspace-card balances-panel" id="balances" aria-labelledby="balances-title">
-          <div className="card-heading"><div><p className="card-kicker">02 / PORTFOLIO</p><h2 id="balances-title">{t("balances")}</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? t("loading") : t("refresh")}</button></div>
+          <div className="card-heading"><div><p className="card-kicker">Portfolio</p><h2 id="balances-title">{t("balances")}</h2></div><button className="refresh-button" type="button" disabled={!activeAddress || balanceLoading} onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>{balanceLoading ? t("loading") : t("refresh")}</button></div>
           {!activeAddress ? <div className="balance-empty"><span className="empty-icon">↗</span><strong>{t("connectAccount")}</strong><p>{t("publicBalances")}</p></div> : balanceLoading ? <div className="balance-loading" role="status"><span className="loading-dot" /> Reading public account data from Testnet Horizon…</div> : balanceState && "error" in balanceState ? <div className={`balance-message ${balanceState.error.code === "unfunded_account" ? "informational" : "error"}`} role={balanceState.error.code === "unfunded_account" ? "status" : "alert"}><strong>{balanceState.error.code === "unfunded_account" ? "Account not funded" : balanceState.error.code === "network_error" || balanceState.error.code === "endpoint_unavailable" ? "Horizon unavailable" : "Could not read balances"}</strong><p>{balanceState.error.message}</p>{balanceState.error.code !== "unfunded_account" && balanceState.error.code !== "invalid_address" && <StatusLink />}{balanceState.error.code === "unfunded_account" && <FundAccount key={activeAddress} account={activeAddress} refresh={() => { setBalanceState(null); setRefreshCount(n => n + 1); }} />}<button type="button" onClick={() => { setBalanceState(null); setRefreshCount((n) => n + 1); }}>Try again</button></div> : balanceState && balanceState.balances.length === 0 ? <div className="balance-message informational" role="status"><strong>No balances reported</strong><p>Horizon returned an empty balance list for this funded account.</p></div> : balanceState && <div className="balance-list">{balanceState.balances.map((balance) => <article className="balance-row" key={balance.kind === "native" ? "native" : `${balance.code}:${balance.issuer}`}><span className="asset-symbol">{balance.kind === "native" ? "✳" : balance.code.slice(0, 2)}</span><span className="balance-asset"><strong>{balance.code}</strong><small>{balance.kind === "native" ? "Native asset" : <><span>Issued asset · issuer </span><code title={balance.issuer}>{shortAddress(balance.issuer)}</code></>}</small></span><strong className="balance-amount"><SensitiveAmount value={balance.balance} unit={balance.code} /></strong>{balance.kind === "native" && balance.spendable !== undefined && <dl className="balance-reserve-details"><div><dt>Total XLM</dt><dd><SensitiveAmount value={balance.balance} unit="XLM" /></dd></div><div><dt>Minimum reserve</dt><dd><SensitiveAmount value={balance.minimumReserve ?? "Unavailable"} unit="XLM" /></dd></div><div><dt>Committed to offers</dt><dd><SensitiveAmount value={balance.sellingLiabilities ?? "Unavailable"} unit="XLM" /></dd></div><div><dt>Spendable XLM</dt><dd><strong><SensitiveAmount value={balance.spendable ?? "Unavailable"} unit="XLM" /></strong></dd></div></dl>}</article>)}</div>}
           {balanceState && "balances" in balanceState && balanceState.omittedPoolShares > 0 && (
             <p className="data-source-note">{balanceState.omittedPoolShares} liquidity pool {balanceState.omittedPoolShares === 1 ? "position" : "positions"} not shown.</p>
@@ -384,27 +394,16 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           <p className="data-source-note"><Link href="/app/assets#my-offers">View my open offers</Link> · <Link href="/app/assets#order-book">Explore XLM order books</Link></p>
         </section></PanelBoundary>
 
-        <PaymentTemplatesPanel
-          recipient={recipient}
-          amount={amount}
-          asset={currentAsset}
-          held={(balances ?? []).filter((balance): balance is Extract<StellarAssetBalance, { kind: "issued" }> => balance.kind === "issued").map((balance) => ({ code: balance.code, issuer: balance.issuer }))}
-          onUse={(value) => {
-            setRecipient(value.recipient);
-            setAmount(value.amount);
-            const nextKey = value.asset.type === "native" ? NATIVE_KEY : `issued:${value.asset.code}:${value.asset.issuer}`;
-            setAssetKey(nextKey);
-            setRequestedAssetKey(value.asset.type === "native" ? null : nextKey);
-          }}
-        />
+        <SecurityCheckup key={`checkup|${verificationContextKey}`} account={activeAddress} />
+        <ContractTokenPanel key={`tokens|${verificationContextKey}`} account={activeAddress} />
 
-        <PanelBoundary title="Passkey smart wallet"><DeferredPanel key={`smart-wallet|${verificationContextKey}`} title="passkey smart wallet" autoOpen={storedTools.smart} load={loadSmart} panelProps={{ payer: activeAddress, adapter: walletAdapter }} /></PanelBoundary>
-        <PanelBoundary title="Claimable balances"><DeferredPanel key={`claims|${verificationContextKey}`} title="claimable balances" autoOpen={storedTools.claim} load={loadClaims} panelProps={{ address: activeAddress, walletAdapter }} /></PanelBoundary>
-        <PanelBoundary title="Refundable payments"><DeferredPanel key={`refundable|${verificationContextKey}`} title="refundable payments" autoOpen={storedTools.refundable} load={loadRefundable} panelProps={{ source: activeAddress, walletAdapter, balances }} /></PanelBoundary>
-        {activeAddress && <PanelBoundary title="Account statement"><DeferredPanel key={`statement|${verificationContextKey}`} title="account statement" load={loadStatement} panelProps={{ account: activeAddress }} /></PanelBoundary>}
-
+        </div>
+      </section>
+      <section className="workspace-section" id="send" aria-labelledby="send-title">
+        <div className="workspace-section-heading"><h2 id="send-title">Send a payment</h2><p>Prepare a draft, review it, sign it in your wallet and submit it yourself.</p></div>
+        <div className="workspace-grid">
         <PanelBoundary title="Payment draft"><section className="workspace-card draft-panel" id="draft" aria-labelledby="draft-title">
-          <div className="card-heading"><div><p className="card-kicker">03 / PAYMENT INTENT</p><h2 id="draft-title">{t("draft")}</h2></div><span className="draft-tag">{t("localOnly")}</span></div>
+          <div className="card-heading"><div><p className="card-kicker">New payment</p><h2 id="draft-title">{t("draft")}</h2></div><span className="draft-tag">{t("localOnly")}</span></div>
           <p className="form-intro">{t("draftIntro")}</p>
           {sharedRecipientNotice && <p className="field-help" role="status" data-testid="shared-recipient-notice">{sharedRecipientNotice}</p>}
           <form className="draft-form" onSubmit={saveDraft} noValidate>
@@ -459,13 +458,49 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
           )}
         </section></PanelBoundary>
 
+        <div className="workspace-stack">
+        <PaymentTemplatesPanel
+          recipient={recipient}
+          amount={amount}
+          asset={currentAsset}
+          held={(balances ?? []).filter((balance): balance is Extract<StellarAssetBalance, { kind: "issued" }> => balance.kind === "issued").map((balance) => ({ code: balance.code, issuer: balance.issuer }))}
+          onUse={(value) => {
+            setRecipient(value.recipient);
+            setAmount(value.amount);
+            const nextKey = value.asset.type === "native" ? NATIVE_KEY : `issued:${value.asset.code}:${value.asset.issuer}`;
+            setAssetKey(nextKey);
+            setRequestedAssetKey(value.asset.type === "native" ? null : nextKey);
+          }}
+        />
+
         <PanelBoundary title="Trustlines"><DeferredPanel key={`trustline|${verificationContextKey}`} title="trustlines" autoOpen load={loadTrustline} panelProps={{ walletAdapter, source: activeAddress, onVerified: () => setRefreshCount((count) => count + 1) }} /></PanelBoundary>
+        <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">Status</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>
+        </div>
         <PanelBoundary title="Shared account and contract payments"><ExtendedPaymentPanel key={`extended|${verificationContextKey}|${draftIntent?.intentId ?? "none"}`} wallet={walletAdapter} account={activeAddress} draft={draftIntent} /></PanelBoundary>
-        <PanelBoundary title="Path payments"><DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} /></PanelBoundary>
-        <PanelBoundary title="Intent status"><section className="workspace-status" aria-label="Draft lifecycle"><div className="status-intro"><p className="card-kicker">04 / LIFECYCLE</p><h2>{t("intent")}</h2><p>This panel shows local draft status. A submitted payment is checked against its exact Testnet hash above.</p></div><PaymentStatus payment={draft} /></section></PanelBoundary>
+        </div>
+      </section>
+      <section className="workspace-section" id="track" aria-labelledby="track-title">
+        <div className="workspace-section-heading"><h2 id="track-title">Track and verify</h2><p>Watch for incoming payments and check any payment against the ledger.</p></div>
+        <div className="workspace-grid workspace-grid-wide">
         {activeAddress && <PanelBoundary title="Incoming payments"><DeferredPanel key={`incoming|${verificationContextKey}`} title="incoming payments" autoOpen load={loadIncoming} panelProps={{ account: activeAddress, onVerify: openInVerify }} /></PanelBoundary>}
         <PanelBoundary title="Payment verification"><PaymentVerification key={`${verificationContextKey}|${verifyPrefill?.id ?? 0}`} initialForm={verifyPrefill?.form} /></PanelBoundary>
+        </div>
+      </section>
+      <div id="more-tools">
+      <section className="workspace-section" id="tools" aria-labelledby="tools-title">
+        <div className="workspace-section-heading"><h2 id="tools-title">More tools</h2><p>Extra Testnet tools. Each one loads only when you open it.</p></div>
+        <div className="workspace-tool-grid">
+        <PanelBoundary title="Test anchor"><DeferredPanel key="anchor-tool" resetKey={verificationContextKey} title="test anchor" load={loadAnchor} panelProps={{ adapter: walletAdapter, account: activeAddress }} /></PanelBoundary>
+        <PanelBoundary title="Path payments"><DeferredPanel key={`path|${verificationContextKey}`} title="path payments" autoOpen={storedTools.path} load={loadPath} panelProps={{ walletAdapter, source: activeAddress, balances }} /></PanelBoundary>
+        <PanelBoundary title="Claimable balances"><DeferredPanel key={`claims|${verificationContextKey}`} title="claimable balances" autoOpen={storedTools.claim} load={loadClaims} panelProps={{ address: activeAddress, walletAdapter }} /></PanelBoundary>
+        <PanelBoundary title="Refundable payments"><DeferredPanel key={`refundable|${verificationContextKey}`} title="refundable payments" autoOpen={storedTools.refundable} load={loadRefundable} panelProps={{ source: activeAddress, walletAdapter, balances }} /></PanelBoundary>
+        <PanelBoundary title="Passkey smart wallet"><DeferredPanel key={`smart-wallet|${verificationContextKey}`} title="passkey smart wallet" autoOpen={storedTools.smart} load={loadSmart} panelProps={{ payer: activeAddress, adapter: walletAdapter }} /></PanelBoundary>
+        {activeAddress && <PanelBoundary title="Account statement"><DeferredPanel key={`statement|${verificationContextKey}`} title="account statement" load={loadStatement} panelProps={{ account: activeAddress }} /></PanelBoundary>}
+
         <div id="backup-settings"><PanelBoundary title="Encrypted backup"><DeferredPanel title="encrypted backup" load={loadBackup} panelProps={{}} /></PanelBoundary></div>
+
+        </div>
+      </section>
       </div>
       <footer className="workspace-footer"><span>FEYO · OPEN SOURCE STELLAR FINTECH</span><span>Testnet only · Explicit signing and submission</span><Link href="/app/status">Service status</Link><Link href="/docs/roadmap">Product roadmap ↗</Link></footer>
     </main>

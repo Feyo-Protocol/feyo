@@ -32,5 +32,5 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 export const useLocale = () => useContext(Context);
 export function LanguageChoice() {
   const { locale, choose, t } = useLocale();
-  return <label>{t("language")} <select value={locale} onChange={event => choose(event.target.value === "fr" ? "fr" : event.target.value === "ar" ? "ar" : "en")}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></label>;
+  return <label className="language-bar">{t("language")} <select value={locale} onChange={event => choose(event.target.value === "fr" ? "fr" : event.target.value === "ar" ? "ar" : "en")}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></label>;
 }

@@ -46,7 +46,7 @@ export function AccountStatement({ account }: { account: string }) {
     anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <section className="workspace-card" aria-label="Account statement" style={{overflowWrap:"anywhere"}}>
-    <div className="card-heading"><div><p className="card-kicker">STATEMENT</p><h2>Account statement</h2></div></div>
+    <div className="card-heading"><div><p className="card-kicker">Statement</p><h2>Account statement</h2></div></div>
     <p>A summary of Testnet ledger data, not a tax or audit document. Dates are UTC; end date is inclusive. Only the connected account is queried.</p>
     <form onSubmit={generate}>
       <label htmlFor="statement-start">Start date (UTC)</label><input id="statement-start" required type="date" value={start} onChange={e => { setStart(e.target.value); setReport(null); }} disabled={busy}/>

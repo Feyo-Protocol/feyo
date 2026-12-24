@@ -165,10 +165,10 @@ export function TrustlinePanel({ walletAdapter, source, onVerified }: TrustlineP
     <section className="trustline-panel" aria-labelledby="trustline-panel-title" data-testid="trustline-panel">
       <div className="recipient-readiness__heading">
         <div>
-          <p className="recipient-readiness__eyebrow">CHANGE TRUST · TESTNET</p>
+          <p className="recipient-readiness__eyebrow">Trustlines</p>
           <h3 id="trustline-panel-title">Add or remove a trustline</h3>
         </div>
-        <span className="draft-tag">SEPARATE SIGNING</span>
+        <span className="draft-tag">Separate signing</span>
       </div>
       <p className="recipient-readiness__message">This is not a payment. It uses a dedicated review and wallet signature, a separate submit click and a fresh account read after submission. No asset is called safe or official.</p>
       {!source ? <p className="recipient-readiness__message" role="status">Connect a Stellar Testnet wallet first.</p> : (

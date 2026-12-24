@@ -95,7 +95,7 @@ export function ClaimableBalances({ address, walletAdapter }: { address?: string
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
   return <section className="workspace-card" aria-label="Claimable balances">
-    <div className="card-heading"><div><p className="card-kicker">CLAIMABLE BALANCES</p><h2>Funds awaiting a claim</h2></div></div>
+    <div className="card-heading"><div><p className="card-kicker">Claimable balances</p><h2>Funds awaiting a claim</h2></div></div>
     <p>Testnet Horizon balances. Inspect the exact asset and condition before explicitly reviewing and signing a claim. Signing and submission are separate actions.</p>
     {!address ? <p>Connect a Testnet wallet to look up its claimable balances.</p> : <>
       <button type="button" className="refresh-button" disabled={loading} onClick={() => { refreshAttempt(); void load(null); }}>

@@ -228,7 +228,7 @@
 @media (max-width: 680px) { .verified-receipt__layout { grid-template-columns: 1fr; } .verified-receipt__qr { justify-self: start; } }
 @page { margin: 14mm; }
 @media print {
-  .no-print, .workspace-nav, .theme-bar, .workspace-footer { display: none !important; }
+  .no-print, .workspace-nav, .theme-bar, .workspace-footer, .workspace-prefs, .feyo-menu { display: none !important; }
   .print-only-blocked { display: block; color: #000; font-size: 11pt; }
   body, .workspace-shell, .request-panel, .printable-receipt-container, .verified-receipt {
     background: #fff !important;
@@ -315,7 +315,7 @@
 .extended-payment-warning { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 7px; padding: 8px; }
 
 /* Theme choice, shown below every workspace page. */
-.theme-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; padding: 12px clamp(18px, 5vw, 76px); border-top: 1px solid var(--line); background: var(--background); color: var(--foreground); font-size: .78rem; }
+.theme-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; font-size: .74rem; font-weight: 700; gap: 8px 10px; padding: 12px clamp(18px, 5vw, 76px); border-top: 1px solid var(--line); background: var(--background); color: var(--foreground); font-size: .78rem; }
 .theme-bar select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--panel); color: var(--foreground); font: inherit; }
 
 /* Error pages, panel boundaries and service status. State is always written out, never color alone. */
@@ -389,3 +389,109 @@
   .privacy-confirm { justify-content: flex-start; }
   .privacy-confirm p { text-align: left; }
 }
+
+/* ---- Workspace structure (sections, tool cards, checklist) ---- */
+.workspace-nav { min-height: 56px; justify-content: flex-start; }
+.workspace-nav nav { gap: 6px; }
+.workspace-nav nav a { padding: 7px 11px; border-radius: 8px; font-size: .76rem; }
+.workspace-nav nav a:hover { background: var(--surface-hover); color: var(--foreground); }
+.workspace-nav .network-pill { margin-left: auto; }
+.workspace-section { padding: 26px 0 10px; }
+.workspace-section + .workspace-section, #more-tools { border-top: 1px solid var(--line); }
+.workspace-section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: 16px; }
+.workspace-section-heading h2 { margin: 0; font-size: clamp(1.3rem, 2.4vw, 1.75rem); letter-spacing: -.045em; }
+.workspace-section-heading p { max-width: 520px; margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.workspace-section .workspace-grid { padding-bottom: 18px; }
+.workspace-grid-wide { grid-template-columns: 1fr; }
+.workspace-stack { display: grid; align-content: start; gap: 18px; min-width: 0; }
+.workspace-tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding-bottom: 30px; }
+.workspace-tool-grid > * { min-width: 0; }
+/* An opened tool takes the full row. */
+.workspace-tool-grid > :has(.deferred-panel > :not(.tool-tile)), .workspace-tool-grid > .deferred-panel:has(> :not(.tool-tile)) { grid-column: 1 / -1; }
+.deferred-panel { min-height: 0; }
+.tool-tile { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.tool-tile h2 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+.tool-tile h2::first-letter { text-transform: uppercase; }
+.tool-tile p { flex: 1; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.tool-tile [role="alert"] { color: var(--danger-text); }
+.tool-tile-button { align-self: flex-start; min-height: 40px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel); color: var(--foreground); font: inherit; font-size: .76rem; font-weight: 750; cursor: pointer; }
+.tool-tile-button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tool-tile-button:disabled { cursor: progress; opacity: .65; }
+.workspace-quick-link { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--accent); font-size: .8rem; font-weight: 750; text-decoration: none; }
+.workspace-quick-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.getting-started { position: relative; margin-bottom: 14px; }
+.getting-started h2 { margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -.03em; }
+.getting-started > p { max-width: 640px; margin: 0 0 16px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.getting-started-toggle { float: right; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.getting-started-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: step; clear: both; }
+.getting-started-steps li { counter-increment: step; display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
+.getting-started-steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line-strong); color: var(--muted); font-size: .7rem; font-weight: 800; }
+.getting-started-steps li.is-done { border-color: var(--ok-line); background: var(--ok-bg); }
+.getting-started-steps li.is-done::before { content: "✓"; border-color: var(--ok-solid); background: var(--ok-solid); color: var(--on-solid); }
+.getting-started-steps a { color: var(--foreground); font-size: .8rem; font-weight: 750; text-decoration: none; }
+.getting-started-steps a:hover { text-decoration: underline; }
+.step-state { color: var(--muted); font-size: .68rem; }
+.is-done .step-state { color: var(--ok-text); font-weight: 700; }
+@media (max-width: 1024px) { .getting-started-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .getting-started-steps { grid-template-columns: 1fr 1fr; } .getting-started-toggle { float: none; margin-bottom: 10px; } }
+@media (max-width: 900px) { .workspace-section .workspace-grid { grid-template-columns: 1fr; } }
+
+/* Plain controls inside any workspace card get the same look as the draft form. */
+.workspace-card :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea):not([class]) { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--control-line); border-radius: 9px; background: var(--surface-soft); color: var(--foreground); font: inherit; font-size: .82rem; }
+.workspace-card textarea:not([class]) { min-height: 90px; padding: 10px 12px; }
+.workspace-card label:not([class]) { color: var(--text-strong); font-size: .72rem; font-weight: 750; }
+.workspace-card button:not([class]) { min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel); color: var(--foreground); font: inherit; font-size: .76rem; font-weight: 750; cursor: pointer; }
+.workspace-card button:not([class]):hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.workspace-card button:not([class]):disabled { cursor: not-allowed; opacity: .6; }
+.workspace-card .form-row { align-items: end; }
+.workspace-card > p:not([class]) { color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.workspace-card h2:not([id]):not([class]) { margin: 0 0 8px; font-size: 1.1rem; letter-spacing: -.03em; }
+.workspace-stack > * { grid-column: 1 !important; grid-row: auto !important; }
+/* Footer preferences: privacy link, theme and language on one row. */
+.workspace-prefs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 14px clamp(18px, 5vw, 76px) 22px; border-top: 1px solid var(--line); background: var(--background); }
+.workspace-prefs .privacy-shortcut { padding: 0; border: 0; background: none; }
+.workspace-prefs .theme-bar { margin-left: auto; padding: 0; border: 0; background: none; }
+.workspace-prefs .language-bar { padding: 0; background: none; }
+body:has(.workspace-prefs) .language-bar:not(.workspace-prefs .language-bar) { display: none; }
+
+/* Design refresh: same type, buttons and surfaces as the landing page (context/design/DESIGN.md). */
+.workspace-heading h1 { font-weight: 400; letter-spacing: -.035em; line-height: 1.05; font-size: clamp(2.2rem, 4.4vw, 3.4rem); }
+.workspace-section-heading h2, .card-heading h2, .status-intro h2, .workspace-card h2 { font-weight: 500; letter-spacing: -.02em; }
+.workspace-eyebrow, .card-kicker { color: var(--muted); font-size: .75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.workspace-eyebrow { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 100px; }
+.workspace-heading-meta { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.meta-label { font-size: .7rem; font-weight: 500; letter-spacing: 0; }
+.workspace-card { border-radius: 14px; box-shadow: none; }
+.workspace-card:hover { border-color: var(--line-strong); }
+.create-draft-button, .wallet-button-primary { border-radius: 100px !important; font-weight: 500 !important; }
+.create-draft-button:not(:disabled), .wallet-button-primary:not(:disabled) { background: var(--foreground) !important; color: var(--background) !important; }
+.create-draft-button:hover:not(:disabled), .wallet-button-primary:hover:not(:disabled) { opacity: .88; }
+.tool-tile-button, .getting-started-toggle, .workspace-quick-link, .refresh-button, .workspace-card button:not([class]) { border-radius: 100px !important; font-weight: 500 !important; }
+.workspace-card :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) { border-radius: 10px; }
+.getting-started-steps li { border-radius: 10px; }
+.getting-started-steps li.is-done { border-color: var(--ok-line); }
+@media (prefers-color-scheme: dark) { .workspace-card:hover { border-color: var(--line-strong); } }
+.workspace-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-dot); box-shadow: 0 0 0 3px var(--ok-line); }
+
+/* Sidebar shell on wide screens: the section nav becomes a sticky left rail. */
+.workspace-nav-label, .workspace-nav-note, .workspace-nav-extra { display: none; }
+@media (min-width: 1100px) {
+  .workspace-shell { display: grid; grid-template-columns: 216px minmax(0, 1fr); column-gap: 48px; align-items: start; max-width: 1440px; margin-inline: auto; padding-inline: 32px; }
+  .workspace-shell > * { grid-column: 2; min-width: 0; }
+  .workspace-shell > .workspace-nav { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 64px; display: block; min-height: 0; max-height: calc(100dvh - 64px); overflow-y: auto; padding: 28px 0 24px; border-bottom: 0; }
+  .workspace-shell > .workspace-nav nav { display: grid; gap: 2px; }
+  .workspace-shell > .workspace-nav nav a { display: block; padding: 7px 12px; border-radius: 8px; color: var(--text-strong); font-size: .875rem; font-weight: 500; }
+  .workspace-shell > .workspace-nav nav a:hover { background: var(--surface-hover); color: var(--foreground); }
+  .workspace-shell > .workspace-nav nav a.is-active { background: var(--surface-hover); color: var(--foreground); box-shadow: inset 2px 0 0 var(--accent); }
+  .workspace-nav-label { display: block; margin: 18px 12px 6px; color: var(--muted); font-size: .72rem; font-weight: 500; }
+  .workspace-nav-label:first-child { margin-top: 0; }
+  .workspace-nav-extra { display: block; }
+  .workspace-nav-note { display: block; margin: 0 12px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+  .workspace-shell > .workspace-nav .workspace-mobile-menu { display: none; }
+  .workspace-heading { padding-top: 40px; }
+  .workspace-heading h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
+}
+@media (min-width: 1100px) { .feyo-menu { padding-inline: max(32px, calc((100vw - 1440px) / 2 + 32px)); } }
+/* Quiet every small uppercase label inside panels, matching the card kickers. */
+.workspace-shell :is([class*="eyebrow"], [class*="kicker"], .meta-label, .lock-label) { letter-spacing: 0 !important; text-transform: none !important; font-weight: 500 !important; color: var(--muted) !important; font-size: .75rem !important; }
+.workspace-shell :is(.draft-tag, .unsigned-preview__badge, .session-draft-badge, .sent-request-badge) { letter-spacing: 0; text-transform: none; font-weight: 500; }

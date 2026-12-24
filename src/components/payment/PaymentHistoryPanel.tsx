@@ -124,7 +124,7 @@ export function PaymentHistoryPanel({ account, refreshToken = 0 }: { account: st
 
   if (!account) return null;
   return <section className="recipient-readiness payment-history" aria-labelledby="payment-history-title">
-    <div className="recipient-readiness__heading"><div><p className="recipient-readiness__eyebrow">PRIVATE LOCAL HISTORY · TESTNET</p><h3 id="payment-history-title">Finished payments</h3></div></div>
+    <div className="recipient-readiness__heading"><div><p className="recipient-readiness__eyebrow">Private history</p><h3 id="payment-history-title">Finished payments</h3></div></div>
     <p className="recipient-readiness__message">This list is stored only in this browser for the connected account. It contains public ledger facts, never signed XDR. Clearing browser storage removes it; this is not an encrypted backup.</p>
     {history.status === "unavailable" ? <p role="alert">Local payment history is unavailable in this browser.</p> : history.status === "corrupt" ? <p role="alert">The local history envelope is corrupt. Finished attempt facts could not be recovered.</p> : <>
       {history.skippedEntries > 0 && <p role="status">{history.skippedEntries} malformed or duplicate local history item(s) were skipped.</p>}

@@ -33,11 +33,11 @@ export function PaymentPreview() {
           <div className="preview-activity">
             <div className="preview-activity-title"><span>Checks before any signature</span><span>Read only</span></div>
             <div className="activity-row"><span className="activity-icon activity-icon-muted">✓</span><span><b>Recipient account found</b><small>Testnet Horizon · funded destination</small></span><em className="verified">Ready</em></div>
-            <div className="activity-row"><span className="activity-icon">◷</span><span><b>Explicit review required</b><small>Wallet signing is a separate milestone</small></span><em>Review</em></div>
+            <div className="activity-row"><span className="activity-icon">◷</span><span><b>Explicit review required</b><small>Signed only in your own wallet</small></span><em>Review</em></div>
           </div>
         </div>
       </div>
-      <p className="preview-disclaimer">Sample Testnet values from the live workspace. Feyo does not sign or submit transactions.</p>
+      <p className="preview-disclaimer">Sample values from the Testnet workspace. You sign only in your own wallet, after this review.</p>
     </div>
   );
 }

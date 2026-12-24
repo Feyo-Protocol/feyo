@@ -5,7 +5,7 @@ export const en = {
   draftIntro: "This validates details and creates a local draft. It cannot authorize or send funds.",
   createDraft: "Create local draft",
   networkFixed: "Network is fixed for this workspace.",
-  localOnly: "LOCAL ONLY",
+  localOnly: "Local only",
   publicOnly: "Public Testnet data only",
   connected: "Connected",
   disconnected: "Disconnected",
@@ -45,10 +45,10 @@ export const en = {
 
   product: "Product", developers: "Developers", docs: "Docs", openApp: "Open app",
   menu: "Open navigation menu", language: "Language",
-  hero: "Money should move at the speed of your product.",
-  heroCopy: "Feyo makes Stellar payments explicit: check the recipient, review the exact unsigned transaction, and independently verify the result on the ledger — before anyone trusts a status.",
+  hero: "Send and get paid on Stellar.", heroMuted: "Then check it on the ledger.",
+  heroCopy: "Feyo is an open-source payment workspace and developer toolkit. You review every payment, sign it in your own wallet, and Feyo confirms the result on the ledger.",
   testnetApp: "Open the Testnet app", readDocs: "Read the docs",
-  heroNote: "Testnet only · Nothing is signed or sent · Apache-2.0",
+  heroNote: "Testnet only · You sign in your own wallet · Apache-2.0",
 } as const;
 export type MessageKey = keyof typeof en;
 export const fr: Partial<Record<MessageKey, string>> = {
@@ -57,7 +57,7 @@ export const fr: Partial<Record<MessageKey, string>> = {
   draftIntro: "Cette étape valide les détails et crée un brouillon local. Elle ne peut ni autoriser ni envoyer des fonds.",
   createDraft: "Créer un brouillon local",
   networkFixed: "Le réseau est fixe pour cet espace de travail.",
-  localOnly: "LOCAL UNIQUEMENT",
+  localOnly: "Local uniquement",
   publicOnly: "Données publiques Testnet uniquement",
   connected: "Connecté",
   disconnected: "Déconnecté",
@@ -97,10 +97,10 @@ export const fr: Partial<Record<MessageKey, string>> = {
 
   product: "Produit", developers: "Développeurs", docs: "Documentation", openApp: "Ouvrir l’application",
   menu: "Ouvrir le menu de navigation", language: "Langue",
-  hero: "L’argent devrait circuler au rythme de votre produit.",
-  heroCopy: "Feyo rend les paiements Stellar explicites : vérifiez le destinataire, examinez la transaction exacte non signée et vérifiez indépendamment le résultat sur le registre avant de vous fier à un statut.",
+  hero: "Envoyez et recevez des paiements sur Stellar.", heroMuted: "Puis vérifiez-les sur le registre.",
+  heroCopy: "Feyo est un espace de paiement et une boîte à outils open source. Vous examinez chaque paiement, le signez dans votre propre portefeuille, et Feyo confirme le résultat sur le registre.",
   testnetApp: "Ouvrir l’application Testnet", readDocs: "Lire la documentation",
-  heroNote: "Testnet uniquement · Rien n’est signé ni envoyé · Apache-2.0",
+  heroNote: "Testnet uniquement · Vous signez dans votre propre portefeuille · Apache-2.0",
 };
 
 export const ar: Record<MessageKey, string> = {
@@ -146,10 +146,10 @@ export const ar: Record<MessageKey, string> = {
   loading: "جارٍ التحميل…",
   product: "المنتج", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
   menu: "فتح قائمة التنقل", language: "اللغة",
-  hero: "ينبغي للأموال أن تتحرك بسرعة منتجك.",
-  heroCopy: "يجعل Feyo مدفوعات Stellar واضحة: تحقّق من المستلم، راجع المعاملة الدقيقة غير الموقعة، وتحقق بشكل مستقل من النتيجة في السجل — قبل أن يثق أحد بحالة النقل.",
+  hero: "أرسل واستلم المدفوعات على Stellar.", heroMuted: "ثم تحقّق منها في السجل.",
+  heroCopy: "Feyo مساحة دفع ومجموعة أدوات مفتوحة المصدر للمطورين. تراجع كل دفعة وتوقّعها في محفظتك الخاصة، ثم يؤكد Feyo النتيجة في السجل.",
   testnetApp: "فتح تطبيق Testnet", readDocs: "قراءة الوثائق",
-  heroNote: "Testnet فقط · لا توقيع ولا إرسال · Apache-2.0",
+  heroNote: "Testnet فقط · التوقيع في محفظتك الخاصة فقط · Apache-2.0",
 };
 
 export function message(locale: Locale, key: MessageKey, values: Record<string, string> = {}): string {
