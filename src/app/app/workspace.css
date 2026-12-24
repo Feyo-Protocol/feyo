@@ -473,25 +473,19 @@ body:has(.workspace-prefs) .language-bar:not(.workspace-prefs .language-bar) { d
 @media (prefers-color-scheme: dark) { .workspace-card:hover { border-color: var(--line-strong); } }
 .workspace-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok-dot); box-shadow: 0 0 0 3px var(--ok-line); }
 
-/* Sidebar shell on wide screens: the section nav becomes a sticky left rail. */
-.workspace-nav-label, .workspace-nav-note, .workspace-nav-extra { display: none; }
-@media (min-width: 1100px) {
-  .workspace-shell { display: grid; grid-template-columns: 216px minmax(0, 1fr); column-gap: 48px; align-items: start; max-width: 1440px; margin-inline: auto; padding-inline: 32px; }
-  .workspace-shell > * { grid-column: 2; min-width: 0; }
-  .workspace-shell > .workspace-nav { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 64px; display: block; min-height: 0; max-height: calc(100dvh - 64px); overflow-y: auto; padding: 28px 0 24px; border-bottom: 0; }
-  .workspace-shell > .workspace-nav nav { display: grid; gap: 2px; }
-  .workspace-shell > .workspace-nav nav a { display: block; padding: 7px 12px; border-radius: 8px; color: var(--text-strong); font-size: .875rem; font-weight: 500; }
-  .workspace-shell > .workspace-nav nav a:hover { background: var(--surface-hover); color: var(--foreground); }
-  .workspace-shell > .workspace-nav nav a.is-active { background: var(--surface-hover); color: var(--foreground); box-shadow: inset 2px 0 0 var(--accent); }
-  .workspace-nav-label { display: block; margin: 18px 12px 6px; color: var(--muted); font-size: .72rem; font-weight: 500; }
-  .workspace-nav-label:first-child { margin-top: 0; }
-  .workspace-nav-extra { display: block; }
-  .workspace-nav-note { display: block; margin: 0 12px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
-  .workspace-shell > .workspace-nav .workspace-mobile-menu { display: none; }
-  .workspace-heading { padding-top: 40px; }
-  .workspace-heading h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
-}
-@media (min-width: 1100px) { .feyo-menu { padding-inline: max(32px, calc((100vw - 1440px) / 2 + 32px)); } }
 /* Quiet every small uppercase label inside panels, matching the card kickers. */
 .workspace-shell :is([class*="eyebrow"], [class*="kicker"], .meta-label, .lock-label) { letter-spacing: 0 !important; text-transform: none !important; font-weight: 500 !important; color: var(--muted) !important; font-size: .75rem !important; }
 .workspace-shell :is(.draft-tag, .unsigned-preview__badge, .session-draft-badge, .sent-request-badge) { letter-spacing: 0; text-transform: none; font-weight: 500; }
+
+/* App home */
+.workspace-shell { max-width: 1280px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 40px); }
+.workspace-home { align-items: end; padding: clamp(24px, 4vw, 40px) 0 24px; }
+.workspace-home h1 { font-size: clamp(1.9rem, 3vw, 2.5rem); }
+.workspace-home > div > p:last-child { margin-top: 8px !important; }
+.quick-actions { display: grid; grid-template-columns: repeat(4, minmax(84px, 1fr)); gap: 8px; }
+.quick-actions a { display: grid; justify-items: center; gap: 6px; padding: 12px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--foreground); font-size: .8125rem; font-weight: 500; text-decoration: none; transition: border-color .15s, background-color .15s; }
+.quick-actions a .app-icon { width: 20px; height: 20px; color: var(--accent); }
+.quick-actions a:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+.workspace-shell > .workspace-nav { display: none; }
+@media (max-width: 760px) { .workspace-home { display: grid; align-items: start; gap: 18px; } .quick-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media print { .quick-actions { display: none; } }

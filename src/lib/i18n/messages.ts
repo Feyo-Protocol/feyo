@@ -31,7 +31,7 @@ export const en = {
   issuer: "Expected issuer",
   invalidDestination: "Destination must be a valid Stellar G..., muxed M..., or Testnet contract C... address.",
 
-  workspace: "Payments, prepared with care.",
+  workspace: "Home",
   wallet: "Connect your wallet",
   balances: "Testnet balances",
   draft: "Prepare a payment draft",
@@ -43,12 +43,12 @@ export const en = {
   refresh: "↻ Refresh",
   loading: "Loading…",
 
-  product: "Product", developers: "Developers", docs: "Docs", openApp: "Open app",
+  product: "Product", features: "Features", howItWorks: "How it works", developers: "Developers", docs: "Docs", openApp: "Open app",
   menu: "Open navigation menu", language: "Language",
-  hero: "Send and get paid on Stellar.", heroMuted: "Then check it on the ledger.",
-  heroCopy: "Feyo is an open-source payment workspace and developer toolkit. You review every payment, sign it in your own wallet, and Feyo confirms the result on the ledger.",
-  testnetApp: "Open the Testnet app", readDocs: "Read the docs",
-  heroNote: "Testnet only · You sign in your own wallet · Apache-2.0",
+  hero: "Stellar payments you can prove.", heroMuted: "Request, send, verify.",
+  heroCopy: "Feyo is a free, open-source payment app for Stellar. Share a payment link or QR code, pay one person or a hundred, and confirm every payment on the ledger. You sign in your own wallet, and Feyo never holds your keys.",
+  testnetApp: "Open the app", readDocs: "Read the docs",
+  heroNote: "Live on Stellar Testnet · Free and open source (Apache-2.0)",
 } as const;
 export type MessageKey = keyof typeof en;
 export const fr: Partial<Record<MessageKey, string>> = {
@@ -83,7 +83,7 @@ export const fr: Partial<Record<MessageKey, string>> = {
   issuer: "Émetteur attendu",
   invalidDestination: "La destination doit être une adresse Stellar G..., M... multiplexée ou une adresse de contrat Testnet C... valide.",
 
-  workspace: "Des paiements préparés avec soin.",
+  workspace: "Accueil",
   wallet: "Connectez votre portefeuille",
   balances: "Soldes Testnet",
   draft: "Préparer un brouillon de paiement",
@@ -95,12 +95,12 @@ export const fr: Partial<Record<MessageKey, string>> = {
   refresh: "↻ Actualiser",
   loading: "Chargement…",
 
-  product: "Produit", developers: "Développeurs", docs: "Documentation", openApp: "Ouvrir l’application",
+  product: "Produit", features: "Fonctionnalités", howItWorks: "Fonctionnement", developers: "Développeurs", docs: "Documentation", openApp: "Ouvrir l’application",
   menu: "Ouvrir le menu de navigation", language: "Langue",
-  hero: "Envoyez et recevez des paiements sur Stellar.", heroMuted: "Puis vérifiez-les sur le registre.",
-  heroCopy: "Feyo est un espace de paiement et une boîte à outils open source. Vous examinez chaque paiement, le signez dans votre propre portefeuille, et Feyo confirme le résultat sur le registre.",
-  testnetApp: "Ouvrir l’application Testnet", readDocs: "Lire la documentation",
-  heroNote: "Testnet uniquement · Vous signez dans votre propre portefeuille · Apache-2.0",
+  hero: "Des paiements Stellar que vous pouvez prouver.", heroMuted: "Demandez, envoyez, vérifiez.",
+  heroCopy: "Feyo est une application de paiement Stellar gratuite et open source. Partagez un lien ou un QR code, payez une personne ou cent, et confirmez chaque paiement sur le registre. Vous signez dans votre propre portefeuille ; Feyo ne détient jamais vos clés.",
+  testnetApp: "Ouvrir l’application", readDocs: "Lire la documentation",
+  heroNote: "En ligne sur Stellar Testnet · Gratuit et open source (Apache-2.0)",
 };
 
 export const ar: Record<MessageKey, string> = {
@@ -133,7 +133,7 @@ export const ar: Record<MessageKey, string> = {
   assetCode: "رمز الأصل",
   issuer: "المصدر المتوقع",
   invalidDestination: "يجب أن تكون الوجهة عنوان Stellar صالحًا من نوع G أو M مضاعف أو عقد Testnet من نوع C.",
-  workspace: "مدفوعات أُعدّت بعناية.",
+  workspace: "الرئيسية",
   wallet: "ربط محفظتك",
   balances: "أرصدة Testnet",
   draft: "إعداد مسودة دفع",
@@ -144,12 +144,12 @@ export const ar: Record<MessageKey, string> = {
   intent: "حالة النية",
   refresh: "↻ تحديث",
   loading: "جارٍ التحميل…",
-  product: "المنتج", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
+  product: "المنتج", features: "الميزات", howItWorks: "كيف يعمل", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
   menu: "فتح قائمة التنقل", language: "اللغة",
-  hero: "أرسل واستلم المدفوعات على Stellar.", heroMuted: "ثم تحقّق منها في السجل.",
-  heroCopy: "Feyo مساحة دفع ومجموعة أدوات مفتوحة المصدر للمطورين. تراجع كل دفعة وتوقّعها في محفظتك الخاصة، ثم يؤكد Feyo النتيجة في السجل.",
+  hero: "مدفوعات Stellar يمكنك إثباتها.", heroMuted: "اطلب، أرسل، تحقّق.",
+  heroCopy: "Feyo تطبيق دفع مجاني ومفتوح المصدر على Stellar. شارك رابط دفع أو رمز QR، وادفع لشخص واحد أو لمئة، وتحقّق من كل دفعة في السجل. التوقيع يتم في محفظتك، ولا يحتفظ Feyo بمفاتيحك أبدًا.",
   testnetApp: "فتح تطبيق Testnet", readDocs: "قراءة الوثائق",
-  heroNote: "Testnet فقط · التوقيع في محفظتك الخاصة فقط · Apache-2.0",
+  heroNote: "يعمل على Stellar Testnet · مجاني ومفتوح المصدر (Apache-2.0)",
 };
 
 export function message(locale: Locale, key: MessageKey, values: Record<string, string> = {}): string {

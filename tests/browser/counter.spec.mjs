@@ -8,7 +8,6 @@ test('the sales counter is in the menu, keeps a sale over a reload, recovers its
     : route.fulfill({ json: { _embedded: { records: [] } } }));
 
   await page.goto('/app');
-  await page.getByText('Workspace pages', { exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Workspace menu' }).getByRole('link', { name: 'Sales counter' })).toHaveAttribute('href', '/app/counter');
 
   await page.goto('/app/counter');

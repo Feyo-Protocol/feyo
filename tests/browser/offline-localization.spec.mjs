@@ -7,7 +7,7 @@ test("French preference persists and keeps the workspace within mobile viewport"
   await page.goto("/");
   await page.getByRole("combobox", { name: "Language" }).selectOption("fr");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-  await expect(page.getByRole("heading", { name: "Envoyez et recevez des paiements sur Stellar. Puis vérifiez-les sur le registre." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Des paiements Stellar que vous pouvez prouver. Demandez, envoyez, vérifiez." })).toBeVisible();
   await page.goto("/app");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("heading", { name: "Soldes Testnet" })).toBeVisible();

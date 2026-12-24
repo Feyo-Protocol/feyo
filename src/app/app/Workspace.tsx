@@ -1,5 +1,6 @@
 "use client";
 import { validationKey } from "@/lib/i18n/messages";
+import { Icon } from "./WorkspaceMenu";
 import { useLocale } from "@/components/LocaleProvider";
 import { observationLabel, type ReadObservation } from "@/lib/stellar/read-provider";
 import { FundAccount, GettingStarted, ReceiveAccount, type PaymentProgress } from "@/components/payment/Onboarding";
@@ -139,18 +140,13 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
       setSharedRecipientNotice("Shared recipient address loaded for review. Check the full address and enter the amount yourself.");
     });
   }, [paymentRequest, receiveOnly]);
+  const unsavedDrafts = sessionDrafts.drafts.length > 0;
   useEffect(() => {
-    if (receiveOnly || typeof IntersectionObserver === "undefined") return;
-    const links = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Workspace navigation"] a[href^="#"]')];
-    const targets = links.map((link) => document.getElementById(link.hash.slice(1))).filter((el): el is HTMLElement => !!el);
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (!visible) return;
-      for (const link of links) link.classList.toggle("is-active", link.hash === `#${visible.target.id}`);
-    }, { rootMargin: "-20% 0px -60% 0px" });
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-  }, [receiveOnly]);
+    const root = document.documentElement;
+    if (!unsavedDrafts) { delete root.dataset.feyoUnsaved; return; }
+    root.dataset.feyoUnsaved = "true";
+    return () => { delete root.dataset.feyoUnsaved; };
+  }, [unsavedDrafts]);
 
   function updateRecipient(value: string) {
     recipientRef.current = value;
@@ -334,34 +330,24 @@ function WalletSession({provider,select,paymentRequest,agentProposed,receiveOnly
 
   return (
     <main className="workspace-shell">
-      <header className="workspace-nav" onClick={(event) => {
-        if (!paymentRequest) return;
-        const anchor = (event.target as HTMLElement).closest("a");
-        const href = anchor?.getAttribute("href");
-        if (href?.startsWith("#")) {
-          event.preventDefault();
-          document.getElementById(href.slice(1))?.scrollIntoView();
-        }
-      }}>
-        <nav aria-label="Workspace navigation">
-          <p className="workspace-nav-label">On this page</p>
-          <a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><a href="#more-tools">More tools</a>
-          <p className="workspace-nav-label">Tools</p>
-          <Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link><Link className="workspace-nav-extra" href="/app/requests">Payment requests</Link><Link className="workspace-nav-extra" href="/app/invoice">Invoices</Link><Link className="workspace-nav-extra" href="/app/receive">Receive</Link><Link className="workspace-nav-extra" href="/app/activity">Activity</Link>
-          <p className="workspace-nav-label workspace-nav-extra">Testnet only</p><p className="workspace-nav-note">Test assets have no monetary value. You sign every payment in your own wallet.</p>
-        </nav>
-        <details className="workspace-mobile-menu"><summary aria-label="Open workspace navigation">Menu</summary><div><a href="#overview">Overview</a><a href="#balances">Balances</a><a href="#draft">New draft</a><a href="#verify">Verify</a><a href="#more-tools">More tools</a><Link href="/app/batch">Batch payouts</Link><Link href="/app/inspect">Inspect XDR</Link></div></details>
-      </header>
 
-      <section className="workspace-heading" id="overview">
-        <div><p className="workspace-eyebrow"><i className="workspace-dot" aria-hidden="true" />Stellar Testnet <span>·</span> Test assets have no monetary value</p><h1>{t("workspace")}</h1>
-          <p>Connect a Testnet wallet, prepare a payment, sign it in your wallet, then submit it yourself and check the result on the ledger. Nothing moves without your click.</p></div>
+      <section className="workspace-heading workspace-home" id="overview">
+        <div><h1>{t("workspace")}</h1>
+          <p>Send, request and verify Stellar Testnet payments. You sign every payment in your own wallet.</p></div>
+        <nav className="quick-actions" aria-label="Quick actions" onClick={(event) => {
+          const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+          if (href?.startsWith("#")) { event.preventDefault(); document.getElementById(href.slice(1))?.scrollIntoView({ block: "start" }); }
+        }}>
+          <a href="#draft"><Icon name="share" /><span>Send</span></a>
+          <Link href="/app/requests"><Icon name="link" /><span>Request</span></Link>
+          <Link href="/app/receive"><Icon name="download" /><span>Receive</span></Link>
+          <a href="#verify"><Icon name="check" /><span>Verify</span></a>
+        </nav>
       </section>
 
       <TestnetResetNotice check={!!activeAddress} />
       <StoredAttemptNotice present={storedTools.any} />
       <PanelBoundary title="Getting started"><GettingStarted key={verificationContextKey} connected={!!activeAddress} funded={balances !== null && balances.some(b => b.kind === "native")} drafted={!!draftIntent} progress={progress} /></PanelBoundary>
-      <Link className="workspace-quick-link" href="/app/receive">Receive Testnet assets <span aria-hidden="true">→</span></Link>
       {paymentRequest && <section className="workspace-card request-panel" aria-labelledby="incoming-request-title">
         <p className="card-kicker">Shared request</p><h2 id="incoming-request-title">Review this payment request</h2>
         {agentProposed && <p role="alert">Proposed by an AI agent. This untrusted request has not been approved, signed or sent. Independently verify every detail before using it.</p>}

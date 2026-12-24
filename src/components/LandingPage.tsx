@@ -61,6 +61,16 @@ const PACKAGES = [
 
 const WORKS_WITH = ["Stellar", "Freighter", "Scopuly", "Soroban", "SEP-7", "SEP-10", "SEP-24", "MCP"] as const;
 const GITHUB = "https://github.com/Feyo-Protocol/feyo";
+/** Decorative QR-like pattern for the request tile; it encodes nothing. */
+const QR_SIZE = 21;
+const QR_CELLS = Array.from({ length: QR_SIZE * QR_SIZE }, (_, i) => {
+  const r = Math.floor(i / QR_SIZE), c = i % QR_SIZE;
+  for (const [fr, fc] of [[0, 0], [0, QR_SIZE - 7], [QR_SIZE - 7, 0]]) {
+    if (r >= fr && r < fr + 7 && c >= fc && c < fc + 7) { const y = r - fr, x = c - fc; return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4); }
+    if (r >= fr - 1 && r <= fr + 7 && c >= fc - 1 && c <= fc + 7) return false;
+  }
+  return ((r * 31 + c * 17 + r * c * 7) % 11) < 5;
+});
 
 function ProductFrame() {
   return (
@@ -117,6 +127,33 @@ export function LandingPage() {
         <section id="features" className="lp-section lp-container" aria-labelledby="features-title">
           <h2 id="features-title">Everything around a payment, <span className="lp-muted">in one place.</span></h2>
           <p className="lp-section-lede">Each tool runs in your browser. You sign only in your own wallet, and every result is checked against the ledger.</p>
+          <div className="lp-bento">
+            <Link className="lp-tile lp-tile-wide" href="/app/requests">
+              <div className="lp-tile-art lp-art-request" aria-hidden="true"><div className="lp-qr">{QR_CELLS.map((on, i) => <i key={i} className={on ? "on" : undefined} />)}</div><div><small>Payment request</small><strong>25.00 USDC</strong><span>To Ada · expires in 24 hours</span><em>Copy link</em></div></div>
+              <h3>Get paid with a link or QR code</h3><p>Ask for an exact amount in XLM or any asset. The payer reviews it and signs in their own wallet.</p>
+            </Link>
+            <Link className="lp-tile" href="/app#verify">
+              <div className="lp-tile-art lp-art-verify" aria-hidden="true"><span className="lp-verified">✓ Verified</span><code>a3f9…c21e</code><small>Exact ledger match · 25.00 USDC</small></div>
+              <h3>Prove every payment</h3><p>Match a transaction hash to the exact payment you expected, straight from the ledger.</p>
+            </Link>
+            <Link className="lp-tile" href="/app/batch">
+              <div className="lp-tile-art lp-art-batch" aria-hidden="true">{[["Ada", "40.00"], ["Kofi", "25.50"], ["Mei", "12.00"]].map(([name, amount]) => <div key={name}><span>{name}</span><b>{amount} XLM</b><i>✓</i></div>)}<small>98 more rows · one signature</small></div>
+              <h3>Pay a hundred people at once</h3><p>Upload a CSV, check every row, and sign once.</p>
+            </Link>
+            <Link className="lp-tile" href="/app/invoice">
+              <div className="lp-tile-art lp-art-invoice" aria-hidden="true"><div><span>Design work</span><b>120.00</b></div><div><span>Hosting</span><b>30.00</b></div><div className="total"><span>Total</span><b>150.00 USDC</b></div></div>
+              <h3>Send invoices</h3><p>Line items your customer can open, print and pay.</p>
+            </Link>
+            <Link className="lp-tile" href="/app/inspect">
+              <div className="lp-tile-art lp-art-inspect" aria-hidden="true"><small>Before you sign</small><p><b>Payment</b> 25 USDC → GCEZ…674JZ</p><p><b>Fee</b> 0.00001 XLM</p><p><b>Valid</b> until 10:05</p></div>
+              <h3>Understand any transaction</h3><p>Paste a transaction and read what it does in plain words.</p>
+            </Link>
+            <Link className="lp-tile lp-tile-full" href="/docs/mcp">
+              <div className="lp-tile-art lp-art-agent" aria-hidden="true"><p className="you">Did Ada pay invoice 1042?</p><p className="bot">Yes. 150.00 USDC arrived at 10:02 and matches the invoice exactly. <code>verify_testnet_payment</code></p></div>
+              <h3>Let AI agents check payments</h3><p>Read-only MCP tools let an assistant verify payments and explain transactions. It can never sign or send.</p>
+            </Link>
+          </div>
+          <h3 className="lp-more-title">Plus everything else you need</h3>
           <div className="lp-features">
             {FEATURE_GROUPS.map((group) => (
               <section key={group.name} aria-label={group.name}>

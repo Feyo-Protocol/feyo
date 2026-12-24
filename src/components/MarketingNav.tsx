@@ -5,7 +5,8 @@ import Link from "next/link";
 import { BrandMark } from "./BrandMark";
 
 const links = [
-  { href: "#product", label: "product" as const },
+  { href: "#features", label: "features" as const },
+  { href: "#product", label: "howItWorks" as const },
   { href: "#developers", label: "developers" as const },
   { href: "/docs", label: "docs" as const },
 ];

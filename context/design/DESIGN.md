@@ -8,7 +8,7 @@ colors:
   canvas: "#FFFFFF"
   canvas-soft: "#F8F9FC"  # Privy alternate section, measured
   line: "#E6E8EF"
-  accent: "#0B8A62"       # Feyo mint, darkened for AA text on white
+  accent: "#087352"       # Feyo mint, darkened for AA text on white and mint-soft
   accent-bright: "#15D7A0" # Feyo brand mint, for marks and dots only
   accent-soft: "#E3F8F0"
 typography:
@@ -58,12 +58,13 @@ Do show real screens and real numbers. Don't use gradients, icon-in-a-box grids,
 ## References and picks
 - landing · whole page · Privy (https://www.privy.io) · same domain (wallets, stablecoins, developers); calm light layout, regular-weight type with a muted clause, pill buttons, stat row, centred closing call to action. Measured with DevTools on 2026-12-24.
 - landing · hero visual · Linear (https://linear.app) · shows the real product UI as the hero instead of illustration.
-- workspace · app shell · Linear app layout (same capture) · left sidebar grouped by task replaces long top-link rows.
+- workspace · app shell · shadcn/ui dashboard example (https://ui.shadcn.com/examples/dashboard) · one ~250px left sidebar, 14px items with 16–18px line icons, small muted group labels, page title then summary cards.
+- landing · features · MoonPay Commerce (https://www.hel.io) · features shown as tiles with small pictures of real screens instead of text lists; hero states the product in one sentence.
 - Not used: Mercury and Resend (dark, editorial, video-led: too heavy for a checking tool); Phantom (playful 3D art).
 
 ## Screens and states
 Landing: hero, scrolling works-with row, features, flow, developers, closing call to action, footer. No project-stats row (maintainer decision, 2026-12-24).
-Workspace: sticky left sidebar from 1100px (section links with the current one highlighted, then tool pages), top bar menu below that; getting started, then sections for account, send, track, tools.
+Workspace: one sidebar on every /app page (Home, Pay, Get paid, Check, Account), search at the top, drawer below 1024px; home has quick actions (Send, Request, Receive, Verify), getting started, then sections for account, send, track, tools.
 
 ## Proposed changes to the look
 Moves the landing page from navy-and-mint to a light layout. Needs the maintainer's approval on screen.
