@@ -74,7 +74,7 @@ export function VerifiedPaymentReceipt({ evidence, liveCheckOrigin }: VerifiedPa
 
   return (
     <section className="verified-receipt printable-receipt" aria-label="Verified Testnet payment receipt" data-testid="verified-receipt">
-      <p className="verified-receipt__eyebrow">INDEPENDENT LEDGER EVIDENCE</p>
+      <p className="verified-receipt__eyebrow">Ledger evidence</p>
       <h4>{receipt.operationType === "create_account" ? "Testnet account-creation record" : "Testnet payment record"}</h4>
       {receipt.operationType === "create_account" ? (
         <p>Creates a new account with XLM. This record was created from a successful <code>create_account</code> operation checked against Stellar Testnet Horizon; it is not a payment to an existing account.</p>

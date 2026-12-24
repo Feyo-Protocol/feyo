@@ -90,7 +90,7 @@ export function RecipientReadiness({
     <section className="recipient-readiness" aria-labelledby="recipient-readiness-title">
       <div className="recipient-readiness__heading">
         <div>
-          <p className="recipient-readiness__eyebrow">READ-ONLY PREFLIGHT · TESTNET</p>
+          <p className="recipient-readiness__eyebrow">Read-only check</p>
           <h3 id="recipient-readiness-title">Recipient readiness</h3>
         </div>
         {canRetry && (

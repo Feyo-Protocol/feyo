@@ -92,7 +92,7 @@ export function IncomingPayments({ account, onVerify }: IncomingPaymentsProps) {
   return (
     <section className="workspace-card incoming-payments" id="incoming" aria-labelledby="incoming-title">
       <div className="card-heading">
-        <div><p className="card-kicker">RECEIVED · READ ONLY</p><h2 id="incoming-title">Incoming Testnet payments</h2></div>
+        <div><p className="card-kicker">Received</p><h2 id="incoming-title">Incoming Testnet payments</h2></div>
         <button type="button" className="refresh-button" disabled={busy} onClick={() => void read()}>{list ? "↻ Refresh" : "Load recent payments"}</button>
         {busy && <button type="button" className="refresh-button" onClick={cancelLookup}>Cancel payment lookup</button>}
       </div>

@@ -366,7 +366,7 @@ export function UnsignedPaymentPreview({ walletAdapter, source, intent, operatio
     <section className="recipient-readiness unsigned-preview" aria-labelledby="unsigned-preview-title">
       <div className="recipient-readiness__heading">
         <div>
-          <p className="recipient-readiness__eyebrow">UNSIGNED PREVIEW · TESTNET</p>
+          <p className="recipient-readiness__eyebrow">Unsigned preview</p>
           <h3 id="unsigned-preview-title">Review the transaction</h3>
         </div>
         <span className="unsigned-preview__badge" data-testid="unsigned-preview-badge">{attemptOutcome?.status === "verified" ? "Verified · Testnet" : attemptOutcome?.status === "failed" ? "Failed · Testnet" : attemptOutcome?.status === "expired" ? "Expired · Not settled" : attemptOutcome?.status === "mismatched" ? "Ledger mismatch" : attempt.status === "stored" ? attempt.attempt.broadcastRequested ? "Broadcast requested · Unverified" : "Signed · Not submitted" : state.status === "signed" ? "Signed · Not submitted" : "Not signed · Not submitted"}</span>

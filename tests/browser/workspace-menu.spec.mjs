@@ -21,13 +21,22 @@ test("workspace menu offers keyboard search without taking over form shortcuts",
   }
 });
 
-test("menu opens workspace pages separately to avoid interrupting an active draft", async ({ page }) => {
+test("sidebar pages open in the same tab and ask before leaving an unsaved draft", async ({ page, isMobile }) => {
   await page.goto("/app");
-  await page.getByText("Workspace pages", { exact: true }).click();
+  if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("navigation", { name: "Workspace menu" });
-  for (const name of ["Payment workspace", "Batch payouts", "Payment requests", "Receive", "Transaction inspector", "Receipt verification", "Service status", "Activity", "Assets", "Saved recipients"]) {
-    await expect(menu.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("target", "_blank");
+  for (const name of ["Home", "Batch payouts", "Payment requests", "Receive", "Transaction inspector", "Receipt verification", "Service status", "Activity", "Assets", "Saved recipients"]) {
+    await expect(menu.getByRole("link", { name, exact: true })).not.toHaveAttribute("target", /.+/);
   }
+  await expect(menu.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.evaluate(() => { document.documentElement.dataset.feyoUnsaved = "true"; });
+  page.once("dialog", dialog => { expect(dialog.message()).toContain("not saved"); void dialog.dismiss(); });
+  await menu.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/?$/);
+  await page.evaluate(() => { delete document.documentElement.dataset.feyoUnsaved; });
+  if (isMobile && !(await menu.isVisible())) await page.getByRole("button", { name: "Menu" }).click();
+  await menu.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/activity$/);
 });
 
 test("explicit account lookup uses Testnet and reports incomplete reads", async ({ page }) => {

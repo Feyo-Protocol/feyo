@@ -292,7 +292,7 @@ export function PaymentVerification({ initialForm }: { initialForm?: TestnetPaym
         {checking && <p className="verification-checking" role="status"><span className="loading-dot" /> Reading transaction and operation evidence…</p>}
         {result && outcome && (
           <article className={`verification-result ${outcome.tone}`} aria-labelledby="verification-result-title">
-            <p className="verification-result-kicker">VERIFICATION OUTCOME</p>
+            <p className="verification-result-kicker">Verification result</p>
             <h3 id="verification-result-title" ref={resultHeading} tabIndex={-1}>{outcome.label}</h3>
             <p>{result.status === "verified" ? "Horizon confirms a successful transaction with one payment operation matching every expected field." : result.message}</p>
             {verified && (

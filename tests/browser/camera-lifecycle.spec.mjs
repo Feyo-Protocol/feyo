@@ -24,7 +24,7 @@ for(const exit of ['cancel','pagehide','hidden','unmount'])test(`camera stops on
   if(exit==='cancel')await page.getByRole('button',{name:'Stop camera',exact:true}).click();
   if(exit==='pagehide')await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   if(exit==='hidden')await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
-  if(exit==='unmount')await page.getByRole('link',{name:'Payment workspace',exact:true}).click();
+  if(exit==='unmount')await page.getByRole('navigation',{name:'Workspace menu'}).getByRole('link',{name:'Home',exact:true}).click();
   await expect.poll(()=>c.stopped).toBe(1);
 });
 test('cancelling permission request stops a stream that arrives later',async({page})=>{

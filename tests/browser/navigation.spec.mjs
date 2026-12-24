@@ -501,16 +501,17 @@ for (const networkScenario of [
   });
 }
 
-test('workspace keeps batch payout and XDR inspector links accessible at tablet and desktop widths', async ({ page }) => {
+test('workspace sidebar keeps batch payout and transaction inspector links reachable at tablet and desktop widths', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 820 });
   await page.goto('/app');
-  await page.getByLabel('Open workspace navigation').press('Enter');
-  await expect(page.getByRole('link', { name: 'Batch payouts' })).toHaveAttribute('href', '/app/batch');
-  await expect(page.getByRole('link', { name: 'Inspect XDR' })).toHaveAttribute('href', '/app/inspect');
+  const menu = page.getByRole('navigation', { name: 'Workspace menu' });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(menu.getByRole('link', { name: 'Batch payouts' })).toHaveAttribute('href', '/app/batch');
+  await expect(menu.getByRole('link', { name: 'Transaction inspector' })).toHaveAttribute('href', '/app/inspect');
   await page.setViewportSize({ width: 1280, height: 820 });
-  const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await expect(nav.getByRole('link', { name: 'Batch payouts' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Inspect XDR' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Batch payouts' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Transaction inspector' })).toBeVisible();
 });
 
 for (const width of [320, 375, 768, 1280]) {

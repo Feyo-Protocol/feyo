@@ -44,7 +44,7 @@ export default function CheckoutExample() {
     <header className="workspace-heading"><div><p className="workspace-eyebrow">Example static store · Stellar Testnet</p><h1>Small batch coffee</h1><p>A framework-free checkout flow built with <code>@feyo/testnet-checkout-kit</code>.</p></div><div className="workspace-heading-meta"><span className="meta-label">DEMO MODE</span><strong>Fixture payment</strong><small>No network or wallet required</small></div></header>
     <section className="workspace-card" aria-labelledby="checkout-title">
       <p className="card-kicker">ORDER FC-1042 · TESTNET ONLY</p><h2 id="checkout-title">Checkout</h2>
-      <dl><dt>Item</dt><dd>Small batch coffee · 1 bag</dd><dt>Total</dt><dd>12.50 XLM</dd><dt>Recipient</dt><dd><code>{DESTINATION}</code></dd></dl>
+      <dl><dt>Item</dt><dd>Small batch coffee · 1 bag</dd><dt>Total</dt><dd>12.50 XLM</dd><dt>Recipient</dt><dd><code style={{ overflowWrap: "anywhere" }}>{DESTINATION}</code></dd></dl>
       {request.ok ? <p><a className="refresh-button" href={request.url}>Open reusable Feyo payment request</a></p> : <p role="alert">{request.message}</p>}
       <p>This request has no order reference. A matching payment is only a possible match and does not prove that this order was paid.</p>
       <div className="card-heading"><h3>Payment watch</h3><span className="connection-indicator" data-testid="checkout-status">{status.replaceAll("_", " ")}</span></div>

@@ -412,7 +412,7 @@ export function RefundablePayments({
     >
       <div className="card-heading">
         <div>
-          <p className="card-kicker">REFUNDABLE PAYMENT · CLAIMABLE BALANCE</p>
+          <p className="card-kicker">Refundable payment</p>
           <h2>Send a payment you can take back if unclaimed</h2>
         </div>
       </div>

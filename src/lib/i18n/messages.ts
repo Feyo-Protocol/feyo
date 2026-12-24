@@ -5,7 +5,7 @@ export const en = {
   draftIntro: "This validates details and creates a local draft. It cannot authorize or send funds.",
   createDraft: "Create local draft",
   networkFixed: "Network is fixed for this workspace.",
-  localOnly: "LOCAL ONLY",
+  localOnly: "Local only",
   publicOnly: "Public Testnet data only",
   connected: "Connected",
   disconnected: "Disconnected",
@@ -31,7 +31,7 @@ export const en = {
   issuer: "Expected issuer",
   invalidDestination: "Destination must be a valid Stellar G..., muxed M..., or Testnet contract C... address.",
 
-  workspace: "Payments, prepared with care.",
+  workspace: "Home",
   wallet: "Connect your wallet",
   balances: "Testnet balances",
   draft: "Prepare a payment draft",
@@ -43,12 +43,12 @@ export const en = {
   refresh: "↻ Refresh",
   loading: "Loading…",
 
-  product: "Product", developers: "Developers", docs: "Docs", openApp: "Open app",
+  product: "Product", features: "Features", howItWorks: "How it works", developers: "Developers", docs: "Docs", openApp: "Open app",
   menu: "Open navigation menu", language: "Language",
-  hero: "Money should move at the speed of your product.",
-  heroCopy: "Feyo makes Stellar payments explicit: check the recipient, review the exact unsigned transaction, and independently verify the result on the ledger — before anyone trusts a status.",
-  testnetApp: "Open the Testnet app", readDocs: "Read the docs",
-  heroNote: "Testnet only · Nothing is signed or sent · Apache-2.0",
+  hero: "Stellar payments you can prove.", heroMuted: "Request, send, verify.",
+  heroCopy: "Feyo is a free, open-source payment app for Stellar. Share a payment link or QR code, pay one person or a hundred, and confirm every payment on the ledger. You sign in your own wallet, and Feyo never holds your keys.",
+  testnetApp: "Open the app", readDocs: "Read the docs",
+  heroNote: "Live on Stellar Testnet · Free and open source (Apache-2.0)",
 } as const;
 export type MessageKey = keyof typeof en;
 export const fr: Partial<Record<MessageKey, string>> = {
@@ -57,7 +57,7 @@ export const fr: Partial<Record<MessageKey, string>> = {
   draftIntro: "Cette étape valide les détails et crée un brouillon local. Elle ne peut ni autoriser ni envoyer des fonds.",
   createDraft: "Créer un brouillon local",
   networkFixed: "Le réseau est fixe pour cet espace de travail.",
-  localOnly: "LOCAL UNIQUEMENT",
+  localOnly: "Local uniquement",
   publicOnly: "Données publiques Testnet uniquement",
   connected: "Connecté",
   disconnected: "Déconnecté",
@@ -83,7 +83,7 @@ export const fr: Partial<Record<MessageKey, string>> = {
   issuer: "Émetteur attendu",
   invalidDestination: "La destination doit être une adresse Stellar G..., M... multiplexée ou une adresse de contrat Testnet C... valide.",
 
-  workspace: "Des paiements préparés avec soin.",
+  workspace: "Accueil",
   wallet: "Connectez votre portefeuille",
   balances: "Soldes Testnet",
   draft: "Préparer un brouillon de paiement",
@@ -95,12 +95,12 @@ export const fr: Partial<Record<MessageKey, string>> = {
   refresh: "↻ Actualiser",
   loading: "Chargement…",
 
-  product: "Produit", developers: "Développeurs", docs: "Documentation", openApp: "Ouvrir l’application",
+  product: "Produit", features: "Fonctionnalités", howItWorks: "Fonctionnement", developers: "Développeurs", docs: "Documentation", openApp: "Ouvrir l’application",
   menu: "Ouvrir le menu de navigation", language: "Langue",
-  hero: "L’argent devrait circuler au rythme de votre produit.",
-  heroCopy: "Feyo rend les paiements Stellar explicites : vérifiez le destinataire, examinez la transaction exacte non signée et vérifiez indépendamment le résultat sur le registre avant de vous fier à un statut.",
-  testnetApp: "Ouvrir l’application Testnet", readDocs: "Lire la documentation",
-  heroNote: "Testnet uniquement · Rien n’est signé ni envoyé · Apache-2.0",
+  hero: "Des paiements Stellar que vous pouvez prouver.", heroMuted: "Demandez, envoyez, vérifiez.",
+  heroCopy: "Feyo est une application de paiement Stellar gratuite et open source. Partagez un lien ou un QR code, payez une personne ou cent, et confirmez chaque paiement sur le registre. Vous signez dans votre propre portefeuille ; Feyo ne détient jamais vos clés.",
+  testnetApp: "Ouvrir l’application", readDocs: "Lire la documentation",
+  heroNote: "En ligne sur Stellar Testnet · Gratuit et open source (Apache-2.0)",
 };
 
 export const ar: Record<MessageKey, string> = {
@@ -133,7 +133,7 @@ export const ar: Record<MessageKey, string> = {
   assetCode: "رمز الأصل",
   issuer: "المصدر المتوقع",
   invalidDestination: "يجب أن تكون الوجهة عنوان Stellar صالحًا من نوع G أو M مضاعف أو عقد Testnet من نوع C.",
-  workspace: "مدفوعات أُعدّت بعناية.",
+  workspace: "الرئيسية",
   wallet: "ربط محفظتك",
   balances: "أرصدة Testnet",
   draft: "إعداد مسودة دفع",
@@ -144,12 +144,12 @@ export const ar: Record<MessageKey, string> = {
   intent: "حالة النية",
   refresh: "↻ تحديث",
   loading: "جارٍ التحميل…",
-  product: "المنتج", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
+  product: "المنتج", features: "الميزات", howItWorks: "كيف يعمل", developers: "المطورون", docs: "الوثائق", openApp: "فتح التطبيق",
   menu: "فتح قائمة التنقل", language: "اللغة",
-  hero: "ينبغي للأموال أن تتحرك بسرعة منتجك.",
-  heroCopy: "يجعل Feyo مدفوعات Stellar واضحة: تحقّق من المستلم، راجع المعاملة الدقيقة غير الموقعة، وتحقق بشكل مستقل من النتيجة في السجل — قبل أن يثق أحد بحالة النقل.",
+  hero: "مدفوعات Stellar يمكنك إثباتها.", heroMuted: "اطلب، أرسل، تحقّق.",
+  heroCopy: "Feyo تطبيق دفع مجاني ومفتوح المصدر على Stellar. شارك رابط دفع أو رمز QR، وادفع لشخص واحد أو لمئة، وتحقّق من كل دفعة في السجل. التوقيع يتم في محفظتك، ولا يحتفظ Feyo بمفاتيحك أبدًا.",
   testnetApp: "فتح تطبيق Testnet", readDocs: "قراءة الوثائق",
-  heroNote: "Testnet فقط · لا توقيع ولا إرسال · Apache-2.0",
+  heroNote: "يعمل على Stellar Testnet · مجاني ومفتوح المصدر (Apache-2.0)",
 };
 
 export function message(locale: Locale, key: MessageKey, values: Record<string, string> = {}): string {

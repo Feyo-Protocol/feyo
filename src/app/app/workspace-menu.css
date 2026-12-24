@@ -1,11 +1,69 @@
-.feyo-menu { display:flex; align-items:center; gap:.75rem; padding:.6rem 1rem; color:var(--foreground); background:var(--panel); border-bottom:1px solid var(--line); }
-.feyo-menu details { position:relative; }
-.feyo-menu summary,.feyo-menu button { cursor:pointer; min-height:44px; }
-.feyo-menu-list { position:absolute; z-index:20; left:0; top:100%; max-height:70vh; overflow:auto; width:min(20rem,85vw); padding:1rem; border:1px solid var(--line); background:var(--panel); }
-.feyo-menu-list ul,.feyo-menu dialog ul { padding-left:1.2rem; }
-.feyo-menu a { color:var(--foreground); overflow-wrap:anywhere; }
-.feyo-menu a[aria-current="page"] { font-weight:800; }
-.feyo-menu dialog { max-width:min(36rem,90vw); max-height:85vh; overflow:auto; color:var(--foreground); background:var(--panel); border:1px solid var(--line); }
-.feyo-menu dialog::backdrop { background:rgba(0,0,0,.55); }
-.feyo-menu input { display:block; width:100%; min-height:44px; }
-.feyo-menu :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+/* App shell: one sidebar for every workspace page (context/design/DESIGN.md). */
+.app-frame { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100dvh; background: var(--background); }
+.app-main { min-width: 0; }
+.app-icon { flex: none; }
+
+.app-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; height: 100dvh; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--panel); color: var(--foreground); overflow-y: auto; z-index: 30; }
+.app-sidebar-head { display: flex; align-items: center; gap: 8px; padding: 2px 6px 6px; }
+.feyo-menu-brand { display: inline-flex; align-items: center; gap: 9px; margin-right: auto; color: var(--foreground); font-size: 1.12rem; font-weight: 800; letter-spacing: -.05em; text-decoration: none; }
+.feyo-menu-brand span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: #15d7a0; color: #0b1426; font-size: 1.1rem; font-weight: 900; }
+.feyo-menu-network { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--ok-line); border-radius: 100px; background: var(--ok-bg); color: var(--ok-text); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.feyo-menu-network i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-dot); }
+.app-sidebar-toggle { display: none; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--foreground); cursor: pointer; }
+
+.feyo-menu-search { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); color: var(--muted); font: inherit; font-size: .875rem; cursor: pointer; transition: border-color .15s; }
+.feyo-menu-search:hover { border-color: var(--line-strong); color: var(--foreground); }
+.feyo-menu-search span { margin-right: auto; }
+.feyo-menu-search kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: 500 .68rem/1.5 var(--font-geist-mono, ui-monospace, monospace); }
+
+.feyo-menu { display: grid; gap: 14px; padding-top: 4px; }
+.feyo-menu ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.app-sidebar-label { margin: 0 10px 4px; color: var(--muted); font-size: .72rem; font-weight: 500; }
+.feyo-menu a, .app-sidebar-foot a { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text-strong); font-size: .875rem; font-weight: 500; text-decoration: none; transition: background-color .15s, color .15s; }
+.feyo-menu a .app-icon, .app-sidebar-foot a .app-icon { color: var(--muted); }
+.feyo-menu a:hover, .app-sidebar-foot a:hover { background: var(--surface-hover); color: var(--foreground); }
+.feyo-menu a[aria-current="page"] { background: var(--surface-hover); color: var(--foreground); }
+.feyo-menu a[aria-current="page"] .app-icon { color: var(--accent); }
+.app-sidebar-foot { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.app-sidebar-foot p { margin: 0 10px; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.app-sidebar :is(a, button):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Command palette */
+.app-sidebar dialog { width: min(36rem, calc(100vw - 32px)); max-height: min(80vh, 640px); margin: 10vh auto auto; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--foreground); box-shadow: 0 30px 80px rgba(1, 1, 16, .25); overflow: auto; }
+.app-sidebar dialog::backdrop { background: rgba(1, 1, 16, .35); backdrop-filter: blur(3px); }
+.app-sidebar dialog h2 { margin: 0; font-size: 1rem; font-weight: 500; }
+.app-sidebar dialog > p { margin: 2px 0 12px; color: var(--muted); font-size: .8rem; }
+.app-sidebar dialog label { display: block; margin-bottom: 6px; color: var(--muted); font-size: .75rem; }
+.app-sidebar dialog input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: .95rem; }
+.app-sidebar dialog ul { display: grid; gap: 2px; margin: 12px 0; padding: 0; list-style: none; }
+.app-sidebar dialog li { padding: 6px 8px; border-radius: 10px; font-size: .85rem; overflow-wrap: anywhere; }
+.app-sidebar dialog li.feyo-search-page { padding: 0; }
+.feyo-search-page a { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--foreground); text-decoration: none; }
+.feyo-search-page a:hover, .feyo-search-page a:focus-visible { background: var(--surface-hover); }
+.feyo-search-page a .app-icon { color: var(--muted); }
+.feyo-search-page span { display: grid; }
+.feyo-search-page b { font-size: .875rem; font-weight: 500; }
+.feyo-search-page small { color: var(--muted); font-size: .78rem; }
+.app-sidebar dialog button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 100px; background: var(--panel); color: var(--foreground); font: inherit; font-size: .8rem; cursor: pointer; }
+.app-sidebar dialog .feyo-menu-close { width: 100%; min-height: 40px; }
+.app-sidebar dialog section { margin: 8px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: .85rem; overflow-wrap: anywhere; }
+
+/* Below 1024px the sidebar folds into a top bar with a drawer. */
+@media (max-width: 1023px) {
+  .app-frame { grid-template-columns: minmax(0, 1fr); }
+  .app-sidebar { position: sticky; flex-direction: row; flex-wrap: wrap; align-items: center; height: auto; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .app-sidebar-head { display: contents; }
+  .app-sidebar { gap: 8px; }
+  .app-sidebar-toggle { display: grid; order: 3; }
+  .feyo-menu-search { order: 2; width: auto; }
+  .feyo-menu-search kbd { display: none; }
+  .feyo-menu, .app-sidebar-foot { display: none; }
+  .app-sidebar[data-open] .feyo-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); order: 4; flex-basis: 100%; max-height: 70dvh; overflow-y: auto; padding: 8px 0 4px; }
+}
+@media (max-width: 520px) {
+  .feyo-menu-search span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .feyo-menu-search { width: 38px; padding: 0; justify-content: center; }
+  .feyo-menu-network { font-size: 0; gap: 0; padding: 4px; }
+}
+@media print { .app-sidebar { display: none !important; } .app-frame { display: block; } }
+@media (prefers-reduced-motion: reduce) { .app-sidebar * { transition: none !important; } }
